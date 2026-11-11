@@ -1,0 +1,213 @@
+"""Benchmark harness plumbing: eval sets, resumable runs, scoring, reporting.
+
+These tests never touch a GPU or the network: predictors are injected, so the
+properties that matter for published numbers - ordering, resumability, prompt
+fidelity, honest scoring - are checked deterministically.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from qalam_ocr.bench.models import MODELS, PROMPT_QAARI, EchoPredictor, TesseractPredictor
+from qalam_ocr.bench.report import collect_runs, markdown_table, score_run, write_report
+from qalam_ocr.bench.runner import predictions_path, read_predictions, run_eval
+from qalam_ocr.bench.sets import list_eval_sets, load_eval_set
+
+URDU_A = "پاکستان کی قومی زبان اردو ہے۔"
+URDU_B = "تعلیم ہر انسان کا بنیادی حق ہے۔"
+
+
+def make_eval_set(root: Path, n: int = 4) -> Path:
+    from PIL import Image
+
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "images").mkdir(exist_ok=True)
+    lines = []
+    for i in range(n):
+        name = f"images/{i:03d}.png"
+        Image.new("RGB", (80, 30), "white").save(root / name)
+        lines.append(json.dumps({
+            "uid": f"uid{i:03d}", "source": "test", "split_group": str(i),
+            "image": name, "reference": URDU_A if i % 2 else URDU_B,
+        }, ensure_ascii=False))
+    (root / "references.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (root / "manifest.jsonl.sha256").write_text(
+        json.dumps({"root_digest": "deadbeef"}), encoding="utf-8")
+    return root
+
+
+class ModelSpecTests(unittest.TestCase):
+    def test_required_candidates_are_registered(self):
+        for key in ("qwen35-2b", "qwen3vl-2b", "qwen25vl-3b", "qaari", "tesseract"):
+            self.assertIn(key, MODELS)
+
+    def test_every_model_has_a_prompt_or_is_not_a_generator(self):
+        for spec in MODELS.values():
+            if spec.kind == "tesseract":
+                continue
+            self.assertGreater(len(spec.prompt), 20, spec.key)
+
+    def test_qaari_prompt_matches_its_model_card(self):
+        # If this trips, a published comparison silently changed condition.
+        self.assertIn("Do not hallucinate.", PROMPT_QAARI)
+        self.assertIn("plain text representation", PROMPT_QAARI)
+        self.assertEqual(MODELS["qaari"].prompt, PROMPT_QAARI)
+
+    def test_qaari_is_evaluated_on_its_real_base_model(self):
+        spec = MODELS["qaari"]
+        self.assertEqual(spec.model_id, "Qwen/Qwen2-VL-2B-Instruct")
+        self.assertTrue(spec.adapter_id.startswith("oddadmix/"))
+
+    def test_tesseract_failure_is_actionable(self):
+        from unittest import mock
+        with mock.patch("qalam_ocr.bench.models.shutil.which", return_value=None):
+            with self.assertRaises(RuntimeError) as ctx:
+                TesseractPredictor()
+        self.assertIn("tesseract-ocr-urd", str(ctx.exception))
+
+
+class EvalSetTests(unittest.TestCase):
+    def test_loads_references_and_digest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_eval_set(Path(tmp) / "unb")
+            eval_set = load_eval_set(root)
+        self.assertEqual(len(eval_set), 4)
+        self.assertEqual(eval_set.digest, "deadbeef")
+        self.assertEqual(eval_set.references[0], URDU_B)
+
+    def test_missing_references_file_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(FileNotFoundError):
+                load_eval_set(Path(tmp) / "empty")
+
+    def test_missing_image_is_an_error_not_a_silent_skip(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = make_eval_set(Path(tmp) / "set")
+            (root / "images" / "000.png").unlink()
+            with self.assertRaises(FileNotFoundError) as ctx:
+                load_eval_set(root)
+        self.assertIn("incomplete", str(ctx.exception))
+
+    def test_list_eval_sets_discovers_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_eval_set(Path(tmp) / "a")
+            make_eval_set(Path(tmp) / "b")
+            (Path(tmp) / "not-a-set").mkdir()
+            self.assertEqual([s.name for s in list_eval_sets(tmp)], ["a", "b"])
+            self.assertEqual(list_eval_sets(Path(tmp) / "nope"), [])
+
+
+class RunnerTests(unittest.TestCase):
+    def test_predictions_are_written_in_dataset_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_set = load_eval_set(make_eval_set(Path(tmp) / "set"))
+            out = Path(tmp) / "out"
+            seen: list[int] = []
+
+            def transform(image):
+                seen.append(1)
+                return URDU_A
+
+            outcome = run_eval("qwen35-2b", eval_set, out,
+                               predictor=EchoPredictor(transform), progress=False)
+            rows = read_predictions(outcome.predictions)
+        self.assertEqual(outcome.error, None)
+        self.assertEqual([row["uid"] for row in rows], eval_set.uids)
+        self.assertEqual(len(seen), len(eval_set))
+
+    def test_resume_skips_finished_samples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_set = load_eval_set(make_eval_set(Path(tmp) / "set"))
+            out = Path(tmp) / "out"
+            first = run_eval("qwen35-2b", eval_set, out, limit=2,
+                             predictor=EchoPredictor(), progress=False)
+            second = run_eval("qwen35-2b", eval_set, out,
+                              predictor=EchoPredictor(), progress=False)
+            rows = read_predictions(first.predictions)
+        self.assertEqual(first.n_done, 2)
+        self.assertEqual(second.skipped, 2)
+        self.assertEqual(second.n_done, 4)
+        self.assertEqual(len({row["uid"] for row in rows}), 4)
+
+    def test_failure_keeps_predictions_already_written(self):
+        class Exploding(EchoPredictor):
+            def __init__(self):
+                super().__init__()
+                self.calls = 0
+
+            def predict(self, images):
+                self.calls += 1
+                if self.calls > 1:
+                    raise RuntimeError("CUDA out of memory")
+                return super().predict(images)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_set = load_eval_set(make_eval_set(Path(tmp) / "set"))
+            outcome = run_eval("qaari", eval_set, Path(tmp) / "out",
+                               predictor=Exploding(), progress=False)
+            rows = read_predictions(outcome.predictions)
+            meta = json.loads((predictions_path(Path(tmp) / "out", "qaari", eval_set.name)
+                               .with_suffix(".meta.json")).read_text())
+        self.assertIn("CUDA out of memory", outcome.error)
+        self.assertEqual(len(rows), 1)                 # partial work survived
+        self.assertEqual(meta["error"], outcome.error)  # and was recorded
+
+    def test_meta_records_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            eval_set = load_eval_set(make_eval_set(Path(tmp) / "set"))
+            run_eval("qwen35-2b", eval_set, Path(tmp) / "out",
+                     predictor=EchoPredictor(), progress=False)
+            meta = json.loads(predictions_path(Path(tmp) / "out", "qwen35-2b", eval_set.name)
+                              .with_suffix(".meta.json").read_text())
+        self.assertEqual(meta["eval_digest"], "deadbeef")
+        self.assertEqual(meta["model"]["key"], "qwen35-2b")
+        self.assertIn("started", meta)
+
+
+class ScoringTests(unittest.TestCase):
+    def _populate(self, tmp: str):
+        eval_set = load_eval_set(make_eval_set(Path(tmp) / "set", n=6))
+        out = Path(tmp) / "out"
+        run_eval("qwen35-2b", eval_set, out,
+                 predictor=EchoPredictor(lambda image: URDU_A), progress=False)
+        run_eval("qaari", eval_set, out,
+                 predictor=EchoPredictor(lambda image: ""), progress=False)
+        return out
+
+    def test_scores_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = self._populate(tmp)
+            runs = collect_runs(out, n_boot=200)
+            self.assertEqual(len(runs), 2)
+            by_key = {run.model_key: run for run in runs}
+            self.assertLess(by_key["qwen35-2b"].report.cer, by_key["qaari"].report.cer)
+            table = markdown_table(runs)
+            md_path, json_path = write_report(runs, out)
+            payload = json.loads(json_path.read_text(encoding="utf-8"))
+            md_text = md_path.read_text(encoding="utf-8")
+        self.assertIn("| model | eval set |", table)
+        self.assertEqual(len(payload["runs"]), 2)
+        self.assertTrue(payload["comparisons"])
+        comparison = payload["comparisons"][0]
+        self.assertEqual(comparison["better"], "qwen35-2b")
+        self.assertTrue(comparison["significant"])
+        self.assertIn("Paired comparisons", md_text)
+
+    def test_missing_prediction_field_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = self._populate(tmp)
+            path = predictions_path(out, "qaari", "set")
+            rows = read_predictions(path)
+            rows[0]["prediction"] = None
+            path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+                            encoding="utf-8")
+            with self.assertRaises(ValueError):
+                score_run(path)
+
+
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()

@@ -169,7 +169,7 @@ class ShardWriter:
         image_name = f"{self.split}/{sample.uid[:24]}.png"
         image_path = self.dir.parent / image_name
         image_path.parent.mkdir(parents=True, exist_ok=True)
-        sample.image.save(image_path, format="PNG", optimize=True)
+        sample.image.save(image_path, format="PNG", compress_level=6)
 
         record = to_chat_record(sample, self.split, image_name, self.instruction)
         problems = validate_record(record)
@@ -244,7 +244,7 @@ def write_eval_set(samples: Iterable[Sample], out_dir: str | Path,
     with references_path.open("w", encoding="utf-8") as handle:
         for sample in samples:
             name = f"{sample.uid[:24]}.png"
-            sample.image.save(image_dir / name, format="PNG", optimize=True)
+            sample.image.save(image_dir / name, format="PNG", compress_level=6)
             handle.write(json.dumps({
                 "uid": sample.uid,
                 "source": sample.source,

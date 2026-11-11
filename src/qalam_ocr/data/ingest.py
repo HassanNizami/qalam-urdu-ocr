@@ -19,10 +19,13 @@ from __future__ import annotations
 
 import hashlib
 import io
+from collections import deque
 from collections.abc import Iterable, Iterator, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.request import Request, urlopen
 
 from PIL import Image
 
@@ -41,6 +44,26 @@ __all__ = [
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff", ".bmp"}
 
 
+_REMOTE_MAX_BYTES = 32 << 20
+
+
+def _fetch_image(url: str, timeout: int = 60) -> Image.Image:
+    """Fetch an image over http(s).
+
+    Several Urdu datasets (e.g. Qaari's news set) store an image *URL* column
+    instead of embedded bytes, so a parquet-only reader would silently produce
+    unusable rows. Only http/https is accepted and the body is size-capped.
+    """
+    if not url.startswith(("http://", "https://")):
+        raise ValueError(f"refusing non-http image reference: {url[:40]!r}")
+    request = Request(url, headers={"User-Agent": "qalam-ocr/0.1"})  # noqa: S310
+    with urlopen(request, timeout=timeout) as response:  # noqa: S310 - scheme checked
+        data = response.read(_REMOTE_MAX_BYTES + 1)
+    if len(data) > _REMOTE_MAX_BYTES:
+        raise ValueError(f"remote image exceeds {_REMOTE_MAX_BYTES} bytes: {url[:60]}")
+    return Image.open(io.BytesIO(data)).convert("RGB")
+
+
 def _to_image(value: Any) -> Image.Image:
     """Coerce a parquet image cell into a PIL image.
 
@@ -57,6 +80,10 @@ def _to_image(value: Any) -> Image.Image:
         if value.get("path"):
             return Image.open(value["path"]).convert("RGB")
     if isinstance(value, str):
+        if value.startswith(("http://", "https://")):
+            return _fetch_image(value)
+        if "://" in value[:12]:  # file:// and friends are not image references we accept
+            raise ValueError(f"unsupported image scheme: {value.split('://')[0]}://")
         return Image.open(value).convert("RGB")
     raise TypeError(f"unsupported image cell: {type(value).__name__}")
 
@@ -101,6 +128,34 @@ def iter_parquet_rows(
             handle.close()
 
 
+def prefetch(function, items: Iterable[Any], workers: int = 16,
+             window: int = 64) -> Iterator[Any]:
+    """Apply ``function`` concurrently but yield in input order, bounded memory.
+
+    URL-backed datasets make image download, not parsing, the bottleneck; a
+    sequential loop over 3.6k images takes over an hour. The window keeps at most
+    ``window`` futures alive, so a ``limit=50000`` run cannot queue 50k images in
+    RAM the way ``Executor.map`` would.
+    """
+    if workers <= 1:
+        for item in items:
+            yield function(item)
+        return
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending: deque[Future[Any]] = deque()
+        stream = iter(items)
+        for item in stream:
+            pending.append(pool.submit(function, item))
+            if len(pending) >= window:
+                break
+        while pending:
+            yield pending.popleft().result()
+            for item in stream:
+                pending.append(pool.submit(function, item))
+                break
+
+
 @dataclass
 class IngestReport:
     """Bookkeeping for one ingest run."""
@@ -127,31 +182,41 @@ def iter_source(
     dedupe: bool = True,
     files: Sequence[str] | None = None,
     report: IngestReport | None = None,
+    workers: int = 16,
 ) -> Iterator[Sample]:
-    """Stream QA-checked samples from a registered source."""
+    """Stream QA-checked samples from a registered source.
+
+    ``workers`` applies to image decoding/downloading only; samples are still
+    yielded in dataset order so a ``limit`` run is deterministic.
+    """
     spec: SourceSpec = get_source(key)
     urls = list(files) if files else resolve_files(spec)
-    stats = report.qa if report is not None else QaStats()
+    stats = report.qa if report is not None and report.qa is not None else QaStats()
+    if report is not None:
+        report.qa = stats
     seen: set[str] = set()
 
     columns = [spec.text_field, spec.image_field]
-    for index, row in enumerate(iter_parquet_rows(
-            urls, columns=columns, limit=limit, max_row_groups=max_row_groups)):
+    rows = enumerate(iter_parquet_rows(
+        urls, columns=columns, limit=limit, max_row_groups=max_row_groups))
+
+    def _prepare(pair: tuple[int, dict[str, Any]]) -> Sample | None:
+        index, row = pair
         label = row.get(spec.text_field)
         image_cell = row.get(spec.image_field)
         if label is None or image_cell is None:
-            continue
+            return None
         try:
             image = _to_image(image_cell)
         except Exception:
             stats.record_image(("unreadable",))
-            continue
-
+            return None
         group = str(row.get(spec.group_field)) if spec.group_field else f"{index}"
-        sample = _build_sample(
+        return _build_sample(
             label=label, image=image, source=spec.key, group=group,
             meta={"row": index, "role": spec.role}, qa=qa, stats=stats)
 
+    for sample in prefetch(_prepare, rows, workers=workers):
         if sample is None:
             continue
         if dedupe and sample.text_sha256() in seen:
@@ -207,7 +272,9 @@ def iter_local_pairs(
     if not root_path.exists():
         raise FileNotFoundError(f"no such directory: {root_path}")
     suffixes = {s.lower() for s in (image_suffixes or IMAGE_SUFFIXES)}
-    stats = report.qa if report is not None else QaStats()
+    stats = report.qa if report is not None and report.qa is not None else QaStats()
+    if report is not None:
+        report.qa = stats
 
     pattern = "**/*" if recursive else "*"
     for path in sorted(root_path.glob(pattern)):

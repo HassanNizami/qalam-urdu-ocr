@@ -116,6 +116,12 @@ class GenerateTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
+    def test_ingest_limit_defaults_to_whole_source(self):
+        # A silent 100-row cap once truncated a "full" eval-set ingest.
+        from qalam_ocr.data.cli import build_parser
+        args = build_parser().parse_args(["ingest", "unb", "--out", "/tmp/x"])
+        self.assertIsNone(args.limit)
+
     def test_parser_builds(self):
         from qalam_ocr.data.cli import build_parser
         parser = build_parser()

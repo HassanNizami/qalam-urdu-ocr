@@ -50,7 +50,8 @@ def build_parser() -> argparse.ArgumentParser:
     ingest = sub.add_parser("ingest", help="ingest real data (parquet source or local folder)")
     ingest.add_argument("target", help="a registry source key, or 'local'")
     ingest.add_argument("--dir", default=None, help="directory for 'local' ingest")
-    ingest.add_argument("--limit", type=int, default=100)
+    ingest.add_argument("--limit", type=int, default=None,
+                        help="stop after N samples (default: the whole source)")
     ingest.add_argument("--row-groups", type=int, default=None,
                         help="cap row groups read per file (limits remote transfer)")
     ingest.add_argument("--out", required=True)
@@ -72,7 +73,17 @@ def build_parser() -> argparse.ArgumentParser:
                           help="subset of line paragraph page table form mixed")
     generate.add_argument("--severity", type=float, default=1.0)
     generate.add_argument("--shard-size", type=int, default=500)
+    generate.add_argument("--corpus", default=None,
+                          help="text corpus file (one document per line); "
+                               "defaults to the builtin sentence pool")
     generate.set_defaults(handler=_cmd_generate)
+
+    corpus = sub.add_parser("corpus", help="build a text corpus for synthetic rendering")
+    corpus.add_argument("--upti-zip", default=None, help="UPTI 2.0 archive (Zenodo, CC-BY-4.0)")
+    corpus.add_argument("--texts", nargs="*", default=None, help="extra .txt files to include")
+    corpus.add_argument("--out", required=True)
+    corpus.add_argument("--limit", type=int, default=None)
+    corpus.set_defaults(handler=_cmd_corpus)
 
     # -- verify / stats ---------------------------------------------------
     verify = sub.add_parser("verify", help="verify a manifest digest and split leakage")
@@ -152,7 +163,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     if args.eval_set:
         manifest, references = write_eval_set(_tee(stream, out / "labels"), out)
         print(json.dumps({
-            "ingest": report.to_dict(),
+            "ingest": {**report.to_dict(), "limit": args.limit},
             "eval_set": {
                 "references": str(references),
                 "entries": len(manifest.entries),
@@ -166,7 +177,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         allow_noncommercial=args.allow_noncommercial)
 
     print(json.dumps({
-        "ingest": report.to_dict(),
+        "ingest": {**report.to_dict(), "limit": args.limit},
         "policy_skipped": skipped,
         "manifest": {
             "entries": len(manifest.entries),
@@ -176,6 +187,24 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         },
         "shards": {split: summary.to_dict() for split, summary in summaries.items()},
     }, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_corpus(args: argparse.Namespace) -> int:
+    from .corpora import iter_upti_zip, write_corpus
+
+    def _lines():
+        if args.upti_zip:
+            yield from iter_upti_zip(args.upti_zip)
+        for extra in args.texts or ():
+            with open(extra, encoding="utf-8") as handle:  # noqa: PTH123
+                yield from handle
+
+    if not args.upti_zip and not args.texts:
+        print("nothing to collect: pass --upti-zip and/or --texts", file=sys.stderr)
+        return 2
+    written = write_corpus(_lines(), args.out, limit=args.limit)
+    print(json.dumps({"out": str(args.out), "lines": written}, ensure_ascii=False, indent=2))
     return 0
 
 
@@ -196,9 +225,17 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     plan = SyntheticPlan(
         count=args.count, seed=args.seed, fonts=args.fonts,
         severity=args.severity, layouts=layouts or SyntheticPlan().layouts)
+    pool = None
+    if args.corpus:
+        from .corpora import iter_texts
+        pool = list(iter_texts(corpus=args.corpus))
+        if not pool:
+            print(f"corpus is empty: {args.corpus}", file=sys.stderr)
+            return 2
+
     stats = QaStats()
     try:
-        stream = generate_synthetic(plan, stats=stats)
+        stream = generate_synthetic(plan, pool=pool, stats=stats)
     except FileNotFoundError as exc:
         print(str(exc), file=sys.stderr)
         return 2

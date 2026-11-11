@@ -23,6 +23,8 @@ __all__ = [
     "MIXED_SCRIPT_TOKENS",
     "iter_texts",
     "corpus_stats",
+    "iter_upti_zip",
+    "write_corpus",
 ]
 
 # Deliberately simple, plain Urdu sentences plus the code-switching cases that
@@ -137,3 +139,48 @@ def corpus_stats(texts: Iterable[str]) -> dict[str, object]:
         "mean_length": round(chars / total, 1) if total else 0.0,
         "max_length": max(lengths) if lengths else 0,
     }
+
+
+def iter_upti_zip(path: str | Path, splits: Sequence[str] = ("train", "test"),
+                  min_chars: int = 8) -> Iterator[str]:
+    """Yield the UPTI 2.0 ground-truth lines from the Zenodo archive.
+
+    The UPTI 2.0 deposit is **text only** - its README states the rendered line
+    images are not included - so the honest use of it is as a *corpus*: 120,000
+    lines selected for ligature coverage (>18,000 unique ligatures, ~70% of what
+    practical Urdu text uses). Rendering those lines with our own six-font
+    renderer gives broader ligature *and* font coverage than the original images
+    would have had.
+    """
+    import zipfile
+
+    archive = Path(path).expanduser()
+    if not archive.exists():
+        raise FileNotFoundError(f"UPTI archive not found: {archive}")
+    wanted = tuple(f"groundtruth/{split}/" for split in splits)
+    with zipfile.ZipFile(archive) as zf:
+        for name in sorted(zf.namelist()):
+            if not name.startswith(wanted) or not name.endswith(".txt"):
+                continue
+            text = zf.read(name).decode("utf-8", errors="replace").strip()
+            if len(text) >= min_chars:
+                yield " ".join(text.split())
+
+
+def write_corpus(lines: Iterable[str], path: str | Path, limit: int | None = None) -> int:
+    """Write one document per line, deduplicated, and return the count written."""
+    target = Path(path).expanduser()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    seen: set[str] = set()
+    written = 0
+    with target.open("w", encoding="utf-8") as handle:
+        for line in lines:
+            text = line.strip()
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            handle.write(text + "\n")
+            written += 1
+            if limit is not None and written >= limit:
+                break
+    return written

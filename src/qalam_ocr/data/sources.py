@@ -136,12 +136,54 @@ SOURCES: dict[str, SourceSpec] = {
             script="nastaliq",
             dir_patterns=(),
             notes=(
-                "The Hugging Face repo currently ships no data files; the canonical copy is "
-                "distributed with the UTRNet project. Provide it locally with "
-                "`qalam-data ingest local <dir>` (image + .txt pairs). This is the most "
-                "valuable real printed-line set we have, so do get it."
+                "Re-checked: abdur75648/UTRSet-Real and its HF mirrors (patrickjaneeee123, "
+                "UTRSet-Synth) contain only README + .gitattributes, so there is nothing to "
+                "download. The canonical copy ships with the UTRNet project. Use "
+                "`qalam-data ingest local <dir>` with image + .txt pairs. Real printed-line "
+                "substitutes that *are* fetchable today: qaari_news (real news "
+                "transcriptions) and the UPTI 2.0 text corpus for our own rendering."
             ),
             tags=("real", "line", "annotation:manual"),
+        ),
+        SourceSpec(
+            key="qaari_news",
+            repo_id="oddadmix/qaari-0.1-ocr-urdu-news-dataset-small",
+            description="28,742 rendered Urdu news paragraphs whose transcriptions are real "
+                        "newsroom text (the Qaari-0.1 OCR model's own training split)",
+            text_field="text",
+            image_field="image",
+            role="train",
+            license="mit",
+            commercial_ok=True,
+            script="nastaliq",
+            dir_patterns=(("data", "train-*.parquet"),),
+            notes=(
+                "MIT licensed. Images are synthetic renderings of genuine Urdu news prose "
+                "(right-aligned paragraphs on a plain background), served as URLs on a "
+                "third-party object store rather than embedded bytes - the ingest reader "
+                "fetches them over http. Because this is the upstream model's training "
+                "split, the paired *_eval entry below is the only honest way to check "
+                "its published CER of 0.029."
+            ),
+            tags=("news", "paragraph", "synthetic_render", "real_transcriptions"),
+        ),
+        SourceSpec(
+            key="qaari_news_eval",
+            repo_id="oddadmix/qaari-0.1-ocr-urdu-news-dataset-small",
+            description="3,593 held-out paragraphs from the Qaari-0.1 news set (benchmark)",
+            text_field="text",
+            image_field="image",
+            role="benchmark",
+            license="mit",
+            commercial_ok=True,
+            script="nastaliq",
+            dir_patterns=(("data", "test-*.parquet"),),
+            notes=(
+                "The upstream test split. Kept separate from qaari_news by role so it can "
+                "never be trained on: it is the only set on which Qaari-0.1's own numbers "
+                "can be reproduced."
+            ),
+            tags=("news", "paragraph", "held_out", "in_domain"),
         ),
         SourceSpec(
             key="uocr_multi",

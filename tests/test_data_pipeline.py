@@ -20,6 +20,7 @@ from qalam_ocr.data.build_shards import (
     validate_record,
     write_dataset,
 )
+from qalam_ocr.data.ingest import iter_local_pairs
 from qalam_ocr.data.splits import (
     Manifest,
     SplitRatios,
@@ -437,3 +438,158 @@ class IngestTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RemoteImageTests(unittest.TestCase):
+    """Datasets that store image *URLs* instead of bytes must still ingest."""
+
+    def test_http_reference_is_fetched(self):
+        import io as _io
+        from unittest import mock
+
+        from qalam_ocr.data.ingest import _to_image
+
+        buffer = _io.BytesIO()
+        text_image().save(buffer, format="PNG")
+        payload = buffer.getvalue()
+
+        class _Response:
+            def __init__(self): self._buf = _io.BytesIO(payload)
+            def read(self, n=-1): return self._buf.read(n)
+            def __enter__(self): return self
+            def __exit__(self, *exc): return False
+
+        with mock.patch("qalam_ocr.data.ingest.urlopen", return_value=_Response()) as patched:
+            image = _to_image("https://example.invalid/a.png")
+        self.assertEqual(image.mode, "RGB")
+        self.assertIn("https://example.invalid/a.png", patched.call_args[0][0].full_url)
+
+    def test_non_http_scheme_is_refused(self):
+        from qalam_ocr.data.ingest import _to_image
+        with self.assertRaises(ValueError):
+            _to_image("file:///etc/passwd")
+
+    def test_oversized_remote_body_is_refused(self):
+        from unittest import mock
+
+        from qalam_ocr.data import ingest
+
+        class _Response:
+            def read(self, n=-1): return b"\x00" * (ingest._REMOTE_MAX_BYTES + 1)
+            def __enter__(self): return self
+            def __exit__(self, *exc): return False
+
+        with mock.patch.object(ingest, "urlopen", return_value=_Response()):
+            with self.assertRaises(ValueError):
+                ingest._to_image("https://example.invalid/huge.png")
+
+
+class PrefetchTests(unittest.TestCase):
+    """Concurrent ingest must stay ordered and bounded."""
+
+    def test_order_is_preserved(self):
+        import time as _time
+
+        from qalam_ocr.data.ingest import prefetch
+
+        def slow(value):
+            _time.sleep(0.01 * (5 - value))   # later items finish first
+            return value * 2
+
+        self.assertEqual(list(prefetch(slow, range(5), workers=5, window=8)),
+                         [0, 2, 4, 6, 8])
+
+    def test_bounded_window_does_not_consume_everything(self):
+        from qalam_ocr.data.ingest import prefetch
+        consumed: list[int] = []
+
+        def source():
+            for i in range(1000):
+                consumed.append(i)
+                yield i
+
+        stream = prefetch(lambda v: v, source(), workers=1, window=8)
+        next(stream)
+        self.assertLess(len(consumed), 10)   # workers=1 -> lazily sequential
+
+    def test_workers_one_is_sequential(self):
+        from qalam_ocr.data.ingest import prefetch
+        self.assertEqual(list(prefetch(str, [1, 2, 3], workers=1)), ["1", "2", "3"])
+
+
+class CorpusTests(unittest.TestCase):
+    """UPTI 2.0 is a text-only deposit; it feeds the renderer as a corpus."""
+
+    def _zip(self, tmp: Path) -> Path:
+        import zipfile
+        path = Path(tmp) / "UPTI-2.zip"
+        with zipfile.ZipFile(path, "w") as zf:
+            zf.writestr("groundtruth/train/1.txt", "پہلی سطر ہے۔\n")
+            zf.writestr("groundtruth/test/2.txt", "دوسری سطر ہے۔")
+            zf.writestr("groundtruth/test/3.txt", "  مختصر  ")      # too short
+            zf.writestr("groundtruth/test/notes.md", "ignored")
+        return path
+
+    def test_reads_both_splits_and_skips_noise(self):
+        from qalam_ocr.data.corpora import iter_upti_zip
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = list(iter_upti_zip(self._zip(tmp)))
+        self.assertEqual(len(lines), 2)
+        self.assertIn("دوسری سطر ہے۔", lines)
+
+    def test_split_filter(self):
+        from qalam_ocr.data.corpora import iter_upti_zip
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = list(iter_upti_zip(self._zip(tmp), splits=("test",)))
+        self.assertEqual(lines, ["دوسری سطر ہے۔"])
+
+    def test_missing_archive_is_explicit(self):
+        from qalam_ocr.data.corpora import iter_upti_zip
+        with self.assertRaises(FileNotFoundError):
+            list(iter_upti_zip("/nonexistent/UPTI-2.zip"))
+
+    def test_write_corpus_dedupes(self):
+        from qalam_ocr.data.corpora import write_corpus
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "corpus.txt"
+            n = write_corpus(["الف", "الف", " ب ", ""], out)
+            self.assertEqual(n, 2)
+            self.assertEqual(out.read_text(encoding="utf-8"), "الف\nب\n")
+
+
+class QaariSourceTests(unittest.TestCase):
+    """The upstream model's own train/test split must stay separated by role."""
+
+    def test_train_and_eval_entries_are_distinct_roles(self):
+        from qalam_ocr.data.sources import get_source
+        train = get_source("qaari_news")
+        held_out = get_source("qaari_news_eval")
+        self.assertEqual(train.role, "train")
+        self.assertEqual(held_out.role, "benchmark")
+        self.assertTrue(train.commercial_ok and held_out.commercial_ok)
+        self.assertEqual([glob for _dir, glob in train.dir_patterns], ["train-*.parquet"])
+        self.assertEqual([glob for _dir, glob in held_out.dir_patterns], ["test-*.parquet"])
+        self.assertNotEqual(train.dir_patterns, held_out.dir_patterns)
+
+    def test_held_out_split_cannot_enter_training(self):
+        from qalam_ocr.data.build_shards import training_allowed
+        from qalam_ocr.data.schema import Sample
+        sample = Sample(text=URDU, text_norm=normalize(URDU), image=text_image(),
+                        source="qaari_news_eval", split_group="g")
+        self.assertEqual(training_allowed(sample), (False, "role:benchmark"))
+
+
+class IngestReportTests(unittest.TestCase):
+    def test_report_without_qa_stats_is_initialised(self):
+        # Regression: a manually built IngestReport used to pass qa=None into the
+        # ingest loop and crash on the first sample.
+        from qalam_ocr.data.ingest import IngestReport
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "a.txt").write_text(URDU, encoding="utf-8")
+            text_image().save(root / "a.png")
+            report = IngestReport("local")
+            samples = list(iter_local_pairs(root, report=report))
+        self.assertEqual(len(samples), 1)
+        self.assertIsNotNone(report.qa)
+        self.assertEqual(report.samples, 1)
