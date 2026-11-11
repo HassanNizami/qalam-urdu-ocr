@@ -3,10 +3,11 @@
 Toolkit for building and shipping a **2B-parameter Urdu (Nastaliq) OCR system** — plus the
 evaluation, layout handling and MCP server it needs to be usable, not just a checkpoint.
 
-**Status: Phase 1 complete.** The GPU-free foundation is implemented and tested
-(149 tests). Model fine-tuning (Qwen3.5-2B LoRA/GRPO on Kaggle T4×2) lands in later
-phases; until weights exist, the OCR tools answer with an actionable error instead
-of a traceback.
+**Status: Phases 1–2 complete.** The GPU-free foundation (evaluation, layout
+pipeline, MCP server) and the data pipeline (real ingest, synthetic rendering, QA,
+splits, shards) are implemented and tested — 270 tests, ruff clean. No model has
+been trained yet: fine-tuning (Qwen3.5-2B LoRA/GRPO on Kaggle T4×2) is Phase 4, so
+the OCR tools answer with an actionable error until weights exist.
 
 ---
 
@@ -133,6 +134,57 @@ Returned structure (abridged):
 - `QALAM_ALLOWED_ROOTS` confines file access to listed directories (`:`-separated).
 - Scores are always reported per preset; `lenient` is labelled an ablation, not a substitute.
 
+## Data pipeline (`qalam-data`)
+
+```bash
+pip install -e ".[data]"          # fonttools + pyarrow + fsspec
+
+qalam-data fonts --install        # 6 OFL Urdu fonts -> ~/.cache/qalam/fonts
+qalam-data sources                # registry: role, licence, verification notes
+qalam-data generate --count 5000 --out data/synth     # synthetic documents
+qalam-data ingest unb --limit 100 --eval-set --out data/unb   # real benchmark
+qalam-data ingest urdu_ocr_1m --limit 20000 --out data/lines  # real training lines
+qalam-data ingest local --dir /scans/urdu --out data/my_scans # your own scans
+qalam-data verify data/synth/manifest.jsonl
+qalam-data stats data/synth
+```
+
+**Rendering uses Pillow's Raqm engine, not a headless browser.** Raqm *is*
+HarfBuzz + FriBiDi — the shaping stack a browser uses for `dir="rtl"` — so the
+Nastaliq ligatures and vertical stacking are identical, without a 400 MB Chromium
+download per training worker. Two guards run before any label is emitted:
+
+- **glyph coverage** via `fontTools` cmap: a missing glyph would render a `.notdef`
+  box while the label still claimed the letter, teaching the model to read boxes;
+- **clipping detection**: Nastaliq descends far below nominal line metrics, so the
+  canvas is measured from real glyph bounds and grown when ink reaches an edge.
+
+Layouts: wrapped lines, paragraphs, multi-column pages (right-to-left, headlines),
+Markdown-tables, key/value forms, and code-switched lines (`COVID-19`, `Rs. 14,500/-`,
+`2026ء`) — the cases that actually break Urdu OCR.
+
+**Verified against real data.** Ingesting 100 manually annotated newspaper
+paragraphs from the Urdu Newspaper Benchmark (ranged parquet reads, ~21 MB
+transferred, no full download):
+
+```
+kept=100  blocked=0  labels_repaired=13  images_dropped=0
+root_digest=5354627b3ae47815…
+```
+
+13 of 100 *published* annotations carried Arabic-keyboard or presentation-form
+damage and were repaired — the encoding problem is real, not theoretical.
+
+**Policy guardrails, enforced in code:** benchmark and evaluation-only sources
+never reach training shards (`role:benchmark`, `role:eval_only` are counted and
+reported), non-commercial licences require an explicit opt-in, and eval sets are
+written as `images/ + references.jsonl` so "did anyone train on the test set?" is
+answerable from the directory layout.
+
+Splits hash the *source group*, never the row: every line from one article or book
+page lands in exactly one split, and each manifest carries a root SHA-256 digest to
+publish with a model card.
+
 ## Layout
 
 ```
@@ -140,17 +192,21 @@ src/qalam_ocr/
 ├── normalization.py      Urdu canonicalization + label QA (stdlib)
 ├── metrics.py            CER/WER/chrF, loops, paired bootstrap (stdlib)
 ├── preprocess/           deskew, RTL layout segmentation, upscaling (numpy+Pillow)
+├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    149 tests: normalization, metrics, layout, pipeline, MCP
+tests/                    270 tests: normalization, metrics, layout, pipeline, MCP, data
 ```
 
 ## Verify
 
 ```bash
-pip install -e ".[dev]" && pytest -q      # 149 passed
+pip install -e ".[dev]" && pytest -q      # 270 passed
 ruff check src tests                      # clean
 ```
+
+Font-dependent tests skip (rather than mock shaping) when the font cache is empty:
+`qalam-data fonts --install` first.
 
 Tests check behaviour that matters, not just smoke: `ھ` survives normalization, the `/`
 or `-` in mixed text survives, presentation forms unfold, a 3° tilt is detected and
@@ -160,8 +216,8 @@ subprocess handshake lists all five tools.
 ## Roadmap
 
 1. **Phase 1 (done)** — canonicalization, metrics, layout preprocessing, MCP server, tests
-2. **Phase 2** — real-data ingest (UNB, UTRSet-Real, UPTI 2.0, `urdu-ocr-1M`) + Chromium Nastaliq synthetic generator
-3. **Phase 3** — baseline benchmark: `Qaari-0.1` vs Qwen3.5-2B vs TrOCR on held-out real Urdu
+2. **Phase 2 (done)** — real ingest (UNB, `urdu-ocr-1M`, page set, local pairs), 6-font Nastaliq renderer with coverage/clipping guards, degradations, QA gate, leakage-free splits + manifests, chat-format shards, licence/role policy
+3. **Phase 3** — baseline benchmark: `Qaari-0.1` vs Qwen3.5-2B vs TrOCR on the locked UNB eval set
 4. **Phase 4** — Qwen3.5-2B 16-bit LoRA SFT → full pages → GRPO with a CER reward
 5. **Phase 5** — merge/quantize (GGUF + mmproj), publish model card + benchmark, ship MCP release
 

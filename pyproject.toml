@@ -38,10 +38,16 @@ transformers = [
 quant = ["bitsandbytes>=0.43", "torch>=2.3"]
 # PDF rasterization for urdu_ocr_pdf.
 pdf = ["pypdfium2>=4.0"]
+# Real-source ingest (parquet over HTTP) and font coverage checking.
+data = ["fonttools>=4.40", "pyarrow>=14", "fsspec[http]>=2023.1"]
 # Evaluation/dev tooling.
-dev = ["pytest>=8.0", "pytest-cov>=5.0", "mcp>=1.2"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0", "mcp>=1.2",
+       "fonttools>=4.40", "pyarrow>=14", "fsspec[http]>=2023.1"]
 all = [
   "mcp>=1.2",
+  "fonttools>=4.40",
+  "pyarrow>=14",
+  "fsspec[http]>=2023.1",
   "torch>=2.3",
   "transformers>=4.45",
   "accelerate>=0.30",
@@ -51,6 +57,7 @@ all = [
 
 [project.scripts]
 qalam-urdu-ocr = "qalam_ocr.mcp_server.server:main"
+qalam-data = "qalam_ocr.data.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
