@@ -1,0 +1,13 @@
+{
+  "id": "YOUR_KAGGLE_USER/qalam-urdu-ocr-bench",
+  "title": "Qalam Urdu OCR baseline benchmark",
+  "code_file": "benchmark.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["YOUR_KAGGLE_USER/qalam-data"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

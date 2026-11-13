@@ -147,6 +147,9 @@ Typical flow:
 Notes:
 - Scores are reported per normalization preset. `eval` is the headline number;
   `raw` shows surface error; `lenient` is an ablation, not a substitute.
+- `urdu_ocr_image` returns a `confidence` in (0, 1] (the minimum over regions) and
+  sets `abstained=true` when it falls below the `abstain_threshold` you pass, so
+  uncertain pages can be routed to human review instead of trusted.
 - `urdu_ocr_*` needs a model backend (QALAM_BACKEND / QALAM_MODEL_ID). Without one
   the tools return ok=false and an explanation instead of failing.
 """
@@ -257,6 +260,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         normalize_output: bool = True,
         digit_style: Literal["preserve", "ascii", "urdu"] = "preserve",
         allow_remote: bool = False,
+        abstain_threshold: float | None = None,
     ) -> OcrResponse:
         """Transcribe Urdu text from an image (line, paragraph, page or screenshot).
 
@@ -270,6 +274,11 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             normalize_output: Canonicalize Urdu Unicode in the output.
             digit_style: Digit script in the output.
             allow_remote: Permit fetching http(s) URLs.
+            abstain_threshold: Confidence in (0, 1] below which the page is flagged
+                for human review (``abstained=true``). Omit to disable abstention.
+                Confidence is the minimum over regions and is a *raw* model score,
+                so calibrate it first with :mod:`qalam_ocr.calibration` if you are
+                choosing a threshold from data.
         """
         try:
             image = load_image(image_source, allow_remote=allow_remote)
@@ -288,6 +297,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                 output_format=output_format,
                 normalize_output=normalize_output,
                 digit_style=digit_style,
+                abstain_threshold=abstain_threshold,
             )
         except BackendUnavailable as exc:
             return OcrResponse(
@@ -310,9 +320,12 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             block_count=len(result.blocks),
             blocks=[
                 OcrBlockModel(order=b.order, bbox=list(b.bbox) if b.bbox else None,
-                              column=b.column, text=b.text)
+                              column=b.column, text=b.text, confidence=b.confidence)
                 for b in result.blocks
             ],
+            confidence=result.confidence,
+            abstained=result.abstained,
+            abstain_threshold=result.abstain_threshold,
         )
 
     @server.tool()
@@ -377,6 +390,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                     bbox=list(block.bbox) if block.bbox else None,
                     column=block.column,
                     text=block.text,
+                    confidence=block.confidence,
                 ))
 
         text = "\n\n".join(sections)
@@ -390,6 +404,10 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             processing_ms=elapsed,
             block_count=len(blocks),
             blocks=blocks,
+            confidence=(
+                min((b.confidence for b in blocks if b.confidence is not None),
+                    default=None)
+            ),
         )
 
     @server.tool()

@@ -1,0 +1,117 @@
+"""``qalam-train``: validate data, dry-run, SFT and (optional) GRPO.
+
+``check`` and ``--dry-run`` never import torch, so the exact command that inspects a
+dataset on a laptop is also the first command to run on the GPU box before a
+multi-hour job.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from collections.abc import Sequence
+
+from .config import TrainConfig
+from .data import dataset_stats, validate_data_root
+
+__all__ = ["main", "build_parser"]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="qalam-train",
+        description="Urdu OCR training: data checks, dry runs, LoRA SFT and GRPO.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    check = sub.add_parser("check", help="validate a data root and print split stats")
+    check.add_argument("data_root", nargs="?", default=None,
+                       help="shard root (or set --data-root / QALAM_DATA_ROOT)")
+    check.add_argument("--data-root", dest="data_root_flag", default=None)
+    check.add_argument("--max-chars", type=int, default=None,
+                       help="drop labels longer than this many characters")
+    check.set_defaults(handler=_cmd_check)
+
+    for name, help_text in (
+        ("sft", "LoRA supervised fine-tuning"),
+        ("grpo", "optional GRPO reward tuning against CER"),
+    ):
+        train = sub.add_parser(name, help=help_text)
+        train.add_argument("--config", default=None, help="JSON TrainConfig file")
+        train.add_argument("--data-root", default=None)
+        train.add_argument("--model-id", default=None)
+        train.add_argument("--output-dir", default=None)
+        train.add_argument("--epochs", type=float, default=None)
+        train.add_argument("--lr", type=float, default=None)
+        train.add_argument("--batch-size", type=int, default=None)
+        train.add_argument("--grad-accum", type=int, default=None)
+        train.add_argument("--lora-r", type=int, default=None)
+        train.add_argument("--limit", type=int, default=None,
+                           help="cap the number of training records")
+        train.add_argument("--max-chars", type=int, default=None)
+        train.add_argument("--resume-from", default=None,
+                           help="checkpoint/adapter directory to continue from")
+        train.add_argument("--dry-run", action="store_true",
+                           help="validate records and print counts without loading a model")
+        train.set_defaults(handler=_cmd_train, command_name=name)
+
+    return parser
+
+
+def _data_root(args: argparse.Namespace) -> str:
+    root = getattr(args, "data_root", None) or getattr(args, "data_root_flag", None) \
+        or os.environ.get("QALAM_DATA_ROOT")
+    if not root:
+        raise ValueError(
+            "no data root given; pass --data-root DIR (or set QALAM_DATA_ROOT)")
+    return str(root)
+
+
+def _cmd_check(args: argparse.Namespace) -> int:
+    root = validate_data_root(_data_root(args))
+    stats = dataset_stats(root, max_chars=args.max_chars)
+    print(json.dumps(stats, ensure_ascii=False, indent=2))
+    empty = [split for split, data in stats["splits"].items() if not data["kept"]]
+    if empty:
+        print(f"qalam-train: warning: empty split(s): {', '.join(empty)}", file=sys.stderr)
+    return 0
+
+
+def _cmd_train(args: argparse.Namespace) -> int:
+    root = _data_root(args)
+    config = TrainConfig.from_json(args.config) if args.config else TrainConfig()
+    config = TrainConfig.from_args(args, base=config)
+    validate_data_root(root)
+
+    if args.dry_run:
+        from .sft import run_dry
+
+        run_dry(config, root)
+        return 0
+
+    if args.command_name == "grpo":
+        from .grpo import run_grpo
+
+        summary = run_grpo(config, root)
+    else:
+        from .sft import run_sft
+
+        summary = run_sft(config, root)
+    print(json.dumps(summary, ensure_ascii=False, indent=2, default=str))
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.handler(args))
+    except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:
+        print(f"qalam-train: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

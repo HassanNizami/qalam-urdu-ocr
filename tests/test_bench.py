@@ -12,7 +12,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qalam_ocr.bench.models import MODELS, PROMPT_QAARI, EchoPredictor, TesseractPredictor
+from qalam_ocr.bench.models import (
+    MODELS,
+    PROMPT_OURS,
+    PROMPT_QAARI,
+    EchoPredictor,
+    TesseractPredictor,
+)
 from qalam_ocr.bench.report import collect_runs, markdown_table, score_run, write_report
 from qalam_ocr.bench.runner import predictions_path, read_predictions, run_eval
 from qalam_ocr.bench.sets import list_eval_sets, load_eval_set
@@ -42,8 +48,16 @@ def make_eval_set(root: Path, n: int = 4) -> Path:
 
 class ModelSpecTests(unittest.TestCase):
     def test_required_candidates_are_registered(self):
-        for key in ("qwen35-2b", "qwen3vl-2b", "qwen25vl-3b", "qaari", "tesseract"):
+        for key in ("qwen35-2b", "qwen3vl-2b", "qwen25vl-3b", "qaari", "qalam-ft",
+                    "tesseract"):
             self.assertIn(key, MODELS)
+
+    def test_fine_tuned_adapter_is_configured_by_environment(self):
+        # The Kaggle run exports these two vars before scoring `qalam-ft`.
+        spec = MODELS["qalam-ft"]
+        self.assertEqual(spec.kind, "peft")
+        self.assertTrue(spec.model_id)
+        self.assertEqual(spec.prompt, PROMPT_OURS)
 
     def test_every_model_has_a_prompt_or_is_not_a_generator(self):
         for spec in MODELS.values():

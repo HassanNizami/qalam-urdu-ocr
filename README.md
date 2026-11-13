@@ -3,11 +3,11 @@
 Toolkit for building and shipping a **2B-parameter Urdu (Nastaliq) OCR system** — plus the
 evaluation, layout handling and MCP server it needs to be usable, not just a checkpoint.
 
-**Status: Phases 1–2 complete.** The GPU-free foundation (evaluation, layout
-pipeline, MCP server) and the data pipeline (real ingest, synthetic rendering, QA,
-splits, shards) are implemented and tested — 270 tests, ruff clean. No model has
-been trained yet: fine-tuning (Qwen3.5-2B LoRA/GRPO on Kaggle T4×2) is Phase 4, so
-the OCR tools answer with an actionable error until weights exist.
+**Status: Phases 1–2 complete; Phase 3 harness and Phase 4 training pipeline
+implemented and CPU-tested (396 tests, ruff clean).** The evaluation, layout and
+MCP layers plus the data pipeline are done. Training and benchmarking are wired
+for Kaggle T4×2 (`kaggle/`); no weights are checked in, so the OCR tools still
+answer with an actionable error until a model is trained or `QALAM_MODEL_ID` is set.
 
 ---
 
@@ -127,6 +127,25 @@ Returned structure (abridged):
   "blocks": [{"order": 0, "bbox": [440, 34, 660, 56], "column": 1, "text": "…"}] }
 ```
 
+### Calibrated confidence and abstention
+
+The differentiator: every region comes back with a confidence, and a page can be
+flagged for human review instead of trusted. Raw `exp(mean token logprob)` is
+systematically over-confident, so `qalam_ocr.calibration` fits a temperature or
+isotonic map on labelled data and reports ECE before/after.
+
+```python
+from qalam_ocr import Calibrator, expected_calibration_error
+cal = Calibrator().fit(confidences, correct, method="temperature", threshold=0.7)
+result = pipeline.run(image, abstain_threshold=cal.threshold)
+if result.abstained:
+    ...  # route to human review; result.confidence and per-block confidence are set
+```
+
+`urdu_ocr_image` exposes the same `abstain_threshold` parameter. Confidence is
+`None` when a backend cannot score (the default `echo` backend is certain by
+construction), so older backends keep working unchanged.
+
 ## Safety and defaults
 
 - **Remote fetching is off** — `urdu_ocr_image` refuses `http(s)` URLs unless
@@ -185,6 +204,29 @@ Splits hash the *source group*, never the row: every line from one article or bo
 page lands in exactly one split, and each manifest carries a root SHA-256 digest to
 publish with a model card.
 
+## Training (`qalam-train`)
+
+```bash
+pip install -e ".[train]"          # torch + transformers + peft + accelerate (+ trl for GRPO)
+
+qalam-train check --data-root data/train       # split counts, skip reasons, char stats
+qalam-train sft --data-root data/train --output-dir checkpoints/qalam-sft --dry-run
+qalam-train sft --data-root data/train --output-dir checkpoints/qalam-sft --epochs 2
+qalam-train grpo --data-root data/train --output-dir checkpoints/qalam-grpo   # needs trl
+```
+
+The SFT path is LoRA on Qwen3.5-2B (or `Qwen/Qwen3-VL-2B-Instruct` as a fallback),
+bf16 where the GPU supports it and fp16 on T4, gradient checkpointing, resumable
+via `--resume-from`. The GRPO reward is `-CER` under the `eval` normalization, so
+it optimizes the number the leaderboard reports. Heavy imports are lazy: `check`
+and `--dry-run` run in a bare venv.
+
+### Kaggle (T4×2)
+
+`kaggle/benchmark.py` (Phase 3) and `kaggle/qalam_train.py` (Phase 4) are
+self-contained, resumable Kaggle scripts; `kaggle/README.md` has the dataset and
+metadata setup. The fine-tuned adapter is scored as the `qalam-ft` candidate.
+
 ## Layout
 
 ```
@@ -195,7 +237,7 @@ src/qalam_ocr/
 ├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    270 tests: normalization, metrics, layout, pipeline, MCP, data
+tests/                    396 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
 ```
 
 ## Verify
@@ -217,8 +259,8 @@ subprocess handshake lists all five tools.
 
 1. **Phase 1 (done)** — canonicalization, metrics, layout preprocessing, MCP server, tests
 2. **Phase 2 (done)** — real ingest (UNB, `urdu-ocr-1M`, page set, local pairs), 6-font Nastaliq renderer with coverage/clipping guards, degradations, QA gate, leakage-free splits + manifests, chat-format shards, licence/role policy
-3. **Phase 3** — baseline benchmark: `Qaari-0.1` vs Qwen3.5-2B vs TrOCR on the locked UNB eval set
-4. **Phase 4** — Qwen3.5-2B 16-bit LoRA SFT → full pages → GRPO with a CER reward
+3. **Phase 3 (harness done; run on Kaggle)** — baseline benchmark: `Qaari-0.1` vs Qwen3.5-2B vs TrOCR on the locked UNB eval set (`kaggle/benchmark.py`)
+4. **Phase 4 (pipeline done; run on Kaggle)** — Qwen3.5-2B 16-bit LoRA SFT → full pages → GRPO with a CER reward (`qalam-train`, `kaggle/qalam_train.py`)
 5. **Phase 5** — merge/quantize (GGUF + mmproj), publish model card + benchmark, ship MCP release
 
 Apache-2.0.

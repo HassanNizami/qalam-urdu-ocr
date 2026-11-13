@@ -20,6 +20,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import qalam_ocr.mcp_server.server as server_module
+from qalam_ocr.engine import PagePipeline
+from qalam_ocr.mcp_server.schemas import OcrBlockModel, OcrResponse
 from qalam_ocr.mcp_server.server import (
     _expand_paths,
     _parse_pages,
@@ -50,6 +53,24 @@ def make_page(path: Path, width: int = 600, height: int = 300) -> Path:
             y += 40
     image.save(path)
     return path
+
+
+class ScoredBackend:
+    """Backend that reports a fixed confidence, to exercise abstention routing."""
+
+    name = "scored"
+
+    def __init__(self, confidence: float) -> None:
+        self.confidence = confidence
+
+    def generate(self, images, prompt):
+        return [f"[scored {img.width}x{img.height}]" for img in images]
+
+    def generate_scored(self, images, prompt):
+        return [(text, self.confidence) for text in self.generate(images, prompt)]
+
+    def describe(self):
+        return {"backend": self.name}
 
 
 class ToolRegistrationTests(unittest.TestCase):
@@ -171,6 +192,48 @@ class ToolCallTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(payload["blocks"]), 6)
         self.assertEqual(len(payload["blocks"][0]["bbox"]), 4)
 
+    async def test_ocr_image_reports_confidence_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = make_page(Path(tmp) / "page.png")
+            payload = await self.call(
+                "urdu_ocr_image", {"image_source": str(path), "mode": "columns"})
+        self.assertTrue(payload["ok"], payload.get("error"))
+        self.assertEqual(payload["confidence"], 1.0)  # echo backend is certain
+        self.assertFalse(payload["abstained"])
+        self.assertIsNone(payload["abstain_threshold"])
+        self.assertEqual(payload["blocks"][0]["confidence"], 1.0)
+
+    async def test_ocr_image_passes_abstain_threshold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = make_page(Path(tmp) / "page.png")
+            payload = await self.call("urdu_ocr_image", {
+                "image_source": str(path), "abstain_threshold": 0.5})
+            # Flipping the threshold below the score must not abstain either.
+            low = await self.call("urdu_ocr_image", {
+                "image_source": str(path), "abstain_threshold": 1.5})
+        self.assertTrue(payload["ok"], payload.get("error"))
+        self.assertEqual(payload["abstain_threshold"], 0.5)
+        self.assertFalse(payload["abstained"])
+        self.assertTrue(low["abstained"])
+        self.assertEqual(low["abstain_threshold"], 1.5)
+
+    async def test_ocr_image_abstains_on_low_confidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = make_page(Path(tmp) / "page.png")
+            server_module._pipeline = PagePipeline(ScoredBackend(0.31))
+            try:
+                payload = await self.call("urdu_ocr_image", {
+                    "image_source": str(path), "abstain_threshold": 0.5})
+                accepted = await self.call("urdu_ocr_image", {
+                    "image_source": str(path), "abstain_threshold": 0.2})
+            finally:
+                reset_runtime()
+        self.assertTrue(payload["ok"], payload.get("error"))
+        self.assertAlmostEqual(payload["confidence"], 0.31)
+        self.assertTrue(payload["abstained"])
+        self.assertAlmostEqual(payload["blocks"][0]["confidence"], 0.31)
+        self.assertFalse(accepted["abstained"])
+
     async def test_ocr_image_missing_file_reports_error(self):
         payload = await self.call("urdu_ocr_image", {"image_source": "/nonexistent/x.png"})
         self.assertFalse(payload["ok"])
@@ -244,6 +307,41 @@ class MissingBackendTests(unittest.IsolatedAsyncioTestCase):
     async def test_normalize_still_works_without_model(self):
         payload = await self.server.call_tool("urdu_normalize", {"text": ARABIC_KAF})
         self.assertTrue(payload.structured_content["ok"])
+
+
+class SchemaRoundTripTests(unittest.TestCase):
+    """The structured payload must carry confidence/abstention losslessly."""
+
+    def test_confidence_fields_default_to_absent(self):
+        response = OcrResponse(ok=True, text="x")
+        self.assertIsNone(response.confidence)
+        self.assertFalse(response.abstained)
+        self.assertIsNone(response.abstain_threshold)
+        block = OcrBlockModel(order=0, text="x")
+        self.assertIsNone(block.confidence)
+
+    def test_round_trips_new_fields(self):
+        response = OcrResponse(
+            ok=True,
+            text="x",
+            confidence=0.42,
+            abstained=True,
+            abstain_threshold=0.5,
+            blocks=[OcrBlockModel(order=0, text="x", confidence=0.42)],
+        )
+        data = response.model_dump()
+        self.assertEqual(data["confidence"], 0.42)
+        self.assertTrue(data["abstained"])
+        self.assertEqual(data["abstain_threshold"], 0.5)
+        self.assertEqual(data["blocks"][0]["confidence"], 0.42)
+        self.assertEqual(OcrResponse.model_validate(data), response)
+
+    def test_unknown_confidence_round_trips_as_null(self):
+        response = OcrResponse(ok=True, abstained=False)
+        data = json.loads(response.model_dump_json())
+        self.assertIsNone(data["confidence"])
+        self.assertIsNone(data["abstain_threshold"])
+        self.assertFalse(data["abstained"])
 
 
 class InputHandlingTests(unittest.TestCase):

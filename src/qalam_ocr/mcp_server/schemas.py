@@ -29,6 +29,11 @@ class OcrBlockModel(BaseModel):
         default=None, description="[x0, y0, x1, y1] in image pixels, if the region was cropped")
     column: int = Field(default=0, description="Detected column index")
     text: str = Field(description="Normalized transcription of this region")
+    confidence: float | None = Field(
+        default=None,
+        description=(
+            "Raw backend confidence for this region in (0, 1]; null when the backend "
+            "cannot report one. Calibrate before comparing against a threshold."))
 
 
 class OcrResponse(BaseModel):
@@ -44,6 +49,19 @@ class OcrResponse(BaseModel):
     processing_ms: int = 0
     block_count: int = 0
     blocks: list[OcrBlockModel] = Field(default_factory=list)
+    confidence: float | None = Field(
+        default=None,
+        description=(
+            "Page confidence in (0, 1]: the minimum over scored regions. null when "
+            "the backend reports no scores."))
+    abstained: bool = Field(
+        default=False,
+        description=(
+            "True when confidence was below abstain_threshold, i.e. the text should be "
+            "routed to human review rather than trusted."))
+    abstain_threshold: float | None = Field(
+        default=None,
+        description="Threshold that was applied, or null when abstention was not requested")
     error: str | None = None
 
 

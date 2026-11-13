@@ -138,6 +138,19 @@ MODELS: dict[str, ModelSpec] = {
             ),
         ),
         ModelSpec(
+            key="qalam-ft",
+            name="Qalam Urdu OCR (fine-tuned LoRA)",
+            kind="peft",
+            model_id=os.environ.get("QALAM_FT_BASE", "Qwen/Qwen3.5-2B"),
+            adapter_id=os.environ.get("QALAM_FT_ADAPTER") or None,
+            prompt=PROMPT_OURS,
+            max_new_tokens=1024,
+            notes=(
+                "Our fine-tuned adapter. Set QALAM_FT_BASE to the base checkpoint and "
+                "QALAM_FT_ADAPTER to the saved LoRA directory before running."
+            ),
+        ),
+        ModelSpec(
             key="tesseract",
             name="Tesseract 5 (urd)",
             kind="tesseract",

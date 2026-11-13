@@ -43,6 +43,9 @@ pdf = ["pypdfium2>=4.0"]
 data = ["fonttools>=4.40", "pyarrow>=14", "fsspec[http]>=2023.1"]
 # Baseline benchmarking (GPU): transformers VLMs behind the predict() protocol.
 bench = ["transformers>=4.49", "torch>=2.4", "accelerate>=0.26", "pillow>=10"]
+# Phase-4 training: LoRA SFT and optional GRPO.
+train = ["torch>=2.3", "transformers>=4.49", "peft>=0.13", "accelerate>=0.30",
+         "trl>=0.12"]
 # Evaluation/dev tooling.
 dev = ["pytest>=8.0", "pytest-cov>=5.0", "mcp>=1.2",
        "fonttools>=4.40", "pyarrow>=14", "fsspec[http]>=2023.1"]
@@ -63,6 +66,7 @@ all = [
 qalam-urdu-ocr = "qalam_ocr.mcp_server.server:main"
 qalam-data = "qalam_ocr.data.cli:main"
 qalam-bench = "qalam_ocr.bench.cli:main"
+qalam-train = "qalam_ocr.train.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

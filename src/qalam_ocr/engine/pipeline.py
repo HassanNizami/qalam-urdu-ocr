@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -22,6 +23,7 @@ __all__ = [
     "INSTRUCTIONS",
 ]
 
+
 PipelineMode = Literal["auto", "direct", "columns"]
 OutputFormat = Literal["text", "markdown", "json_lines"]
 
@@ -38,9 +40,38 @@ INSTRUCTIONS: dict[OutputFormat, str] = {
 }
 
 
+def _page_confidence(blocks: Sequence[OcrBlock]) -> float | None:
+    """Page confidence: the minimum over scored regions (the weakest link).
+
+    Averaging would let strong regions mask one badly read column, which is
+    exactly the failure a reviewer needs to see. ``None`` when no region scored.
+    """
+    scores = [b.confidence for b in blocks if b.confidence is not None]
+    return min(scores) if scores else None
+
+
+def _coerce_confidence(value: object) -> float | None:
+    """Normalize a backend score to ``(0, 1]``, or ``None`` when it is unusable."""
+    if value is None:
+        return None
+    try:
+        score = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+    if score != score or score <= 0.0:  # NaN or non-positive
+        return None
+    return 1.0 if score > 1.0 else score
+
+
 @dataclass
 class OcrBlock:
-    """One decoded region of a page."""
+    """One decoded region of a page.
+
+    ``confidence`` is the backend's raw score for this region, or ``None`` when the
+    backend cannot produce one (see :class:`~qalam_ocr.engine.backend.OcrBackend`).
+    Region-level scores matter because a dense newspaper page routinely mixes
+    clean print with a smudged or skewed strip; a page-level average hides that.
+    """
 
     order: int
     bbox: tuple[int, int, int, int] | None
@@ -48,6 +79,7 @@ class OcrBlock:
     raw_text: str
     column: int = 0
     upscale_factor: float = 1.0
+    confidence: float | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -56,6 +88,7 @@ class OcrBlock:
             "column": self.column,
             "upscale_factor": self.upscale_factor,
             "text": self.text,
+            "confidence": self.confidence,
         }
 
 
@@ -71,6 +104,9 @@ class OcrResult:
     backend: dict[str, object]
     preprocessing: dict[str, object] = field(default_factory=dict)
     processing_ms: int = 0
+    confidence: float | None = None
+    abstained: bool = False
+    abstain_threshold: float | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -85,6 +121,9 @@ class OcrResult:
             "processing_ms": self.processing_ms,
             "block_count": len(self.blocks),
             "blocks": [b.to_dict() for b in self.blocks],
+            "confidence": self.confidence,
+            "abstained": self.abstained,
+            "abstain_threshold": self.abstain_threshold,
         }
 
 
@@ -126,7 +165,16 @@ class PagePipeline:
         digit_style: DigitStyle = "preserve",
         config: NormalizationConfig = EVAL,
         instruction: str | None = None,
+        abstain_threshold: float | None = None,
     ) -> OcrResult:
+        """Decode one page.
+
+        ``abstain_threshold`` compares against the *page* confidence (the minimum
+        over the regions that produced a score), because a transcription is only
+        as trustworthy as its worst region. Passing ``None`` disables abstention
+        entirely and leaves ``abstained`` False, which keeps the pre-confidence
+        behaviour for callers that do not opt in.
+        """
         started = time.perf_counter()
         if image.mode not in {"RGB", "L"}:
             image = image.convert("RGB")
@@ -142,7 +190,7 @@ class PagePipeline:
         else:
             prepared, meta = prepare_direct(
                 image, do_deskew=self.do_deskew, min_line_height=self.min_line_height)
-            raw = self.backend.generate([prepared], prompt)[0]
+            (raw, region_confidence), = self._decode([prepared], prompt)
             clean = normalize(raw, cfg) if normalize_output else raw
             blocks = [OcrBlock(
                 order=0,
@@ -150,10 +198,12 @@ class PagePipeline:
                 text=clean,
                 raw_text=raw,
                 upscale_factor=float(meta.get("upscale_factor", 1.0)),
+                confidence=region_confidence,
             )]
             raw_text, text = raw, clean
             preprocessing = {**meta, "regions": 1}
 
+        confidence = _page_confidence(blocks)
         return OcrResult(
             text=text,
             raw_text=raw_text,
@@ -165,9 +215,38 @@ class PagePipeline:
             backend=self.backend.describe(),
             preprocessing=preprocessing,
             processing_ms=int((time.perf_counter() - started) * 1000),
+            confidence=confidence,
+            abstained=(
+                abstain_threshold is not None
+                and confidence is not None
+                and confidence < abstain_threshold
+            ),
+            abstain_threshold=abstain_threshold,
         )
 
     # -- internals ---------------------------------------------------------
+    def _decode(
+        self,
+        images: Sequence[Image.Image],
+        prompt: str,
+    ) -> list[tuple[str, float | None]]:
+        """Decode a batch, keeping per-image confidence when the backend has it.
+
+        ``generate_scored`` is optional (not part of the backend protocol), so it
+        is probed rather than required: a backend without it still works and
+        simply reports unknown confidence instead of a made-up number.
+        """
+        scored = getattr(self.backend, "generate_scored", None)
+        if callable(scored):
+            pairs = list(scored(images, prompt))
+            if len(pairs) != len(images):
+                raise ValueError(
+                    f"backend {getattr(self.backend, 'name', '?')!r} returned "
+                    f"{len(pairs)} scored results for {len(images)} images")
+            return [(str(text), _coerce_confidence(score)) for text, score in pairs]
+        texts = list(self.backend.generate(images, prompt))
+        return [(str(text), None) for text in texts]
+
     def _resolve_mode(self, image: Image.Image, mode: PipelineMode) -> str:
         if mode != "auto":
             return mode
@@ -189,10 +268,11 @@ class PagePipeline:
         if not layout.regions:
             prepared, meta = prepare_direct(
                 image, do_deskew=self.do_deskew, min_line_height=self.min_line_height)
-            raw = self.backend.generate([prepared], prompt)[0]
+            (raw, confidence), = self._decode([prepared], prompt)
             clean = normalize(raw, config) if normalize_output else raw
             return (
-                [OcrBlock(order=0, bbox=None, text=clean, raw_text=raw)],
+                [OcrBlock(order=0, bbox=None, text=clean, raw_text=raw,
+                          confidence=confidence)],
                 {**meta, "regions": 0, "note": "no text regions detected"},
             )
 
@@ -204,10 +284,10 @@ class PagePipeline:
             crops.append(piece.convert("RGB"))
             factors.append(factor)
 
-        raw_texts: list[str] = []
+        decoded: list[tuple[str, float | None]] = []
         for start in range(0, len(crops), self.batch_size):
             batch = crops[start:start + self.batch_size]
-            raw_texts.extend(self.backend.generate(batch, prompt))
+            decoded.extend(self._decode(batch, prompt))
 
         blocks = [
             OcrBlock(
@@ -217,8 +297,9 @@ class PagePipeline:
                 raw_text=raw,
                 column=region.column,
                 upscale_factor=float(factors[region.order]),
+                confidence=confidence,
             )
-            for region, raw in zip(layout.regions, raw_texts, strict=True)
+            for region, (raw, confidence) in zip(layout.regions, decoded, strict=True)
         ]
         preprocessing = {
             "regions": len(blocks),

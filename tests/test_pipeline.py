@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from types import SimpleNamespace
 
 from PIL import Image, ImageDraw
 
@@ -15,6 +16,11 @@ from qalam_ocr.engine import (
     render_output,
 )
 from qalam_ocr.engine.backend import TransformersBackend
+
+try:  # torch ships with the optional [transformers] extra, not with core
+    import torch
+except ImportError:  # pragma: no cover - core install
+    torch = None
 
 
 def two_column_page(width: int = 700, height: int = 420) -> Image.Image:
@@ -29,7 +35,11 @@ def two_column_page(width: int = 700, height: int = 420) -> Image.Image:
 
 
 class RecordingBackend:
-    """Echo backend that records how many images each call received."""
+    """Echo backend that records how many images each call received.
+
+    Deliberately has no ``generate_scored``: it stands in for a backend (or a
+    third-party adapter) that cannot report confidence.
+    """
 
     name = "recording"
 
@@ -39,6 +49,35 @@ class RecordingBackend:
     def generate(self, images, prompt):
         self.calls.append(len(images))
         return [f"[rec {img.width}x{img.height}]" for img in images]
+
+    def describe(self):
+        return {"backend": self.name}
+
+
+class ScoredBackend:
+    """Backend implementing the optional ``generate_scored`` extension.
+
+    Scores are handed out in call order from a fixed table, so a test can assert
+    exactly which region received which confidence.
+    """
+
+    name = "scored"
+
+    def __init__(self, scores: list[float]) -> None:
+        self.scores = scores
+        self.issued = 0
+
+    def generate(self, images, prompt):
+        return [f"[scored {img.width}x{img.height}]" for img in images]
+
+    def generate_scored(self, images, prompt):
+        texts = self.generate(images, prompt)
+        pairs = []
+        for text in texts:
+            score = self.scores[self.issued % len(self.scores)]
+            self.issued += 1
+            pairs.append((text, score))
+        return pairs
 
     def describe(self):
         return {"backend": self.name}
@@ -158,6 +197,167 @@ class ResultSerializationTests(unittest.TestCase):
         result = PagePipeline(EchoBackend()).run(
             Image.new("RGB", (300, 80), "white"), instruction="read this")
         self.assertEqual(result.prompt, "read this")
+
+
+class PipelineConfidenceTests(unittest.TestCase):
+    """Per-region confidence plus page-level abstention."""
+
+    def test_echo_backend_is_certain(self):
+        result = PagePipeline(EchoBackend()).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct")
+        self.assertEqual(result.confidence, 1.0)
+        self.assertEqual(result.blocks[0].confidence, 1.0)
+        self.assertFalse(result.abstained)
+        self.assertIsNone(result.abstain_threshold)
+
+    def test_backend_without_scoring_reports_unknown_confidence(self):
+        result = PagePipeline(RecordingBackend()).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct")
+        self.assertIsNone(result.confidence)
+        self.assertIsNone(result.blocks[0].confidence)
+        self.assertFalse(result.abstained)
+
+    def test_scored_backend_surfaces_direct_confidence(self):
+        pipeline = PagePipeline(ScoredBackend([0.72]))
+        result = pipeline.run(Image.new("RGB", (300, 80), "white"), mode="direct")
+        self.assertAlmostEqual(result.blocks[0].confidence, 0.72)
+        self.assertAlmostEqual(result.confidence, 0.72)
+
+    def test_columns_mode_scores_each_region(self):
+        scores = [0.91, 0.85, 0.33, 0.96, 0.78, 0.64]
+        pipeline = PagePipeline(ScoredBackend(scores))
+        result = pipeline.run(two_column_page(), mode="columns")
+        self.assertEqual([b.confidence for b in result.blocks], scores)
+
+    def test_result_confidence_is_minimum_over_regions(self):
+        scores = [0.91, 0.85, 0.33, 0.96, 0.78, 0.64]
+        pipeline = PagePipeline(ScoredBackend(scores))
+        result = pipeline.run(two_column_page(), mode="columns")
+        self.assertAlmostEqual(result.confidence, 0.33)
+
+    def test_page_abstains_below_threshold(self):
+        pipeline = PagePipeline(ScoredBackend([0.9, 0.6, 0.2, 0.9, 0.9, 0.9]))
+        result = pipeline.run(
+            two_column_page(), mode="columns", abstain_threshold=0.5)
+        self.assertTrue(result.abstained)
+        self.assertEqual(result.abstain_threshold, 0.5)
+
+    def test_page_does_not_abstain_above_threshold(self):
+        pipeline = PagePipeline(ScoredBackend([0.9, 0.8, 0.7]))
+        result = pipeline.run(two_column_page(), mode="columns", abstain_threshold=0.5)
+        self.assertFalse(result.abstained)
+        self.assertAlmostEqual(result.confidence, 0.7)
+
+    def test_threshold_without_scores_never_abstains(self):
+        result = PagePipeline(RecordingBackend()).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct", abstain_threshold=0.9)
+        self.assertIsNone(result.confidence)
+        self.assertFalse(result.abstained)
+        self.assertEqual(result.abstain_threshold, 0.9)
+
+    def test_unusable_scores_become_unknown(self):
+        result = PagePipeline(ScoredBackend([float("nan")])).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct")
+        self.assertIsNone(result.confidence)
+
+    def test_miscounted_score_list_is_rejected(self):
+        class ShortScoredBackend(ScoredBackend):
+            def generate_scored(self, images, prompt):
+                return [(text, 0.5) for text in self.generate(images, prompt)][:-1]
+
+        with self.assertRaises(ValueError):
+            PagePipeline(ShortScoredBackend([0.5])).run(
+                Image.new("RGB", (300, 80), "white"), mode="direct")
+
+    def test_to_dict_includes_confidence_fields(self):
+        pipeline = PagePipeline(ScoredBackend([0.4]))
+        data = pipeline.run(
+            Image.new("RGB", (300, 80), "white"), mode="direct",
+            abstain_threshold=0.5).to_dict()
+        self.assertAlmostEqual(data["confidence"], 0.4)
+        self.assertTrue(data["abstained"])
+        self.assertEqual(data["abstain_threshold"], 0.5)
+        self.assertAlmostEqual(data["blocks"][0]["confidence"], 0.4)
+
+    def test_to_dict_keeps_unknown_confidence_as_none(self):
+        data = PagePipeline(RecordingBackend()).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct").to_dict()
+        self.assertIn("confidence", data)
+        self.assertIsNone(data["confidence"])
+        self.assertFalse(data["abstained"])
+        self.assertIsNone(data["blocks"][0]["confidence"])
+
+
+@unittest.skipUnless(torch is not None, "torch not installed (optional dependency)")
+class TransformersScoringTests(unittest.TestCase):
+    """The scored path derives confidence from generation scores, CPU-only.
+
+    No model is loaded and nothing is downloaded: a stand-in object supplies the
+    ``sequences``/``scores`` pair that ``model.generate(..., output_scores=True)``
+    would return, so only the confidence arithmetic is under test.
+    """
+
+    def setUp(self):
+        self.backend = TransformersBackend(model_id="test/model")
+        self.backend._torch = torch  # bypass lazy loading; no weights needed
+
+    def output(self, step_scores, generated_tokens=(1, 3, 0), prompt_len=2):
+        tokens = torch.tensor([[5, 6, *generated_tokens]])
+        return SimpleNamespace(sequences=tokens, scores=tuple(step_scores)), prompt_len
+
+    def test_uniform_logits_give_one_over_vocab(self):
+        step = torch.zeros(1, 4)
+        generated, prompt_len = self.output([step, step, step])
+        self.assertAlmostEqual(self.backend._score(generated, prompt_len), 0.25, places=6)
+
+    def test_confident_tokens_give_high_confidence(self):
+        # Step 0 predicts the first generated token, which is 1.
+        step = torch.tensor([[0.0, 12.0, 0.0, 0.0]])
+        generated, prompt_len = self.output([step])
+        confidence = self.backend._score(generated, prompt_len)
+        self.assertGreater(confidence, 0.99)
+        self.assertLessEqual(confidence, 1.0)
+
+    def test_confidence_is_the_geometric_mean_over_tokens(self):
+        peaked = torch.tensor([[0.0, 12.0, 0.0, 0.0]])  # token 1, nearly certain
+        flat = torch.zeros(1, 4)  # uniform 1/4 for token 3
+        generated, prompt_len = self.output([peaked, flat])
+        confidence = self.backend._score(generated, prompt_len)
+        self.assertLess(confidence, 0.5)  # sqrt(~1.0 * 0.25) ~ 0.5
+        self.assertGreater(confidence, 0.25)
+
+    def test_unlikely_tokens_give_low_but_positive_confidence(self):
+        step = torch.tensor([[0.0, 0.0, 0.0, 12.0]])  # argmax is 3, chosen is 1
+        generated, prompt_len = self.output([step])
+        confidence = self.backend._score(generated, prompt_len)
+        self.assertIsNotNone(confidence)
+        self.assertGreater(confidence, 0.0)  # clamped away from 0
+        self.assertLess(confidence, 1e-4)
+
+    def test_missing_scores_yield_unknown(self):
+        generated, prompt_len = self.output([], generated_tokens=())
+        generated.scores = None
+        self.assertIsNone(self.backend._score(generated, prompt_len))
+
+    def test_tuple_output_is_supported(self):
+        step = torch.zeros(1, 4)
+        generated, prompt_len = self.output([step])
+        self.assertAlmostEqual(
+            self.backend._score((generated.sequences, generated.scores), prompt_len),
+            0.25, places=6,
+        )
+
+    def test_score_vocab_mismatch_degrades_to_unknown(self):
+        # A score row too small for the chosen token must not crash the server.
+        generated, prompt_len = self.output([torch.zeros(1, 2)], generated_tokens=(3,))
+        self.assertIsNone(self.backend._score(generated, prompt_len))
+
+    def test_generate_keeps_returning_plain_text(self):
+        backend = TransformersBackend(model_id="test/model")
+        backend._decode = lambda images, prompt, want_scores: [("\u06a9\u06d2", 0.9)]
+        self.assertEqual(backend.generate([Image.new("RGB", (4, 4))], "p"), ["\u06a9\u06d2"])
+        self.assertEqual(
+            backend.generate_scored([Image.new("RGB", (4, 4))], "p"), [("\u06a9\u06d2", 0.9)])
 
 
 class BackendSelectionTests(unittest.TestCase):
