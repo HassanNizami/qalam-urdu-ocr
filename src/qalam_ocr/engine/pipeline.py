@@ -10,6 +10,7 @@ from typing import Literal
 from PIL import Image
 
 from ..normalization import EVAL, DigitStyle, NormalizationConfig, normalize
+from ..preprocess.deskew import deskew
 from ..preprocess.layout_rtl import crop, detect_layout
 from ..preprocess.upscale import ensure_min_line_height, prepare_direct
 from .backend import URDU_OCR_PROMPT, OcrBackend
@@ -264,7 +265,11 @@ class PagePipeline:
         config: NormalizationConfig,
         normalize_output: bool,
     ) -> tuple[list[OcrBlock], dict[str, object]]:
-        layout = detect_layout(image)
+        page = image
+        skew = 0.0
+        if self.do_deskew:
+            page, skew = deskew(image)
+        layout = detect_layout(page)
         if not layout.regions:
             prepared, meta = prepare_direct(
                 image, do_deskew=self.do_deskew, min_line_height=self.min_line_height)
@@ -279,7 +284,7 @@ class PagePipeline:
         crops: list[Image.Image] = []
         factors: list[float] = []
         for region in layout.regions:
-            piece = crop(image, region, pad=8)
+            piece = crop(page, region, pad=8)
             piece, factor = ensure_min_line_height(piece, min_line_height=self.min_line_height)
             crops.append(piece.convert("RGB"))
             factors.append(factor)
@@ -304,6 +309,7 @@ class PagePipeline:
         preprocessing = {
             "regions": len(blocks),
             "columns": len(layout.columns),
+            "deskew_angle": skew,
             "is_multi_column": layout.is_multi_column,
             "upscaled_regions": sum(1 for f in factors if f > 1.0),
         }

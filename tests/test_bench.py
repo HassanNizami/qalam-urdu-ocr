@@ -17,8 +17,10 @@ from qalam_ocr.bench.models import (
     PROMPT_OURS,
     PROMPT_QAARI,
     EchoPredictor,
+    LineSegmentedPredictor,
     TesseractPredictor,
     TransformerVLPredictor,
+    build_predictor,
 )
 from qalam_ocr.bench.report import collect_runs, markdown_table, score_run, write_report
 from qalam_ocr.bench.runner import predictions_path, read_predictions, run_eval
@@ -111,6 +113,34 @@ class ModelSpecTests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as ctx:
                 TesseractPredictor()
         self.assertIn("tesseract-ocr-urd", str(ctx.exception))
+
+
+class LineSegmentationTests(unittest.TestCase):
+    def test_line_spec_is_registered_with_a_short_token_cap(self):
+        spec = MODELS["qwen35-2b-lines"]
+        self.assertTrue(spec.segment_lines)
+        self.assertLess(spec.max_new_tokens, MODELS["qwen35-2b"].max_new_tokens)
+        self.assertGreater(spec.repetition_penalty, 1.0)
+
+    def test_line_predictor_crops_a_page_and_joins_in_order(self):
+        from PIL import Image, ImageDraw
+
+        page = Image.new("L", (300, 200), 255)
+        draw = ImageDraw.Draw(page)
+        for y in (30, 70, 110):
+            draw.rectangle([20, y, 280, y + 14], fill=0)
+        inner = EchoPredictor(lambda image: str(image.height))
+        predictor = LineSegmentedPredictor(inner, MODELS["qwen35-2b-lines"])
+        texts = predictor.predict([page])
+        self.assertEqual(len(texts), 1)
+        lines = texts[0].splitlines()
+        self.assertGreaterEqual(len(lines), 2)
+        self.assertTrue(all(line.isdigit() for line in lines))
+
+    def test_build_predictor_wraps_a_line_spec(self):
+        predictor = build_predictor("qwen35-2b-lines", device="cpu")
+        self.assertIsInstance(predictor, LineSegmentedPredictor)
+        predictor.close()
 
 
 class EvalSetTests(unittest.TestCase):

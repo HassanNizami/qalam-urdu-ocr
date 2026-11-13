@@ -13,8 +13,10 @@ from qalam_ocr.metrics import (
     evaluate_all_presets,
     format_table,
     length_ratio,
+    line_aligned_cer,
     paired_bootstrap,
     repetition_rate,
+    sorted_word_error_rate,
     word_error_rate,
 )
 from qalam_ocr.normalization import RAW
@@ -110,6 +112,31 @@ class FailureModeTests(unittest.TestCase):
 
     def test_repetition_rate_short_text_is_zero(self):
         self.assertEqual(repetition_rate("ab", n=8), 0.0)
+
+
+class OrderInsensitiveMetricTests(unittest.TestCase):
+    def test_sorted_word_cer_ignores_word_order(self):
+        ref = "ایک دو تین"
+        hyp = "تین ایک دو"
+        self.assertEqual(sorted_word_error_rate(ref, hyp), 0.0)
+        self.assertGreater(character_error_rate(ref, hyp), 0.0)
+
+    def test_line_aligned_cer_ignores_line_order(self):
+        ref = "پہلی سطر۔\nدوسری سطر۔"
+        hyp = "دوسری سطر۔\nپہلی سطر۔"
+        self.assertEqual(line_aligned_cer(ref, hyp), 0.0)
+        self.assertGreater(character_error_rate(ref, hyp), 0.0)
+
+    def test_line_aligned_cer_charges_a_dropped_line(self):
+        ref = "پہلی سطر۔\nدوسری سطر۔"
+        self.assertGreater(line_aligned_cer(ref, "پہلی سطر۔"), 0.0)
+
+    def test_report_exposes_order_gap(self):
+        report = evaluate(["ایک دو", "تین چار"], ["دو ایک", "چار تین"])
+        self.assertLessEqual(report.cer_sorted, report.cer)
+        self.assertGreater(report.order_gap, 0.0)
+        self.assertIn("order_gap", report.to_dict())
+        self.assertIn("CER_sorted", report.summary())
 
 
 class CorpusReportTests(unittest.TestCase):

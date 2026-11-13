@@ -106,15 +106,15 @@ os.environ.setdefault("QALAM_BENCH_DTYPE", "fp16")
 
 # `tesseract` is optional: a stock Kaggle image has no tesseract-ocr-urd data.
 _models = os.environ.get(
-    "QALAM_BENCH_MODELS", "qwen35-2b,qwen3vl-2b,qwen25vl-3b,qaari").strip()
+    "QALAM_BENCH_MODELS", "qwen35-2b,qwen35-2b-lines").strip()
 MODELS = [m.strip() for m in _models.split(",") if m.strip()]
 ADAPTER = os.environ.get("QALAM_FT_ADAPTER", "").strip()
 if ADAPTER:
     MODELS.append("qalam-ft")
 
-# First-pass size. 120 images/set gives a stable CER estimate with CIs in well
-# under an hour on one T4; set QALAM_BENCH_LIMIT=all (or unset) for the full sets.
-_limit = os.environ.get("QALAM_BENCH_LIMIT", "20").strip()
+# 100 images/set is the smallest prefix whose paired bootstrap can separate a
+# real architecture change from noise (n=20 could not). Set all for full sets.
+_limit = os.environ.get("QALAM_BENCH_LIMIT", "100").strip()
 LIMIT = None if _limit in {"", "all", "0"} else _limit
 print("limit per set:", LIMIT or "all")
 

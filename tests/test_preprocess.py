@@ -113,6 +113,13 @@ class LayoutTests(unittest.TestCase):
         self.assertLess(first.y0, second.y0)
         self.assertGreater(layout.regions[0].x0, layout.regions[-1].x0)
 
+    def test_columns_do_not_interleave(self):
+        layout = detect_layout(two_column_page(lines_per_column=4))
+        columns = [region.column for region in layout.regions]
+        # Rightmost column (highest index) is read first, and all of its lines
+        # precede the next column; sorting by x0 alone would interleave them.
+        self.assertEqual(columns, sorted(columns, reverse=True))
+
     def test_orders_are_sequential(self):
         layout = detect_layout(two_column_page())
         self.assertEqual([r.order for r in layout.regions], list(range(len(layout.regions))))

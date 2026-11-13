@@ -134,8 +134,9 @@ def detect_columns(
 def detect_layout(
     image: Image.Image,
     min_gap_ratio: float = 0.012,
-    line_gap_ratio: float = 0.35,
+    line_gap_ratio: float = 0.15,
     min_line_ink_ratio: float = 0.0008,
+    line_threshold_ratio: float = 0.25,
     max_regions: int = 400,
 ) -> LayoutResult:
     """Segment *image* into text line regions, ordered for Urdu reading.
@@ -157,7 +158,17 @@ def detect_layout(
     for col_idx, (cx0, cx1) in enumerate(columns):
         band = mask[:, cx0:cx1]
         col_width = max(1, cx1 - cx0)
-        active = band.sum(axis=1) > max(1, min_line_ink_ratio * col_width * 4)
+        profile = band.sum(axis=1).astype(float)
+        # Nastaliq descenders keep almost every row of a dense page non-zero, so
+        # an absolute "any ink" threshold collapses the whole page into one
+        # region (observed on real UNB pages). Text rows carry far more ink than
+        # the inter-line valleys; threshold relative to the upper quartile of
+        # occupied rows to find those valleys.
+        occupied = profile[profile > 0]
+        reference_ink = float(np.percentile(occupied, 75)) if occupied.size else 0.0
+        threshold = max(1.0, min_line_ink_ratio * col_width * 4,
+                        line_threshold_ratio * reference_ink)
+        active = profile > threshold
         line_bands = runs(active)
         if not line_bands:
             continue
@@ -189,8 +200,10 @@ def detect_layout(
         if stop:
             break
 
-    # Urdu reads right-to-left: sort by descending x, then top-to-bottom.
-    found.sort(key=lambda r: (-r.x0, r.y0))
+    # Urdu reads right-to-left: rightmost column first, then top-to-bottom
+    # within that column. Sorting by x0 alone interleaves columns whenever a
+    # line starts further right than its neighbours; column index is stable.
+    found.sort(key=lambda r: (-r.column, r.y0))
     ordered = [
         TextRegion(r.x0, r.y0, r.x1, r.y1, column=r.column, order=i)
         for i, r in enumerate(found)

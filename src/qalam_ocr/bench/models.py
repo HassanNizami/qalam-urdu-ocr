@@ -24,6 +24,9 @@ from typing import Any, Protocol
 from PIL import Image
 
 from ..engine.backend import URDU_OCR_PROMPT
+from ..preprocess.deskew import deskew
+from ..preprocess.layout_rtl import crop, detect_layout
+from ..preprocess.upscale import ensure_min_line_height
 
 __all__ = [
     "ModelSpec",
@@ -33,6 +36,7 @@ __all__ = [
     "Predictor",
     "EchoPredictor",
     "TransformerVLPredictor",
+    "LineSegmentedPredictor",
     "TesseractPredictor",
     "build_predictor",
     "list_models",
@@ -75,6 +79,10 @@ class ModelSpec:
     license: str | None = None
     params_hint: str = ""
     notes: str = ""
+    segment_lines: bool = False
+    line_min_height: int = 40
+    line_pad: int = 6
+    repetition_penalty: float = 1.0
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -89,6 +97,10 @@ class ModelSpec:
             "license": self.license,
             "params_hint": self.params_hint,
             "notes": self.notes,
+            "segment_lines": self.segment_lines,
+            "line_min_height": self.line_min_height,
+            "line_pad": self.line_pad,
+            "repetition_penalty": self.repetition_penalty,
         }
 
 
@@ -103,6 +115,23 @@ MODELS: dict[str, ModelSpec] = {
             license="apache-2.0",
             params_hint="~2.3B (24 layers, hybrid linear/full attention, ViT depth 24)",
             notes="Our chosen base model, evaluated before any fine-tuning.",
+        ),
+        ModelSpec(
+            key="qwen35-2b-lines",
+            name="Qwen3.5-2B + line segmentation (zero-shot)",
+            kind="transformers",
+            model_id="Qwen/Qwen3.5-2B",
+            license="apache-2.0",
+            params_hint="~2.3B + projection line detector",
+            segment_lines=True,
+            max_new_tokens=192,
+            batch_size=4,
+            repetition_penalty=1.05,
+            notes=(
+                "Per-line crops from the RTL projection segmenter, decoded independently. "
+                "This is the architecture the baseline was missing: the page model was "
+                "being asked to emit a whole newspaper page in one sequence."
+            ),
         ),
         ModelSpec(
             key="qwen3vl-2b",
@@ -280,9 +309,14 @@ class TransformerVLPredictor:
         for start in range(0, len(images), max(1, self.spec.batch_size)):
             chunk = list(images[start:start + max(1, self.spec.batch_size)])
             inputs = self._build_inputs(chunk).to(self.device)
+            generation: dict[str, Any] = {
+                "max_new_tokens": self.spec.max_new_tokens,
+                "do_sample": False,
+            }
+            if self.spec.repetition_penalty != 1.0:
+                generation["repetition_penalty"] = float(self.spec.repetition_penalty)
             with torch.inference_mode():
-                generated = self._model.generate(
-                    **inputs, max_new_tokens=self.spec.max_new_tokens, do_sample=False)
+                generated = self._model.generate(**inputs, **generation)
             prompt_length = inputs["input_ids"].shape[1]
             decoded = self._processor.batch_decode(
                 generated[:, prompt_length:], skip_special_tokens=True)
@@ -295,6 +329,54 @@ class TransformerVLPredictor:
         self._processor = None
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
+
+
+class LineSegmentedPredictor:
+    """Wrap a page predictor with right-to-left line segmentation.
+
+    The page model is only asked to read one line at a time, which keeps the
+    output sequence short enough that autoregressive loops are rare and makes the
+    vision encoder spend its token budget on glyphs instead of whitespace between
+    columns. Reading order comes from the segmenter, not from the language model.
+    """
+
+    def __init__(self, inner: Predictor, spec: ModelSpec) -> None:
+        self.inner = inner
+        self.spec = spec
+        self.name = inner.name
+
+    @property
+    def device(self) -> str:
+        return getattr(self.inner, "device", "cpu")
+
+    @property
+    def dtype_name(self) -> str:
+        return getattr(self.inner, "dtype_name", "auto")
+
+    @property
+    def params(self) -> int | None:
+        return getattr(self.inner, "params", None)
+
+    def predict(self, images: Sequence[Image.Image]) -> list[str]:
+        pages: list[str] = []
+        for image in images:
+            page, _ = deskew(image.convert("RGB"))
+            layout = detect_layout(page)
+            if not layout.regions:
+                pages.extend(self.inner.predict([page]))
+                continue
+            crops: list[Image.Image] = []
+            for region in layout.regions:
+                piece = crop(page, region, pad=self.spec.line_pad)
+                piece, _ = ensure_min_line_height(
+                    piece, min_line_height=self.spec.line_min_height)
+                crops.append(piece.convert("RGB"))
+            texts = self.inner.predict(crops)
+            pages.append("\n".join(text.strip() for text in texts if text.strip()))
+        return pages
+
+    def close(self) -> None:
+        self.inner.close()
 
 
 class TesseractPredictor:
@@ -333,7 +415,10 @@ def build_predictor(key: str, device: str | None = None,
     spec = MODELS[key]
     if spec.kind == "tesseract":
         return TesseractPredictor()
-    return TransformerVLPredictor(spec, device=device, dtype=dtype)
+    predictor: Predictor = TransformerVLPredictor(spec, device=device, dtype=dtype)
+    if spec.segment_lines:
+        return LineSegmentedPredictor(predictor, spec)
+    return predictor
 
 
 def timed_predict(predictor: Predictor, images: Sequence[Image.Image]) -> tuple[list[str], float]:

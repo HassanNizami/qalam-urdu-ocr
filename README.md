@@ -3,8 +3,11 @@
 Toolkit for building and shipping a **2B-parameter Urdu (Nastaliq) OCR system** — plus the
 evaluation, layout handling and MCP server it needs to be usable, not just a checkpoint.
 
-**Status: Phases 1–2 complete; Phase 3 harness and Phase 4 training pipeline
-implemented and CPU-tested (396 tests, ruff clean).** The evaluation, layout and
+**Status: Phases 1–2 complete; Phase 3 first-pass baseline measured on a real
+Kaggle T4; Phase 4 training pipeline implemented and CPU-tested (400+ tests,
+ruff clean).** The first page-level baseline (Qwen3.5-2B, CER ~35%) exposed the
+real failure: whole-page decoding loops. Inference is therefore moving to
+segmentation → per-line decoding (see below); the benchmark now measures both. The evaluation, layout and
 MCP layers plus the data pipeline are done. Training and benchmarking are wired
 for Kaggle T4×2 (`kaggle/`); no weights are checked in, so the OCR tools still
 answer with an actionable error until a model is trained or `QALAM_MODEL_ID` is set.
@@ -72,6 +75,18 @@ from qalam_ocr import diagnose
 for d in diagnose(label):           # arabic_variant, presentation_form, bom, empty, review_char…
     print(d.code, d.count, d.to_dict()["codepoints"])
 ```
+
+### Why per-line decoding
+
+A 2B VLM asked to transcribe a whole newspaper page must emit 20–40 lines in one
+sequence; on the measured baseline that produced 26–36% repetition and ~35% CER.
+`qwen35-2b-lines` wraps the same model in the RTL projection segmenter and decodes
+one line crop at a time. The segmenter thresholds each column's row-ink profile
+relative to its upper quartile — an absolute "any ink" threshold collapses dense
+Nastaliq pages into a single region — and reads the rightmost column first.
+The leaderboard reports three CERs so the failure is attributable: page CER,
+order-insensitive (`CER sorted`), and line-matched (`CER line`). A large page-CER /
+line-CER gap means the recognizer is fine but the reading order is wrong.
 
 ### Layout-aware OCR
 
@@ -237,7 +252,7 @@ src/qalam_ocr/
 ├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    396 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
+tests/                    406 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
 ```
 
 ## Verify
@@ -259,8 +274,8 @@ subprocess handshake lists all five tools.
 
 1. **Phase 1 (done)** — canonicalization, metrics, layout preprocessing, MCP server, tests
 2. **Phase 2 (done)** — real ingest (UNB, `urdu-ocr-1M`, page set, local pairs), 6-font Nastaliq renderer with coverage/clipping guards, degradations, QA gate, leakage-free splits + manifests, chat-format shards, licence/role policy
-3. **Phase 3 (harness done; run on Kaggle)** — baseline benchmark: `Qaari-0.1` vs Qwen3.5-2B vs TrOCR on the locked UNB eval set (`kaggle/benchmark.py`)
-4. **Phase 4 (pipeline done; run on Kaggle)** — Qwen3.5-2B 16-bit LoRA SFT → full pages → GRPO with a CER reward (`qalam-train`, `kaggle/qalam_train.py`)
+3. **Phase 3 (first pass done; n=100 running)** — Qwen3.5-2B ~35% CER page-level; Qaari-0.1 is out-of-domain on full pages. The current run compares page decoding with `qwen35-2b-lines` (segmentation → per-line) on 100 images/set (`kaggle/benchmark.py`).
+4. **Phase 4 (pipeline done; train per line)** — LoRA SFT on real detector-shaped line crops mixed with synthetic lines, then GRPO with a CER reward. Do **not** train on whole pages: the measured page-level loop rate is the reason.
 5. **Phase 5** — merge/quantize (GGUF + mmproj), publish model card + benchmark, ship MCP release
 
 Apache-2.0.

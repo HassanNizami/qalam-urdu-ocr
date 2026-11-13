@@ -117,9 +117,10 @@ def _comparisons(runs: list[ScoredRun], against: str | None) -> list[dict[str, A
 
 
 def markdown_table(runs: list[ScoredRun]) -> str:
-    header = ("| model | eval set | n | CER % | 95% CI | WER % | chrF | len ratio "
-              "| repeat % | halluc % | s/img |")
-    sep = "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+    header = ("| model | eval set | n | CER % | 95% CI | CER sorted % | order gap % "
+              "| WER % | chrF | len ratio | repeat % | halluc % | s/img |")
+    sep = ("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+           "| --- |")
     rows = [header, sep]
     for run in sorted(runs, key=lambda r: (r.set_name, r.report.cer)):
         rep = run.report
@@ -128,7 +129,8 @@ def markdown_table(runs: list[ScoredRun]) -> str:
         latency_cell = f"{latency:.2f}" if latency is not None else "-"
         rows.append(
             f"| {run.model_key} | {run.set_name} | {rep.n} | {rep.cer_percent:.2f} | "
-            f"{lo * 100:.2f}-{hi * 100:.2f} | {rep.wer_percent:.2f} | {rep.chrf:.3f} | "
+            f"{lo * 100:.2f}-{hi * 100:.2f} | {100 * rep.cer_sorted:.2f} | "
+            f"{100 * rep.order_gap:.2f} | {rep.wer_percent:.2f} | {rep.chrf:.3f} | "
             f"{rep.length_ratio:.3f} | {rep.repetition_rate * 100:.2f} | "
             f"{rep.hallucination_rate * 100:.2f} | {latency_cell} |")
     return "\n".join(rows)
