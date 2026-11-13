@@ -128,11 +128,16 @@ for model in MODELS:
             print(f"!! {model} on {eval_set.name} failed: {exc}", flush=True)
 
 # %%
-run("report", "--dir", str(RUNS), "--n-boot", "2000")
+try:
+    run("report", "--dir", str(RUNS), "--n-boot", "2000")
+except subprocess.CalledProcessError as exc:
+    # Keep partial predictions even when every model failed; the logs above say why.
+    print(f"!! report failed: {exc}", flush=True)
 
 # %%
-report = (RUNS / "benchmark.md").read_text(encoding="utf-8")
-print(report)
+report = RUNS / "benchmark.md"
+if report.exists():
+    print(report.read_text(encoding="utf-8"))
 dest = WORK / "benchmark"
 dest.mkdir(exist_ok=True)
 for name in ("benchmark.md", "benchmark.json", "matrix.json"):

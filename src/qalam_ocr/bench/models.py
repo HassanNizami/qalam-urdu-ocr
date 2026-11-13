@@ -209,11 +209,26 @@ class TransformerVLPredictor:
             return False
         return torch.cuda.is_available()
 
+    # `--dtype fp16` is friendlier than `float16`; torch only knows the latter.
+    _DTYPE_ALIASES = {
+        "fp16": "float16",
+        "half": "float16",
+        "bf16": "bfloat16",
+        "fp32": "float32",
+        "float": "float32",
+    }
+
     def _resolve_dtype(self):
         import torch
 
         if self.dtype_name != "auto":
-            return getattr(torch, self.dtype_name)
+            name = self._DTYPE_ALIASES.get(self.dtype_name, self.dtype_name)
+            try:
+                return getattr(torch, name)
+            except AttributeError as exc:
+                raise ValueError(
+                    f"unknown dtype {self.dtype_name!r}; use auto|fp16|bf16|fp32"
+                ) from exc
         if self.device == "cuda":
             capability = torch.cuda.get_device_capability(0)
             return torch.bfloat16 if capability[0] >= 8 else torch.float16

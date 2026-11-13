@@ -18,6 +18,7 @@ from qalam_ocr.bench.models import (
     PROMPT_QAARI,
     EchoPredictor,
     TesseractPredictor,
+    TransformerVLPredictor,
 )
 from qalam_ocr.bench.report import collect_runs, markdown_table, score_run, write_report
 from qalam_ocr.bench.runner import predictions_path, read_predictions, run_eval
@@ -75,6 +76,34 @@ class ModelSpecTests(unittest.TestCase):
         spec = MODELS["qaari"]
         self.assertEqual(spec.model_id, "Qwen/Qwen2-VL-2B-Instruct")
         self.assertTrue(spec.adapter_id.startswith("oddadmix/"))
+
+    def test_fp16_alias_resolves_to_torch_float16(self):
+        # Kaggle passes --dtype fp16; torch exposes float16, not fp16.
+        import sys
+        import types
+        from unittest import mock
+
+        fake = types.SimpleNamespace(
+            float16="float16", bfloat16="bfloat16", float32="float32")
+        predictor = TransformerVLPredictor.__new__(TransformerVLPredictor)
+        predictor.dtype_name = "fp16"
+        predictor.device = "cpu"
+        with mock.patch.dict(sys.modules, {"torch": fake}):
+            self.assertEqual(predictor._resolve_dtype(), "float16")
+
+    def test_unknown_dtype_is_actionable(self):
+        import sys
+        import types
+        from unittest import mock
+
+        fake = types.SimpleNamespace(float16="float16")
+        predictor = TransformerVLPredictor.__new__(TransformerVLPredictor)
+        predictor.dtype_name = "nope"
+        predictor.device = "cpu"
+        with mock.patch.dict(sys.modules, {"torch": fake}):
+            with self.assertRaises(ValueError) as ctx:
+                predictor._resolve_dtype()
+        self.assertIn("unknown dtype", str(ctx.exception))
 
     def test_tesseract_failure_is_actionable(self):
         from unittest import mock
