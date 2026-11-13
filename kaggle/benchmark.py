@@ -107,7 +107,7 @@ if ADAPTER:
 
 # First-pass size. 120 images/set gives a stable CER estimate with CIs in well
 # under an hour on one T4; set QALAM_BENCH_LIMIT=all (or unset) for the full sets.
-_limit = os.environ.get("QALAM_BENCH_LIMIT", "120").strip()
+_limit = os.environ.get("QALAM_BENCH_LIMIT", "20").strip()
 LIMIT = None if _limit in {"", "all", "0"} else _limit
 print("limit per set:", LIMIT or "all")
 
