@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 INPUT = Path("/kaggle/input") if Path("/kaggle/input").exists() else Path("input")
@@ -26,8 +27,27 @@ OUT = WORK / "qalam-lora"
 RUNS = WORK / "runs"
 
 
+# A training dataset may arrive as a zip (Kaggle preserves directory uploads
+# inconsistently). Extract any train zip into the writable working directory.
+EXTRACT = WORK / "data"
+if INPUT.exists():
+    for archive in INPUT.rglob("*.zip"):
+        if "train" in archive.name.lower():
+            target = EXTRACT / archive.stem
+            if not target.exists():
+                target.mkdir(parents=True, exist_ok=True)
+                with zipfile.ZipFile(archive) as handle:
+                    handle.extractall(target)
+                print(f"extracted {archive.name} -> {target}")
+
+SEARCH_ROOTS = [root for root in (INPUT, EXTRACT) if root.exists()]
+
+
 def find_all(pattern: str) -> list[Path]:
-    return sorted(INPUT.rglob(pattern)) if INPUT.exists() else []
+    found: list[Path] = []
+    for root in SEARCH_ROOTS:
+        found.extend(root.rglob(pattern))
+    return sorted(found)
 
 
 # %%
