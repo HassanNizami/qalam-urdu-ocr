@@ -46,6 +46,8 @@ class TrainConfig:
     resume_from: str | None = None
     limit: int | None = None
     max_chars: int | None = 1024
+    real_repeat: int = 3
+    augment: bool = True
 
     def __post_init__(self) -> None:
         for name in ("model_id", "output_dir"):
@@ -66,6 +68,8 @@ class TrainConfig:
             raise ValueError(f"limit must be >= 1 or None, got {self.limit}")
         if self.max_chars is not None and int(self.max_chars) < 1:
             raise ValueError(f"max_chars must be >= 1 or None, got {self.max_chars}")
+        if int(self.real_repeat) < 1:
+            raise ValueError(f"real_repeat must be >= 1, got {self.real_repeat}")
 
     # -- serialization -----------------------------------------------------
     def to_dict(self) -> dict[str, Any]:

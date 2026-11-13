@@ -18,6 +18,7 @@ from qalam_ocr.train.data import (
     build_records,
     dataset_stats,
     discover_pairs,
+    line_context,
     validate_data_root,
 )
 from qalam_ocr.train.grpo import cer_reward
@@ -54,6 +55,8 @@ class TrainConfigTests(unittest.TestCase):
         self.assertGreater(config.epochs, 0)
         self.assertGreater(config.lr, 0)
         self.assertTrue(config.gradient_checkpointing)
+        self.assertTrue(config.augment)
+        self.assertGreaterEqual(config.real_repeat, 1)
         self.assertIsNone(config.resume_from)
 
     def test_dict_round_trip(self):
@@ -138,6 +141,23 @@ class BuildRecordsTests(unittest.TestCase):
         records = build_records(self.root, "train", limit=1)
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["messages"][1]["content"], normalize("پاکستان", EVAL))
+
+    def test_real_datasets_are_oversampled_only_on_train(self):
+        make_root(self.root, {"a": "پاکستان", "b": "اردو"}, dataset="synth-tiny")
+        make_root(self.root, {"c": "کتاب", "d": "قلم"}, dataset="qaari-train")
+        plain = build_records(self.root, "train")
+        boosted = build_records(self.root, "train", real_repeat=3)
+        self.assertEqual(len(plain), 4)
+        self.assertEqual(len(boosted), 2 + 2 * 3)
+        self.assertEqual(len(build_records(self.root, "val", real_repeat=3)), 0)
+
+    def test_line_context_adds_deterministic_margins(self):
+        image = Image.new("RGB", (100, 30), "white")
+        first = line_context(image, seed=7)
+        second = line_context(image, seed=7)
+        self.assertEqual(first.size, second.size)
+        self.assertGreaterEqual(first.width, image.width)
+        self.assertGreaterEqual(first.height, image.height)
 
     def test_split_without_images_is_empty(self):
         self.assertEqual(build_records(self.root, "val"), [])

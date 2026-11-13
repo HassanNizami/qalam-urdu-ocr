@@ -21,11 +21,12 @@ Design notes
 from __future__ import annotations
 
 import json
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 from .config import TrainConfig
-from .data import build_records, dataset_stats, validate_data_root
+from .data import build_records, dataset_stats, line_context, validate_data_root
 
 __all__ = [
     "run_sft",
@@ -311,7 +312,8 @@ def run_sft(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
     root = validate_data_root(data_root)
 
     train_records = build_records(
-        root, "train", limit=config.limit, max_chars=config.max_chars)
+        root, "train", limit=config.limit, max_chars=config.max_chars,
+        real_repeat=config.real_repeat)
     if not train_records:
         raise ValueError(
             f"no usable training records under {root}: check labels/ and train/ "
@@ -330,8 +332,12 @@ def run_sft(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
 
     examples: list[dict[str, Any]] = []
     skipped_long = 0
-    for record in train_records:
-        encoded = _encode_example(processor, record, config.max_seq_len)
+    for index, record in enumerate(train_records):
+        transform = None
+        if config.augment:
+            transform = partial(line_context, seed=config.seed + index)
+        encoded = _encode_example(
+            processor, record, config.max_seq_len, transform=transform)
         if encoded is None:
             skipped_long += 1
             continue

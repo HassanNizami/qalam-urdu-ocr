@@ -51,6 +51,10 @@ def build_parser() -> argparse.ArgumentParser:
         train.add_argument("--limit", type=int, default=None,
                            help="cap the number of training records")
         train.add_argument("--max-chars", type=int, default=None)
+        train.add_argument("--real-repeat", type=int, default=None,
+                           help="repeat real-page line crops in the train mix (default 3)")
+        train.add_argument("--no-augment", dest="augment", action="store_false",
+                           default=None, help="disable detector-margin augmentation")
         train.add_argument("--resume-from", default=None,
                            help="checkpoint/adapter directory to continue from")
         train.add_argument("--dry-run", action="store_true",

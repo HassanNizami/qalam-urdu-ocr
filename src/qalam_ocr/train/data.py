@@ -21,6 +21,7 @@ checked for existence, never decoded, so data discovery works in a bare venv.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -38,8 +39,13 @@ __all__ = [
     "build_records",
     "dataset_stats",
     "discover_pairs",
+    "line_context",
     "validate_data_root",
 ]
+
+# Real page crops are scarce (204 vs 1786 synthetic in the first build), so a
+# training run repeats them instead of letting the synthetic majority dominate.
+REAL_DATASET_HINTS = ("qaari", "real", "unb")
 
 SPLITS = ("train", "val", "test")
 LABEL_DIR = "labels"
@@ -204,6 +210,7 @@ def build_records(
     split: str = "train",
     limit: int | None = None,
     max_chars: int | None = None,
+    real_repeat: int = 1,
 ) -> list[dict[str, object]]:
     """Build Qwen chat records for one split.
 
@@ -219,8 +226,40 @@ def build_records(
     filtering, so ``limit=8`` always means "eight usable examples".
     """
     root = validate_data_root(data_root)
-    records, _stats = _scan(root, split, limit=limit, max_chars=max_chars)
+    records, _stats = _scan(
+        root, split, limit=limit, max_chars=max_chars, real_repeat=real_repeat)
     return records
+
+
+def _is_real(dataset: str) -> bool:
+    lowered = dataset.lower()
+    return any(hint in lowered for hint in REAL_DATASET_HINTS)
+
+
+def line_context(image, seed: int = 0, max_margin: float = 0.10):
+    """Paste a line onto a white canvas with detector-like margins.
+
+    The detector crops a line with uneven whitespace and sometimes a rule; a
+    synthetic render is tight and centered. Training only on the latter teaches
+    the model a layout it will not see at inference. Kept dependency-light and
+    deterministic so the same example is reproducible from its seed.
+    """
+    from PIL import Image, ImageDraw  # local: discovery must work without PIL
+
+    rng = random.Random(seed)
+    source = image.convert("RGB")
+    width, height = source.size
+    left = int(width * rng.uniform(0.0, max_margin))
+    right = int(width * rng.uniform(0.0, max_margin))
+    top = int(height * rng.uniform(0.0, max_margin * 2.5))
+    bottom = int(height * rng.uniform(0.0, max_margin * 2.5))
+    canvas = Image.new("RGB", (width + left + right, height + top + bottom), "white")
+    canvas.paste(source, (left, top))
+    if rng.random() < 0.2:
+        draw = ImageDraw.Draw(canvas)
+        rule_y = rng.choice([0, canvas.height - 1])
+        draw.line([(0, rule_y), (canvas.width, rule_y)], fill=(40, 40, 40), width=1)
+    return canvas
 
 
 def _scan(
@@ -228,6 +267,7 @@ def _scan(
     split: str,
     limit: int | None,
     max_chars: int | None,
+    real_repeat: int = 1,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
     """Single pass over a split that yields records plus per-reason counters."""
     if split not in SPLITS:
@@ -254,7 +294,7 @@ def _scan(
 
         bucket["kept"] += 1
         lengths.append(len(text))
-        records.append(_record(pair.image, text))
+        records.append(_record(pair.image, text, pair.dataset))
 
     kept = len(records)
     limited = False
@@ -262,12 +302,21 @@ def _scan(
         records = records[:limit]
         limited = True
 
+    if split == "train" and real_repeat > 1:
+        repeated: list[dict[str, object]] = []
+        for record in records:
+            repeated.append(record)
+            if _is_real(str(record.get("dataset", ""))):
+                repeated.extend(record for _ in range(real_repeat - 1))
+        records = repeated
+
     stats: dict[str, object] = {
         "split": split,
         "pairs": total_pairs,
         "kept": kept,
         "records": len(records),
         "limited": limited,
+        "real_repeat": real_repeat,
         "skipped": skipped,
         "datasets": per_dataset,
         "chars": _char_stats(lengths),
@@ -275,8 +324,9 @@ def _scan(
     return records, stats
 
 
-def _record(image: Path, text: str) -> dict[str, object]:
+def _record(image: Path, text: str, dataset: str = "") -> dict[str, object]:
     return {
+        "dataset": dataset,
         "messages": [
             {"role": "user", "content": URDU_OCR_PROMPT},
             {"role": "assistant", "content": text},

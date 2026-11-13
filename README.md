@@ -230,6 +230,13 @@ qalam-train sft --data-root data/train --output-dir checkpoints/qalam-sft --epoc
 qalam-train grpo --data-root data/train --output-dir checkpoints/qalam-grpo   # needs trl
 ```
 
+Training is **line-level by design**. Real page crops are scarce, so datasets whose
+name looks real (`qaari*`, `real*`) are repeated `--real-repeat` times (default 3)
+in the train mix, and each real crop is pasted onto a white canvas with random
+detector-like margins (`line_context`, on by default; disable with `--no-augment`).
+Synthetic-only training teaches a tight, centered layout the segmenter never
+produces, which is the second half of the Qaari out-of-domain failure.
+
 The SFT path is LoRA on Qwen3.5-2B (or `Qwen/Qwen3-VL-2B-Instruct` as a fallback),
 bf16 where the GPU supports it and fp16 on T4, gradient checkpointing, resumable
 via `--resume-from`. The GRPO reward is `-CER` under the `eval` normalization, so
@@ -252,7 +259,7 @@ src/qalam_ocr/
 ├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    406 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
+tests/                    408 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
 ```
 
 ## Verify
