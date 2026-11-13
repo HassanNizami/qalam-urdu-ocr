@@ -117,10 +117,11 @@ class ModelSpecTests(unittest.TestCase):
 
 class LineSegmentationTests(unittest.TestCase):
     def test_line_spec_is_registered_with_a_short_token_cap(self):
-        spec = MODELS["qwen35-2b-lines"]
-        self.assertTrue(spec.segment_lines)
-        self.assertLess(spec.max_new_tokens, MODELS["qwen35-2b"].max_new_tokens)
-        self.assertGreater(spec.repetition_penalty, 1.0)
+        for key in ("qwen35-2b-lines", "qalam-ft-lines"):
+            spec = MODELS[key]
+            self.assertTrue(spec.segment_lines)
+            self.assertLess(spec.max_new_tokens, MODELS["qwen35-2b"].max_new_tokens)
+            self.assertGreater(spec.repetition_penalty, 1.0)
 
     def test_line_predictor_crops_a_page_and_joins_in_order(self):
         from PIL import Image, ImageDraw

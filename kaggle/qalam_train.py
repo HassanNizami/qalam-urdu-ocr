@@ -1,11 +1,12 @@
 # %% [markdown]
 # # Qalam Urdu OCR — Phase 4 LoRA SFT on Kaggle T4×2
 #
-# Fine-tunes Qwen3.5-2B (or Qwen3-VL-2B as a fallback) on the Qalam Urdu data,
-# then scores the adapter on the locked evaluation sets with `qalam-bench`.
+# Fine-tunes Qwen3.5-2B (or Qwen3-VL-2B as a fallback) **on line crops**, then
+# scores the adapter the way it is served: page-level and segmenter + per-line.
 #
 # Prerequisites:
-# * Attach the `qalam-data` Kaggle dataset (contains `train/` and `eval/`).
+# * Attach the source dataset (wheel) and the training dataset (`train/` with
+#   `synth20k/` and `qaari-train/`); attach the eval dataset for scoring.
 # * GPU: T4×2 (or a single T4). T4 is sm_75, so this config uses fp16.
 # * Internet enabled once for `pip install` and the base-model download.
 #
@@ -19,32 +20,58 @@ import subprocess
 import sys
 from pathlib import Path
 
+INPUT = Path("/kaggle/input") if Path("/kaggle/input").exists() else Path("input")
 WORK = Path("/kaggle/working") if Path("/kaggle/working").exists() else Path.cwd()
-DATA_IN = Path("/kaggle/input/qalam-data")
-DATA = WORK / "data"
 OUT = WORK / "qalam-lora"
+RUNS = WORK / "runs"
+
+
+def find_all(pattern: str) -> list[Path]:
+    return sorted(INPUT.rglob(pattern)) if INPUT.exists() else []
+
 
 # %%
-# ---- install (comment out if already installed) -------------------------
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "-e", ".[train,bench,data]"],
-    check=True,
-)
+# ---- install (wheel first; source tree fallback) ------------------------
+wheel = next(iter(find_all("qalam_urdu_ocr-*.whl")), None)
+if wheel is not None:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", str(wheel)],
+                   check=True)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q",
+         "transformers>=4.49", "accelerate>=0.26", "qwen-vl-utils>=0.0.8",
+         "peft>=0.13", "datasets>=2.20", "trl>=0.12"],
+        check=True)
+else:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "-e", ".[train,bench,data]"],
+        check=True)
 
 # %%
-if DATA_IN.exists() and not DATA.exists():
-    DATA.symlink_to(DATA_IN, target_is_directory=True)
-    print(f"linked {DATA} -> {DATA_IN}")
+# ---- locate the training root and the eval sets -------------------------
+train_root = os.environ.get("QALAM_TRAIN_ROOT", "").strip()
+if not train_root:
+    labels = find_all("synth20k/labels")
+    if not labels:
+        raise SystemExit(
+            "no synth20k/labels under /kaggle/input; attach the Qalam training "
+            "dataset or set QALAM_TRAIN_ROOT")
+    train_root = str(labels[0].parent.parent)
+TRAIN_ROOT = Path(train_root)
+print("train root:", TRAIN_ROOT)
 
-# `train/` contains qalam-data/train/synth20k and qalam-data/train/qaari-train.
-# Passing the parent root trains on both (3.2k pairs); pass a single dataset dir
-# instead if you want only synthetic or only real lines.
-TRAIN_ROOT = DATA / "train"
-if not (TRAIN_ROOT / "synth20k/labels").exists():
-    raise SystemExit(
-        f"missing training data at {TRAIN_ROOT}. Attach qalam-data or run "
-        "`qalam-data generate` / `qalam-data ingest` first."
-    )
+wanted = [name.strip() for name in
+          os.environ.get("QALAM_EVAL_SETS", "unb-300,qaari-400,qaari-test").split(",")
+          if name.strip()]
+eval_sets = []
+for references in find_all("references.jsonl"):
+    name = references.parent.name
+    if name in wanted:
+        eval_sets.append(references.parent)
+eval_sets = sorted(set(eval_sets), key=lambda path: path.name)
+if not eval_sets:
+    print("!! no eval sets found; training will run but scoring will be skipped")
+else:
+    print("eval sets:", [path.name for path in eval_sets])
 
 # %%
 # ---- config -------------------------------------------------------------
@@ -65,6 +92,10 @@ config = {
     "seed": 42,
     "limit": None,
     "max_chars": 2000,
+    # Line crops are scarce and synthetic-heavy; repeat the real ones and add
+    # detector-shaped margins so training matches inference.
+    "real_repeat": 3,
+    "augment": True,
 }
 config_path = WORK / "qalam_train_config.json"
 config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
@@ -87,23 +118,25 @@ run("qalam_ocr.train.cli", "sft", "--config", str(config_path),
     "--data-root", str(TRAIN_ROOT))
 
 # %%
-# ---- score the adapter on the locked eval sets --------------------------
-# The benchmark registry reads these two env vars for the `qalam-ft` candidate.
+# ---- score the adapter the way it is served -----------------------------
 os.environ["QALAM_FT_BASE"] = config["model_id"]
 os.environ["QALAM_FT_ADAPTER"] = str(OUT)
 os.environ["QALAM_BENCH_DTYPE"] = "fp16"
+limit = os.environ.get("QALAM_BENCH_LIMIT", "100").strip()
+limit_args = [] if limit in {"", "all", "0"} else ["--limit", limit]
 
-RUNS = WORK / "runs"
-for eval_set in ("eval/unb-300", "eval/qaari-test"):
-    run(
-        "qalam_ocr.bench.cli", "run",
-        "--model", "qalam-ft",
-        "--set", str(DATA / eval_set),
-        "--out", str(RUNS),
-        "--device", "cuda", "--dtype", "fp16",
-    )
-
-run("qalam_ocr.bench.cli", "report", "--dir", str(RUNS), "--n-boot", "2000")
+models = ["qalam-ft-lines", "qalam-ft"]
+if eval_sets:
+    for eval_set in eval_sets:
+        for model in models:
+            run(
+                "qalam_ocr.bench.cli", "run",
+                "--model", model,
+                "--set", str(eval_set),
+                "--out", str(RUNS),
+                "--device", "cuda", "--dtype", "fp16", *limit_args,
+            )
+    run("qalam_ocr.bench.cli", "report", "--dir", str(RUNS), "--n-boot", "2000")
 
 # %%
 # ---- export -------------------------------------------------------------
@@ -116,5 +149,6 @@ for name in ("adapter_config.json", "adapter_model.safetensors"):
     if src.exists():
         (dest / name).write_bytes(src.read_bytes())
 print(f"adapter exported to {dest}")
-print("Benchmark report:")
-print((RUNS / "benchmark.md").read_text(encoding="utf-8"))
+report = RUNS / "benchmark.md"
+if report.exists():
+    print(report.read_text(encoding="utf-8"))

@@ -180,6 +180,22 @@ MODELS: dict[str, ModelSpec] = {
             ),
         ),
         ModelSpec(
+            key="qalam-ft-lines",
+            name="Qalam Urdu OCR + line segmentation (fine-tuned LoRA)",
+            kind="peft",
+            model_id=os.environ.get("QALAM_FT_BASE", "Qwen/Qwen3.5-2B"),
+            adapter_id=os.environ.get("QALAM_FT_ADAPTER") or None,
+            prompt=PROMPT_OURS,
+            segment_lines=True,
+            max_new_tokens=192,
+            batch_size=4,
+            repetition_penalty=1.05,
+            notes=(
+                "The fine-tuned adapter scored the way it will be served: line crops "
+                "from the RTL segmenter. Set QALAM_FT_BASE/QALAM_FT_ADAPTER first."
+            ),
+        ),
+        ModelSpec(
             key="tesseract",
             name="Tesseract 5 (urd)",
             kind="tesseract",
