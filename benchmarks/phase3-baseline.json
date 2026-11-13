@@ -1,0 +1,527 @@
+{
+  "generated_at": "2026-11-13T13:41:56Z",
+  "preset": "eval",
+  "runs": [
+    {
+      "model": "qaari",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 20,
+        "cer": 2.1631001957550473,
+        "cer_percent": 216.31001957550473,
+        "cer_ci": [
+          1.2780469841456585,
+          3.335829655691284
+        ],
+        "wer": 2.2123001620932348,
+        "wer_percent": 221.23001620932348,
+        "chrf": 0.059849348319707986,
+        "length_ratio": 1.1398864316899877,
+        "repetition_rate": 0.5101541590869988,
+        "hallucination_rate": 0.8
+      },
+      "speed": {
+        "latency_mean_s": 62.092135,
+        "latency_p50_s": 23.5506,
+        "latency_max_s": 143.1143
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qaari__qaari-400.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 1243.92,
+        "seconds_per_sample": 62.196,
+        "parameters": 2237936128,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4581.7,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen2-VL-2B-Instruct",
+        "adapter_id": "oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct",
+        "prompt": "Below is the image of one page of a document, as well as some raw textual content that was previously extracted for it. Just return the plain text representation of this document as if you were reading it naturally. Do not hallucinate.",
+        "git_sha": null,
+        "host": "a014199e954b",
+        "python": "3.13.16",
+        "started": "2026-11-13T13:16:48Z",
+        "finished": "2026-11-13T13:37:32Z"
+      },
+      "model_card": {
+        "key": "qaari",
+        "name": "Qaari-0.1 Urdu OCR (2B LoRA)",
+        "kind": "peft",
+        "model_id": "Qwen/Qwen2-VL-2B-Instruct",
+        "adapter_id": "oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct",
+        "max_new_tokens": 2000,
+        "batch_size": 1,
+        "license": null,
+        "params_hint": "",
+        "notes": "The published Urdu OCR checkpoint we are measured against. Trained on four-bit Qwen2-VL-2B with a LoRA adapter; evaluated here with the prompt from its own model card and against its own reported test split."
+      }
+    },
+    {
+      "model": "qaari",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 20,
+        "cer": 3.8678676200915936,
+        "cer_percent": 386.78676200915936,
+        "cer_ci": [
+          1.599519777244774,
+          6.649791964488104
+        ],
+        "wer": 2.8432420134460337,
+        "wer_percent": 284.32420134460335,
+        "chrf": 0.01249953862740865,
+        "length_ratio": 1.074669894151972,
+        "repetition_rate": 0.25034660725467167,
+        "hallucination_rate": 0.75
+      },
+      "speed": {
+        "latency_mean_s": 38.82538,
+        "latency_p50_s": 3.9727,
+        "latency_max_s": 126.0934
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qaari__unb-300.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 778.3,
+        "seconds_per_sample": 38.915,
+        "parameters": 2237936128,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4737.4,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen2-VL-2B-Instruct",
+        "adapter_id": "oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct",
+        "prompt": "Below is the image of one page of a document, as well as some raw textual content that was previously extracted for it. Just return the plain text representation of this document as if you were reading it naturally. Do not hallucinate.",
+        "git_sha": null,
+        "host": "a014199e954b",
+        "python": "3.13.16",
+        "started": "2026-11-13T13:03:40Z",
+        "finished": "2026-11-13T13:16:39Z"
+      },
+      "model_card": {
+        "key": "qaari",
+        "name": "Qaari-0.1 Urdu OCR (2B LoRA)",
+        "kind": "peft",
+        "model_id": "Qwen/Qwen2-VL-2B-Instruct",
+        "adapter_id": "oddadmix/Qaari-0.1-Urdu-OCR-VL-2B-Instruct",
+        "max_new_tokens": 2000,
+        "batch_size": 1,
+        "license": null,
+        "params_hint": "",
+        "notes": "The published Urdu OCR checkpoint we are measured against. Trained on four-bit Qwen2-VL-2B with a LoRA adapter; evaluated here with the prompt from its own model card and against its own reported test split."
+      }
+    },
+    {
+      "model": "qwen25vl-3b",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.44104397760092307,
+        "cer_percent": 44.104397760092304,
+        "cer_ci": [
+          0.3150099883466573,
+          0.586042512110122
+        ],
+        "wer": 0.7403799732049721,
+        "wer_percent": 74.03799732049721,
+        "chrf": 0.4752855347151371,
+        "length_ratio": 0.9681315607465754,
+        "repetition_rate": 0.39450737565621724,
+        "hallucination_rate": 0.1
+      },
+      "speed": {
+        "latency_mean_s": 39.182615,
+        "latency_p50_s": 49.4582,
+        "latency_max_s": 52.2122
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qwen25vl-3b__qaari-400.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 784.2,
+        "seconds_per_sample": 39.21,
+        "parameters": 3754622976,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 7525.6,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T12:43:49Z",
+        "finished": "2026-11-13T12:56:54Z"
+      },
+      "model_card": {
+        "key": "qwen25vl-3b",
+        "name": "Qwen2.5-VL-3B-Instruct (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~3.8B",
+        "notes": "Larger, non-Apache-unstated card; reference point for scale."
+      }
+    },
+    {
+      "model": "qwen25vl-3b",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.46533333433007346,
+        "cer_percent": 46.53333343300734,
+        "cer_ci": [
+          0.3128621963594237,
+          0.6437473078640875
+        ],
+        "wer": 0.6984170431074641,
+        "wer_percent": 69.84170431074641,
+        "chrf": 0.5394976096434514,
+        "length_ratio": 1.1038617277674,
+        "repetition_rate": 0.3274698110581696,
+        "hallucination_rate": 0.15
+      },
+      "speed": {
+        "latency_mean_s": 26.702685000000002,
+        "latency_p50_s": 15.3606,
+        "latency_max_s": 87.766
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qwen25vl-3b__unb-300.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 534.61,
+        "seconds_per_sample": 26.73,
+        "parameters": 3754622976,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 7788.5,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T12:34:52Z",
+        "finished": "2026-11-13T12:43:47Z"
+      },
+      "model_card": {
+        "key": "qwen25vl-3b",
+        "name": "Qwen2.5-VL-3B-Instruct (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen2.5-VL-3B-Instruct",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~3.8B",
+        "notes": "Larger, non-Apache-unstated card; reference point for scale."
+      }
+    },
+    {
+      "model": "qwen35-2b",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.35923477385531477,
+        "cer_percent": 35.92347738553148,
+        "cer_ci": [
+          0.23456664258427415,
+          0.4998498385768979
+        ],
+        "wer": 0.6135809335160122,
+        "wer_percent": 61.35809335160122,
+        "chrf": 0.5758282455925873,
+        "length_ratio": 1.041254163120553,
+        "repetition_rate": 0.36121124964368684,
+        "hallucination_rate": 0.05
+      },
+      "speed": {
+        "latency_mean_s": 30.644979999999997,
+        "latency_p50_s": 27.1194,
+        "latency_max_s": 47.9177
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qwen35-2b__qaari-400.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 614.82,
+        "seconds_per_sample": 30.741,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4376.1,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T12:03:33Z",
+        "finished": "2026-11-13T12:13:48Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b",
+        "name": "Qwen3.5-2B (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B (24 layers, hybrid linear/full attention, ViT depth 24)",
+        "notes": "Our chosen base model, evaluated before any fine-tuning."
+      }
+    },
+    {
+      "model": "qwen35-2b",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.3487147547084403,
+        "cer_percent": 34.87147547084403,
+        "cer_ci": [
+          0.21362961100742717,
+          0.5290804853450118
+        ],
+        "wer": 0.677366890027369,
+        "wer_percent": 67.73668900273691,
+        "chrf": 0.5720320662181287,
+        "length_ratio": 1.0270594195093508,
+        "repetition_rate": 0.25870824814186777,
+        "hallucination_rate": 0.1
+      },
+      "speed": {
+        "latency_mean_s": 18.396725,
+        "latency_p50_s": 11.5095,
+        "latency_max_s": 91.6515
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qwen35-2b__unb-300.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 369.81,
+        "seconds_per_sample": 18.491,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4468.4,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T11:57:17Z",
+        "finished": "2026-11-13T12:03:27Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b",
+        "name": "Qwen3.5-2B (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B (24 layers, hybrid linear/full attention, ViT depth 24)",
+        "notes": "Our chosen base model, evaluated before any fine-tuning."
+      }
+    },
+    {
+      "model": "qwen3vl-2b",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.8620121344567344,
+        "cer_percent": 86.20121344567345,
+        "cer_ci": [
+          0.7023891739502861,
+          1.0322610635693756
+        ],
+        "wer": 1.4125901393491158,
+        "wer_percent": 141.2590139349116,
+        "chrf": 0.19499896445344414,
+        "length_ratio": 1.0989281514060172,
+        "repetition_rate": 0.8499448738403013,
+        "hallucination_rate": 0.4
+      },
+      "speed": {
+        "latency_mean_s": 41.11011,
+        "latency_p50_s": 43.3009,
+        "latency_max_s": 43.7392
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qwen3vl-2b__qaari-400.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 822.64,
+        "seconds_per_sample": 41.132,
+        "parameters": 2127532032,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4346.9,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen3-VL-2B-Instruct",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T12:21:08Z",
+        "finished": "2026-11-13T12:34:51Z"
+      },
+      "model_card": {
+        "key": "qwen3vl-2b",
+        "name": "Qwen3-VL-2B-Instruct (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3-VL-2B-Instruct",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.1B",
+        "notes": "Fallback base; same size class, image-token budget differs."
+      }
+    },
+    {
+      "model": "qwen3vl-2b",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 20,
+        "cer": 0.3866522768422307,
+        "cer_percent": 38.66522768422307,
+        "cer_ci": [
+          0.2705280878642874,
+          0.5442257505241175
+        ],
+        "wer": 0.8032645582580354,
+        "wer_percent": 80.32645582580355,
+        "chrf": 0.5104505383029908,
+        "length_ratio": 1.0563032184972503,
+        "repetition_rate": 0.2810037514629248,
+        "hallucination_rate": 0.05
+      },
+      "speed": {
+        "latency_mean_s": 21.80761,
+        "latency_p50_s": 14.0949,
+        "latency_max_s": 65.9414
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qwen3vl-2b__unb-300.predictions.jsonl",
+        "samples": 20,
+        "expected": 20,
+        "resumed_skipped": 0,
+        "seconds": 436.6,
+        "seconds_per_sample": 21.83,
+        "parameters": 2127532032,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4512.7,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen3-VL-2B-Instruct",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "41e46c1a10f8",
+        "python": "3.13.16",
+        "started": "2026-11-13T12:13:50Z",
+        "finished": "2026-11-13T12:21:06Z"
+      },
+      "model_card": {
+        "key": "qwen3vl-2b",
+        "name": "Qwen3-VL-2B-Instruct (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3-VL-2B-Instruct",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.1B",
+        "notes": "Fallback base; same size class, image-token budget differs."
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "eval_set": "qaari-400",
+      "better": "qwen35-2b",
+      "worse": "qwen25vl-3b",
+      "cer_better": 0.35923477385531477,
+      "cer_worse": 0.44104397760092307,
+      "delta_cer": 0.0818092037456083,
+      "ci": [
+        -0.061107946422061646,
+        0.2361933912445465
+      ],
+      "p_value": 0.2754,
+      "significant": false,
+      "n": 20
+    },
+    {
+      "eval_set": "unb-300",
+      "better": "qwen35-2b",
+      "worse": "qwen3vl-2b",
+      "cer_better": 0.3487147547084403,
+      "cer_worse": 0.3866522768422307,
+      "delta_cer": 0.03793752213379037,
+      "ci": [
+        -0.1795270392149484,
+        0.24415253768757889
+      ],
+      "p_value": 0.7234,
+      "significant": false,
+      "n": 20
+    }
+  ],
+  "table_markdown": "| model | eval set | n | CER % | 95% CI | WER % | chrF | len ratio | repeat % | halluc % | s/img |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n| qwen35-2b | qaari-400 | 20 | 35.92 | 23.46-49.98 | 61.36 | 0.576 | 1.041 | 36.12 | 5.00 | 30.64 |\n| qwen25vl-3b | qaari-400 | 20 | 44.10 | 31.50-58.60 | 74.04 | 0.475 | 0.968 | 39.45 | 10.00 | 39.18 |\n| qwen3vl-2b | qaari-400 | 20 | 86.20 | 70.24-103.23 | 141.26 | 0.195 | 1.099 | 84.99 | 40.00 | 41.11 |\n| qaari | qaari-400 | 20 | 216.31 | 127.80-333.58 | 221.23 | 0.060 | 1.140 | 51.02 | 80.00 | 62.09 |\n| qwen35-2b | unb-300 | 20 | 34.87 | 21.36-52.91 | 67.74 | 0.572 | 1.027 | 25.87 | 10.00 | 18.40 |\n| qwen3vl-2b | unb-300 | 20 | 38.67 | 27.05-54.42 | 80.33 | 0.510 | 1.056 | 28.10 | 5.00 | 21.81 |\n| qwen25vl-3b | unb-300 | 20 | 46.53 | 31.29-64.37 | 69.84 | 0.539 | 1.104 | 32.75 | 15.00 | 26.70 |\n| qaari | unb-300 | 20 | 386.79 | 159.95-664.98 | 284.32 | 0.012 | 1.075 | 25.03 | 75.00 | 38.83 |"
+}

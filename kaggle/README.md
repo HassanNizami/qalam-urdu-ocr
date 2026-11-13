@@ -45,6 +45,12 @@ python kaggle/benchmark.py
 `tesseract` is deliberately not in the default list: a stock Kaggle image has no
 `tesseract-ocr-urd` traineddata. Install it first if you want that baseline row.
 
+The first real pass (T4, 20 images/set) is recorded in
+[`../benchmarks/phase3-baseline.md`](../benchmarks/phase3-baseline.md):
+Qwen3.5-2B ~35% CER, and Qaari-0.1 collapsing on full pages because it was
+trained on synthetic line images — a line-level `qaari-test` run is the fair
+comparison. Use `QALAM_BENCH_LIMIT=all` for the full sets.
+
 Outputs:
 
 ```

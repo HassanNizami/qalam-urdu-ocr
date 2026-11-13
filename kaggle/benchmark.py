@@ -57,6 +57,11 @@ def _install() -> None:
              "transformers>=4.49", "accelerate>=0.26",
              "qwen-vl-utils>=0.0.8", "peft>=0.13"],
             check=True)
+        # Kaggle ships torchao 0.10, which newer transformers/peft reject for PEFT
+        # loads (`only versions above 0.16.0 are supported`). Best-effort upgrade.
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "-U", "torchao>=0.16"],
+            check=False)
         return
     src = next((p for p in INPUT.glob("*") if (p / "pyproject.toml").exists()), None)
     if src is not None:
@@ -100,7 +105,9 @@ print("eval sets:", [p.name for p in EVAL_SETS])
 os.environ.setdefault("QALAM_BENCH_DTYPE", "fp16")
 
 # `tesseract` is optional: a stock Kaggle image has no tesseract-ocr-urd data.
-MODELS = ["qwen35-2b", "qwen3vl-2b", "qwen25vl-3b", "qaari"]
+_models = os.environ.get(
+    "QALAM_BENCH_MODELS", "qwen35-2b,qwen3vl-2b,qwen25vl-3b,qaari").strip()
+MODELS = [m.strip() for m in _models.split(",") if m.strip()]
 ADAPTER = os.environ.get("QALAM_FT_ADAPTER", "").strip()
 if ADAPTER:
     MODELS.append("qalam-ft")
