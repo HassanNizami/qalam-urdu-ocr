@@ -41,6 +41,13 @@ if wheel is not None:
          "transformers>=4.49", "accelerate>=0.26", "qwen-vl-utils>=0.0.8",
          "peft>=0.13", "datasets>=2.20", "trl>=0.12"],
         check=True)
+    # Best-effort optimized kernels for Qwen3.5's linear-attention layers.
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
+         "causal-conv1d", "flash-linear-attention"],
+        check=False)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "einops"],
+                   check=False)
 else:
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-q", "-e", ".[train,bench,data]"],

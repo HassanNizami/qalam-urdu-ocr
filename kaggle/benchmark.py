@@ -62,6 +62,16 @@ def _install() -> None:
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-q", "-U", "torchao>=0.16"],
             check=False)
+        # Qwen3.5's hybrid linear-attention layers fall back to slow reference
+        # kernels without these. Best-effort and --no-deps so a wheel miss cannot
+        # upgrade torch underneath the benchmark.
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
+             "causal-conv1d", "flash-linear-attention"],
+            check=False)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "einops"],
+            check=False)
         return
     src = next((p for p in INPUT.glob("*") if (p / "pyproject.toml").exists()), None)
     if src is not None:
