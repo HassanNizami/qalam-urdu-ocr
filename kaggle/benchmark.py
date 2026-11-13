@@ -5,46 +5,102 @@
 # leaderboard with paired bootstrap confidence intervals. Designed for a Kaggle
 # **script** kernel with a T4 (or T4×2) GPU.
 #
-# Attach the `qalam-data` dataset (the folder containing `eval/` and `train/`).
-# Outputs land in `/kaggle/working/runs` and `/kaggle/working/benchmark`.
+# Datasets (attach both):
+# * `hassannizami2012/qalam-urdu-ocr-source` — this repo (installed here)
+# * `hassannizami2012/qalam-urdu-ocr-eval`   — `unb-300/` and `qaari-400/`
 #
-# This file is written as jupytext percent cells so it is readable as a notebook
-# and runnable as a plain script.
+# Outputs: `/kaggle/working/runs/benchmark.md` and `.json`.
 
 # %%
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 WORK = Path("/kaggle/working") if Path("/kaggle/working").exists() else Path.cwd()
-DATA_IN = Path("/kaggle/input/qalam-data")
-DATA = WORK / "data"
+INPUT = Path("/kaggle/input")
+
+
+def _find_wheel() -> Path | None:
+    """The package is shipped as a wheel inside a read-only dataset."""
+    if not INPUT.exists():
+        return None
+    for path in INPUT.rglob("*.whl"):
+        return path
+    return None
+
+
+def _find_eval_root() -> Path | None:
+    """The dataset root holding unb-300/ or qaari-400/ references.
+
+    Kaggle may mount at /kaggle/input/<slug> or /kaggle/input/datasets/...;
+    searching for the references file is robust to both layouts.
+    """
+    if not INPUT.exists():
+        return None
+    for ref in INPUT.rglob("references.jsonl"):
+        if ref.parent.name in {"unb-300", "qaari-400"}:
+            return ref.parent.parent
+    return None
+
+
+def _install() -> None:
+    wheel = _find_wheel()
+    if wheel is not None:
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", str(wheel)],
+                       check=True)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q",
+             "transformers>=4.49", "accelerate>=0.26",
+             "qwen-vl-utils>=0.0.8", "peft>=0.13"],
+            check=True)
+        return
+    src = next((p for p in INPUT.glob("*") if (p / "pyproject.toml").exists()), None)
+    if src is not None:
+        local = WORK / "qalam-src"
+        if not local.exists():
+            shutil.copytree(src, local)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q",
+             f"{local}[bench,transformers]"],
+            check=True)
+        return
+    if (WORK / "pyproject.toml").exists():
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "-e", ".[bench,transformers]"],
+            check=True)
+        return
+    raise SystemExit("no package source: attach qalam-urdu-ocr-source")
+
+
+print("inputs:", sorted(p.name for p in INPUT.glob("*")) if INPUT.exists() else "none")
+_install()
 
 # %%
-# Make the attached dataset look like the repo-local `data/` directory.
-if DATA_IN.exists() and not DATA.exists():
-    DATA.symlink_to(DATA_IN, target_is_directory=True)
-    print(f"linked {DATA} -> {DATA_IN}")
+# ---- locate the eval sets ------------------------------------------------
+DATA = _find_eval_root()
+if DATA is None:
+    raise SystemExit(
+        "no eval data: attach hassannizami2012/qalam-urdu-ocr-eval "
+        "(or a dataset with unb-300/ and qaari-400/)."
+    )
 
-EVAL_SETS = [DATA / "eval/unb-300", DATA / "eval/qaari-test"]
-TRAIN_SETS = [DATA / "train/qaari-train", DATA / "train/synth20k"]
-missing = [str(p) for p in EVAL_SETS if not (p / "references.jsonl").exists()]
-if missing:
-    raise SystemExit(f"missing eval sets: {missing}. Attach qalam-data or run qalam-data ingest.")
+EVAL_SETS = [p for p in (DATA / "unb-300", DATA / "qaari-400")
+             if (p / "references.jsonl").exists()]
+if not EVAL_SETS:
+    raise SystemExit(f"no references.jsonl under {DATA}")
+print("eval sets:", [p.name for p in EVAL_SETS])
 
 # %%
 # T4 is sm_75: fp16 is the safe dtype (no bf16). Set explicitly so results are
 # reproducible instead of depending on an auto-detect.
 os.environ.setdefault("QALAM_BENCH_DTYPE", "fp16")
 
-# `tesseract` is optional: it needs the `tesseract-ocr-urd` traineddata, which a
-# stock Kaggle image does not ship. Add it after `apt-get install tesseract-ocr
-# tesseract-ocr-urd`, otherwise the run would abort on a missing binary.
+# `tesseract` is optional: a stock Kaggle image has no tesseract-ocr-urd data.
 MODELS = ["qwen35-2b", "qwen3vl-2b", "qwen25vl-3b", "qaari"]
-# `qalam-ft` is added automatically when an adapter directory is provided.
 ADAPTER = os.environ.get("QALAM_FT_ADAPTER", "").strip()
 if ADAPTER:
     MODELS.append("qalam-ft")
@@ -57,7 +113,7 @@ def run(*args: str) -> None:
 
 # %%
 run("models")
-run("sets", str(DATA / "eval"))
+run("sets", str(DATA))
 
 # %%
 RUNS = WORK / "runs"
@@ -77,7 +133,6 @@ run("report", "--dir", str(RUNS), "--n-boot", "2000")
 # %%
 report = (RUNS / "benchmark.md").read_text(encoding="utf-8")
 print(report)
-# On Kaggle, copy the artifacts somewhere visible in the output browser.
 dest = WORK / "benchmark"
 dest.mkdir(exist_ok=True)
 for name in ("benchmark.md", "benchmark.json", "matrix.json"):
