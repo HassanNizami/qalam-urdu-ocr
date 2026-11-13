@@ -138,6 +138,8 @@ def detect_layout(
     min_line_ink_ratio: float = 0.0008,
     line_threshold_ratio: float = 0.25,
     max_regions: int = 400,
+    min_region_height_ratio: float = 0.5,
+    max_region_height_ratio: float = 2.5,
 ) -> LayoutResult:
     """Segment *image* into text line regions, ordered for Urdu reading.
 
@@ -199,6 +201,24 @@ def detect_layout(
                 break
         if stop:
             break
+
+    # A newspaper page also contains rules, underlines, photo edges and halftone
+    # fragments. They are not text, and a 2B VLM asked to transcribe a 5 px rule
+    # often answers in chat mode instead. Drop regions that are too thin or too
+    # tall relative to the page's own line height; if nothing survives, return no
+    # regions so the caller can fall back to whole-page decoding.
+    candidates = [region for region in found if region.height >= 8]
+    if len(candidates) >= 3:
+        median_h = float(np.median([region.height for region in candidates]))
+        min_h = max(8.0, min_region_height_ratio * median_h)
+        max_h = max(80.0, max_region_height_ratio * median_h)
+        filtered = [
+            region for region in candidates
+            if min_h <= region.height <= max_h and region.width >= 1.2 * region.height
+        ]
+        if not filtered:
+            return LayoutResult(regions=[], columns=columns, width=width, height=height)
+        found = filtered
 
     # Urdu reads right-to-left: rightmost column first, then top-to-bottom
     # within that column. Sorting by x0 alone interleaves columns whenever a
