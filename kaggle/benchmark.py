@@ -105,6 +105,12 @@ ADAPTER = os.environ.get("QALAM_FT_ADAPTER", "").strip()
 if ADAPTER:
     MODELS.append("qalam-ft")
 
+# First-pass size. 120 images/set gives a stable CER estimate with CIs in well
+# under an hour on one T4; set QALAM_BENCH_LIMIT=all (or unset) for the full sets.
+_limit = os.environ.get("QALAM_BENCH_LIMIT", "120").strip()
+LIMIT = None if _limit in {"", "all", "0"} else _limit
+print("limit per set:", LIMIT or "all")
+
 
 def run(*args: str) -> None:
     print("\n$", " ".join(args), flush=True)
@@ -121,8 +127,11 @@ for model in MODELS:
     for eval_set in EVAL_SETS:
         # run_eval resumes by default: a killed session loses at most one batch.
         try:
-            run("run", "--model", model, "--set", str(eval_set), "--out", str(RUNS),
-                "--device", "cuda", "--dtype", "fp16")
+            cmd = ["run", "--model", model, "--set", str(eval_set), "--out", str(RUNS),
+                   "--device", "cuda", "--dtype", "fp16"]
+            if LIMIT is not None:
+                cmd += ["--limit", LIMIT]
+            run(*cmd)
         except subprocess.CalledProcessError as exc:
             # One unavailable model must not discard the other leaderboard rows.
             print(f"!! {model} on {eval_set.name} failed: {exc}", flush=True)
