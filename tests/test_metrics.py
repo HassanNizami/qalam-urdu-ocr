@@ -13,9 +13,9 @@ from qalam_ocr.metrics import (
     evaluate_all_presets,
     format_table,
     length_ratio,
-    line_aligned_cer,
     paired_bootstrap,
     repetition_rate,
+    sorted_character_error_rate,
     sorted_word_error_rate,
     word_error_rate,
 )
@@ -121,15 +121,21 @@ class OrderInsensitiveMetricTests(unittest.TestCase):
         self.assertEqual(sorted_word_error_rate(ref, hyp), 0.0)
         self.assertGreater(character_error_rate(ref, hyp), 0.0)
 
-    def test_line_aligned_cer_ignores_line_order(self):
-        ref = "پہلی سطر۔\nدوسری سطر۔"
-        hyp = "دوسری سطر۔\nپہلی سطر۔"
-        self.assertEqual(line_aligned_cer(ref, hyp), 0.0)
-        self.assertGreater(character_error_rate(ref, hyp), 0.0)
+    def test_sorted_character_cer_is_zero_for_anagrams(self):
+        self.assertEqual(sorted_character_error_rate("abc", "cba"), 0.0)
+        self.assertGreater(character_error_rate("abc", "cba"), 0.0)
 
-    def test_line_aligned_cer_charges_a_dropped_line(self):
+    def test_sorted_character_cer_is_a_lower_bound(self):
+        for ref, hyp in (("abcdef", "fedcba"), ("abcdef", "abc"),
+                         ("abcdef", "abxdef"), ("abc", "abcdef")):
+            with self.subTest(ref=ref, hyp=hyp):
+                self.assertLessEqual(
+                    sorted_character_error_rate(ref, hyp),
+                    character_error_rate(ref, hyp))
+
+    def test_multiset_cer_charges_a_dropped_line(self):
         ref = "پہلی سطر۔\nدوسری سطر۔"
-        self.assertGreater(line_aligned_cer(ref, "پہلی سطر۔"), 0.0)
+        self.assertGreater(sorted_character_error_rate(ref, "پہلی سطر۔"), 0.0)
 
     def test_report_exposes_order_gap(self):
         report = evaluate(["ایک دو", "تین چار"], ["دو ایک", "چار تین"])

@@ -23,7 +23,6 @@ Conventions that keep numbers comparable
 from __future__ import annotations
 
 import random
-import re
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
@@ -35,7 +34,7 @@ __all__ = [
     "character_error_rate",
     "word_error_rate",
     "sorted_word_error_rate",
-    "line_aligned_cer",
+    "sorted_character_error_rate",
     "chr_f",
     "length_ratio",
     "repetition_rate",
@@ -118,81 +117,38 @@ def sorted_word_error_rate(
     hypothesis: str,
     config: NormalizationConfig = EVAL,
 ) -> float:
-    """Word error rate after sorting both token streams.
+    """Word-bag error rate: sort tokens on both sides, then align tokens.
 
-    This is the recognition-only companion to :func:`character_error_rate`: a
-    system that reads every word correctly but emits the columns in the wrong
-    order scores ~0 here and high page CER. The gap between the two is the
-    reading-order penalty, which is separate from glyph recognition.
+    A system that reads every word correctly but emits the columns in the wrong
+    order scores 0 here. This is a word-level diagnostic; the leaderboard's
+    ``CER sorted`` uses :func:`sorted_character_error_rate`, which stays
+    character-based and is a true lower bound on page CER.
     """
     ref = sorted(normalize(reference, config).split())
     hyp = sorted(normalize(hypothesis, config).split())
-    return _rate(" ".join(ref), " ".join(hyp))
+    return edit_distance(ref, hyp) / max(1, len(ref))
 
 
-_SENTENCE_BREAK = re.compile(r"(?<=[\u06d4\u061f!?])\s+")
-
-
-def _segments(text: str) -> list[str]:
-    """Split normalized text into line-like segments for alignment.
-
-    Per-line models emit newlines, so those are preferred. Page-level references
-    often arrive as one paragraph; there, Urdu sentence delimiters (``۔``) are
-    the best available stand-in for line boundaries. This is approximate and is
-    documented as such in the report.
-    """
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if len(lines) > 1:
-        return lines
-    body = lines[0] if lines else ""
-    if not body:
-        return []
-    parts = [part.strip() for part in _SENTENCE_BREAK.split(body) if part.strip()]
-    return parts or [body]
-
-
-def line_aligned_cer(
+def sorted_character_error_rate(
     reference: str,
     hypothesis: str,
     config: NormalizationConfig = EVAL,
-    max_pairs: int = 4000,
 ) -> float:
-    """CER after matching predicted lines to reference segments order-insensitively.
+    """Order-insensitive CER from character counts (multiset edit cost).
 
-    Lines are paired by cheapest edit distance (greedy assignment), so a system
-    that reads every line correctly but emits the columns in the wrong order
-    scores ~0, while a dropped or invented line is still charged in full. Use it
-    next to page CER: a large page-CER / line-CER gap means the recognizer is
-    fine but the reading order is wrong.
+    Matched characters are the multiset intersection; the remaining reference and
+    hypothesis characters can be paired as substitutions, and whatever is left is
+    an insertion or deletion. This is exactly the number of character edits that
+    ignore order, and it is a lower bound on page CER: a page whose glyphs are
+    all correct but whose lines were emitted in the wrong order scores ~0 here.
     """
-    ref_n = normalize(reference, config)
-    hyp_n = normalize(hypothesis, config)
-    if not ref_n:
-        return 0.0 if not hyp_n else 1.0
-    refs = _segments(ref_n)
-    hyps = _segments(hyp_n)
-    if len(refs) <= 1 and len(hyps) <= 1:
-        return _rate(ref_n, hyp_n)
-    if len(refs) * len(hyps) > max_pairs:
-        return sorted_word_error_rate(reference, hypothesis, config)
-
-    candidates = sorted(
-        (edit_distance(ref, hyp), i, j)
-        for i, ref in enumerate(refs)
-        for j, hyp in enumerate(hyps)
-    )
-    matched_refs: set[int] = set()
-    matched_hyps: set[int] = set()
-    total = 0
-    for distance, i, j in candidates:
-        if i in matched_refs or j in matched_hyps:
-            continue
-        matched_refs.add(i)
-        matched_hyps.add(j)
-        total += distance
-    total += sum(len(ref) for i, ref in enumerate(refs) if i not in matched_refs)
-    total += sum(len(hyp) for j, hyp in enumerate(hyps) if j not in matched_hyps)
-    return total / max(1, sum(len(ref) for ref in refs))
+    ref = Counter(normalize(reference, config))
+    hyp = Counter(normalize(hypothesis, config))
+    ref_total = sum(ref.values())
+    if not ref_total:
+        return 0.0 if not hyp else 1.0
+    matched = sum((ref & hyp).values())
+    return max(ref_total - matched, sum(hyp.values()) - matched) / ref_total
 
 
 # --------------------------------------------------------------------------
@@ -293,7 +249,6 @@ class ExampleScore:
     repetition: float
     hallucination: bool
     cer_sorted: float = 0.0
-    cer_line: float = 0.0
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -319,7 +274,6 @@ class CorpusReport:
     cer_ci: tuple[float, float]
     examples: list[ExampleScore] = field(default_factory=list)
     cer_sorted: float = 0.0
-    cer_line: float = 0.0
 
     @property
     def order_gap(self) -> float:
@@ -346,8 +300,6 @@ class CorpusReport:
             "wer_percent": self.wer_percent,
             "cer_sorted": self.cer_sorted,
             "cer_sorted_percent": 100.0 * self.cer_sorted,
-            "cer_line": self.cer_line,
-            "cer_line_percent": 100.0 * self.cer_line,
             "order_gap": self.order_gap,
             "chrf": self.chrf,
             "length_ratio": self.length_ratio,
@@ -416,8 +368,7 @@ def evaluate(
             length_ratio=length_ratio(ref, hyp, config),
             repetition=repetition_rate(hyp_n),
             hallucination=_is_hallucination(ref_n, hyp_n, cer),
-            cer_sorted=sorted_word_error_rate(ref, hyp, config),
-            cer_line=line_aligned_cer(ref, hyp, config),
+            cer_sorted=sorted_character_error_rate(ref, hyp, config),
         ))
 
     cers = [e.cer for e in examples]
@@ -433,7 +384,6 @@ def evaluate(
         hallucination_rate=_mean([1.0 if e.hallucination else 0.0 for e in examples]),
         cer_ci=_mean_ci(cers, n_boot=n_boot, seed=seed),
         cer_sorted=_mean([e.cer_sorted for e in examples]),
-        cer_line=_mean([e.cer_line for e in examples]),
         examples=examples if keep_examples else [],
     )
 

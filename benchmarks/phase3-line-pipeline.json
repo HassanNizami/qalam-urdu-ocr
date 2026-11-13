@@ -1,0 +1,311 @@
+{
+  "generated_at": "2026-11-13T17:49:53Z",
+  "preset": "eval",
+  "runs": [
+    {
+      "model": "qwen35-2b-lines",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 100,
+        "cer": 0.19274936886979677,
+        "cer_percent": 19.274936886979678,
+        "cer_ci": [
+          0.15353472039638272,
+          0.2315971902265726
+        ],
+        "wer": 0.35392772230171843,
+        "wer_percent": 35.39277223017184,
+        "cer_sorted": 0.1392626313652866,
+        "cer_sorted_percent": 13.92626313652866,
+        "order_gap": 0.05348673750451016,
+        "chrf": 0.70629822421563,
+        "length_ratio": 0.9163996444071387,
+        "repetition_rate": 0.14249908164084674,
+        "hallucination_rate": 0.1
+      },
+      "speed": {
+        "latency_mean_s": 10.298464,
+        "latency_p50_s": 9.9798,
+        "latency_max_s": 15.1856
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qwen35-2b-lines__qaari-400.predictions.jsonl",
+        "samples": 100,
+        "expected": 100,
+        "resumed_skipped": 0,
+        "seconds": 1036.76,
+        "seconds_per_sample": 10.368,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4716.4,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "51817b06cc1f",
+        "python": "3.13.16",
+        "started": "2026-11-13T17:13:18Z",
+        "finished": "2026-11-13T17:30:35Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b-lines",
+        "name": "Qwen3.5-2B + line segmentation (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 192,
+        "batch_size": 4,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B + projection line detector",
+        "notes": "Per-line crops from the RTL projection segmenter, decoded independently. This is the architecture the baseline was missing: the page model was being asked to emit a whole newspaper page in one sequence.",
+        "segment_lines": true,
+        "line_min_height": 40,
+        "line_pad": 6,
+        "repetition_penalty": 1.05
+      }
+    },
+    {
+      "model": "qwen35-2b-lines",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 100,
+        "cer": 0.25739953470194993,
+        "cer_percent": 25.739953470194994,
+        "cer_ci": [
+          0.2368298574918165,
+          0.28184296990605257
+        ],
+        "wer": 0.5839870408207513,
+        "wer_percent": 58.39870408207513,
+        "cer_sorted": 0.14704166225260779,
+        "cer_sorted_percent": 14.704166225260778,
+        "order_gap": 0.11035787244934214,
+        "chrf": 0.5829709831156551,
+        "length_ratio": 0.923277924369415,
+        "repetition_rate": 0.05261500205374592,
+        "hallucination_rate": 0.01
+      },
+      "speed": {
+        "latency_mean_s": 5.9585479999999995,
+        "latency_p50_s": 5.3985,
+        "latency_max_s": 27.8873
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qwen35-2b-lines__unb-300.predictions.jsonl",
+        "samples": 100,
+        "expected": 100,
+        "resumed_skipped": 0,
+        "seconds": 601.03,
+        "seconds_per_sample": 6.01,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4465.5,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "51817b06cc1f",
+        "python": "3.13.16",
+        "started": "2026-11-13T17:03:09Z",
+        "finished": "2026-11-13T17:13:10Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b-lines",
+        "name": "Qwen3.5-2B + line segmentation (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 192,
+        "batch_size": 4,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B + projection line detector",
+        "notes": "Per-line crops from the RTL projection segmenter, decoded independently. This is the architecture the baseline was missing: the page model was being asked to emit a whole newspaper page in one sequence.",
+        "segment_lines": true,
+        "line_min_height": 40,
+        "line_pad": 6,
+        "repetition_penalty": 1.05
+      }
+    },
+    {
+      "model": "qwen35-2b",
+      "eval_set": "qaari-400",
+      "scores": {
+        "split": "qaari-400",
+        "preset": "eval",
+        "n": 100,
+        "cer": 0.42937094602351655,
+        "cer_percent": 42.93709460235166,
+        "cer_ci": [
+          0.3526913742620584,
+          0.508883770394977
+        ],
+        "wer": 0.6887342322173993,
+        "wer_percent": 68.87342322173993,
+        "cer_sorted": 0.31604710654422025,
+        "cer_sorted_percent": 31.604710654422025,
+        "order_gap": 0.1133238394792963,
+        "chrf": 0.5423999256145507,
+        "length_ratio": 1.0896974630435257,
+        "repetition_rate": 0.4047389678001294,
+        "hallucination_rate": 0.14
+      },
+      "speed": {
+        "latency_mean_s": 30.453834,
+        "latency_p50_s": 29.7128,
+        "latency_max_s": 46.9449
+      },
+      "run": {
+        "eval_set": "qaari-400",
+        "predictions": "/kaggle/working/runs/qwen35-2b__qaari-400.predictions.jsonl",
+        "samples": 100,
+        "expected": 100,
+        "resumed_skipped": 0,
+        "seconds": 3054.66,
+        "seconds_per_sample": 30.547,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 4376.1,
+        "error": null,
+        "eval_digest": "bb35366917a7ce8a7ea295be51b8b8a8f76d74abe4f2ddef154426c64d1a5683",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "cb723fea071c",
+        "python": "3.13.16",
+        "started": "2026-11-13T14:34:43Z",
+        "finished": "2026-11-13T15:25:38Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b",
+        "name": "Qwen3.5-2B (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B (24 layers, hybrid linear/full attention, ViT depth 24)",
+        "notes": "Our chosen base model, evaluated before any fine-tuning.",
+        "segment_lines": false,
+        "line_min_height": 40,
+        "line_pad": 6,
+        "repetition_penalty": 1.0
+      }
+    },
+    {
+      "model": "qwen35-2b",
+      "eval_set": "unb-300",
+      "scores": {
+        "split": "unb-300",
+        "preset": "eval",
+        "n": 100,
+        "cer": 0.33941035590857,
+        "cer_percent": 33.941035590857,
+        "cer_ci": [
+          0.2615835410784295,
+          0.4351228557959114
+        ],
+        "wer": 0.6332450592056863,
+        "wer_percent": 63.32450592056863,
+        "cer_sorted": 0.22534690340654437,
+        "cer_sorted_percent": 22.534690340654436,
+        "order_gap": 0.11406345250202563,
+        "chrf": 0.5770975792140911,
+        "length_ratio": 1.0369411856973905,
+        "repetition_rate": 0.21222447384787724,
+        "hallucination_rate": 0.08
+      },
+      "speed": {
+        "latency_mean_s": 14.735439,
+        "latency_p50_s": 7.9105,
+        "latency_max_s": 89.1
+      },
+      "run": {
+        "eval_set": "unb-300",
+        "predictions": "/kaggle/working/runs/qwen35-2b__unb-300.predictions.jsonl",
+        "samples": 100,
+        "expected": 100,
+        "resumed_skipped": 0,
+        "seconds": 1482.22,
+        "seconds_per_sample": 14.822,
+        "parameters": 2213241664,
+        "device": "cuda",
+        "dtype": "fp16",
+        "peak_vram_mb": 5139.6,
+        "error": null,
+        "eval_digest": "2ae1e54118fe4d7a819bd2da228335abb6115b0980cf9c660129bf014575e83b",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "prompt": "Transcribe all text in this image verbatim in Urdu, preserving line breaks. Output only the transcription.",
+        "git_sha": null,
+        "host": "cb723fea071c",
+        "python": "3.13.16",
+        "started": "2026-11-13T14:09:55Z",
+        "finished": "2026-11-13T14:34:38Z"
+      },
+      "model_card": {
+        "key": "qwen35-2b",
+        "name": "Qwen3.5-2B (zero-shot)",
+        "kind": "transformers",
+        "model_id": "Qwen/Qwen3.5-2B",
+        "adapter_id": null,
+        "max_new_tokens": 1024,
+        "batch_size": 1,
+        "license": "apache-2.0",
+        "params_hint": "~2.3B (24 layers, hybrid linear/full attention, ViT depth 24)",
+        "notes": "Our chosen base model, evaluated before any fine-tuning.",
+        "segment_lines": false,
+        "line_min_height": 40,
+        "line_pad": 6,
+        "repetition_penalty": 1.0
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "eval_set": "qaari-400",
+      "better": "qwen35-2b-lines",
+      "worse": "qwen35-2b",
+      "cer_better": 0.19274936886979677,
+      "cer_worse": 0.42937094602351655,
+      "delta_cer": 0.2366215771537198,
+      "ci": [
+        0.16537847844155562,
+        0.3124317255889962
+      ],
+      "p_value": 0.0002,
+      "significant": true,
+      "n": 100
+    },
+    {
+      "eval_set": "unb-300",
+      "better": "qwen35-2b-lines",
+      "worse": "qwen35-2b",
+      "cer_better": 0.25739953470194993,
+      "cer_worse": 0.33941035590857,
+      "delta_cer": 0.08201082120662007,
+      "ci": [
+        0.0011757618534753585,
+        0.17624187463274488
+      ],
+      "p_value": 0.0466,
+      "significant": true,
+      "n": 100
+    }
+  ],
+  "table_markdown": "| model | eval set | n | CER % | 95% CI | CER sorted % | order gap % | WER % | chrF | len ratio | repeat % | halluc % | s/img |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | | --- |\n| qwen35-2b-lines | qaari-400 | 100 | 19.27 | 15.35-23.16 | 13.93 | 5.35 | 35.39 | 0.706 | 0.916 | 14.25 | 10.00 | 10.30 |\n| qwen35-2b | qaari-400 | 100 | 42.94 | 35.27-50.89 | 31.60 | 11.33 | 68.87 | 0.542 | 1.090 | 40.47 | 14.00 | 30.45 |\n| qwen35-2b-lines | unb-300 | 100 | 25.74 | 23.68-28.18 | 14.70 | 11.04 | 58.40 | 0.583 | 0.923 | 5.26 | 1.00 | 5.96 |\n| qwen35-2b | unb-300 | 100 | 33.94 | 26.16-43.51 | 22.53 | 11.41 | 63.32 | 0.577 | 1.037 | 21.22 | 8.00 | 14.74 |"
+}

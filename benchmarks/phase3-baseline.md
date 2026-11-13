@@ -1,5 +1,10 @@
 # Phase 3 baseline — first pass (Kaggle T4, n=20/set)
 
+> Historical first pass. The n=100 page-vs-per-line comparison in
+> [`phase3-line-pipeline.md`](phase3-line-pipeline.md) supersedes this for the
+> architecture decision; this file is kept because it is the run that exposed the
+> whole-page loop problem.
+
 Real run, not a mock: Kaggle script kernel `hassannizami2012/qalam-urdu-ocr-baseline-benchmark`,
 Nvidia T4, fp16, `unb-300` and `qaari-400`, first 20 images per set. Evaluation preset
 `eval` (Urdu canonicalization), paired bootstrap 95% CIs. Eval-set digests:

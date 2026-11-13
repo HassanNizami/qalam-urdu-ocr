@@ -3,11 +3,12 @@
 Toolkit for building and shipping a **2B-parameter Urdu (Nastaliq) OCR system** — plus the
 evaluation, layout handling and MCP server it needs to be usable, not just a checkpoint.
 
-**Status: Phases 1–2 complete; Phase 3 first-pass baseline measured on a real
-Kaggle T4; Phase 4 training pipeline implemented and CPU-tested (400+ tests,
-ruff clean).** The first page-level baseline (Qwen3.5-2B, CER ~35%) exposed the
-real failure: whole-page decoding loops. Inference is therefore moving to
-segmentation → per-line decoding (see below); the benchmark now measures both. The evaluation, layout and
+**Status: Phases 1–2 complete; Phase 3 architecture measured on a real Kaggle T4
+(409 tests, ruff clean); Phase 4 training pipeline implemented and CPU-tested.**
+Per-line decoding beats whole-page decoding on both eval sets: **25.7% vs 33.9%
+CER on UNB-300** and **19.3% vs 42.9% on Qaari-400** (n=100, paired bootstrap,
+both significant), with repetition down from 21–40% to 5–14%. See
+[phase3-line-pipeline.md](benchmarks/phase3-line-pipeline.md). The evaluation, layout and
 MCP layers plus the data pipeline are done. Training and benchmarking are wired
 for Kaggle T4×2 (`kaggle/`); no weights are checked in, so the OCR tools still
 answer with an actionable error until a model is trained or `QALAM_MODEL_ID` is set.
@@ -79,7 +80,9 @@ for d in diagnose(label):           # arabic_variant, presentation_form, bom, em
 ### Why per-line decoding
 
 A 2B VLM asked to transcribe a whole newspaper page must emit 20–40 lines in one
-sequence; on the measured baseline that produced 26–36% repetition and ~35% CER.
+sequence; that produced 21–40% repetition and 34–43% CER. Decoding one line at a
+time (192-token cap, mild repetition penalty) cuts it to 5–14% repetition and
+19–26% CER, and is ~2× faster.
 `qwen35-2b-lines` wraps the same model in the RTL projection segmenter and decodes
 one line crop at a time. The segmenter thresholds each column's row-ink profile
 relative to its upper quartile — an absolute "any ink" threshold collapses dense
@@ -259,7 +262,7 @@ src/qalam_ocr/
 ├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    408 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
+tests/                    409 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
 ```
 
 ## Verify
@@ -281,7 +284,7 @@ subprocess handshake lists all five tools.
 
 1. **Phase 1 (done)** — canonicalization, metrics, layout preprocessing, MCP server, tests
 2. **Phase 2 (done)** — real ingest (UNB, `urdu-ocr-1M`, page set, local pairs), 6-font Nastaliq renderer with coverage/clipping guards, degradations, QA gate, leakage-free splits + manifests, chat-format shards, licence/role policy
-3. **Phase 3 (first pass done; n=100 running)** — Qwen3.5-2B ~35% CER page-level; Qaari-0.1 is out-of-domain on full pages. The current run compares page decoding with `qwen35-2b-lines` (segmentation → per-line) on 100 images/set (`kaggle/benchmark.py`).
+3. **Phase 3 (done for the architecture decision)** — page vs per-line at n=100: 33.9→25.7% CER on UNB-300, 42.9→19.3% on Qaari-400, both significant (`benchmarks/phase3-line-pipeline.md`). Qaari-0.1 remains out-of-domain on full pages; a fair line-level Qaari run is still open.
 4. **Phase 4 (pipeline done; train per line)** — LoRA SFT on real detector-shaped line crops mixed with synthetic lines, then GRPO with a CER reward. Do **not** train on whole pages: the measured page-level loop rate is the reason.
 5. **Phase 5** — merge/quantize (GGUF + mmproj), publish model card + benchmark, ship MCP release
 
