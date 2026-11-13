@@ -48,6 +48,7 @@ class TrainConfig:
     max_chars: int | None = 1024
     real_repeat: int = 3
     augment: bool = True
+    freeze_vision: bool = True
 
     def __post_init__(self) -> None:
         for name in ("model_id", "output_dir"):

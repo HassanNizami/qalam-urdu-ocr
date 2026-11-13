@@ -52,10 +52,18 @@ def find_all(pattern: str) -> list[Path]:
 
 # %%
 # ---- install (wheel first; source tree fallback) ------------------------
-wheel = next(iter(find_all("qalam_urdu_ocr-*.whl")), None)
+# Kaggle ships torchao 0.10; peft/transformers refuse it unless it is >0.16.
+# Upgrading drags torch off Kaggle's CUDA build, so remove it: PEFT only needs
+# torchao for quantised adapters, which this run does not use.
+subprocess.run([sys.executable, "-m", "pip", "uninstall", "-y", "torchao"],
+               check=False)
+wheels = find_all("qalam_urdu_ocr-*.whl") or find_all("*.whl")
+wheel = max(wheels, key=lambda path: (path.name, path.stat().st_mtime)) if wheels else None
 if wheel is not None:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", str(wheel)],
-                   check=True)
+    print("installing wheel:", wheel, wheel.stat().st_size, "bytes")
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "--force-reinstall",
+         "--no-deps", str(wheel)], check=True)
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-q",
          "transformers>=4.49", "accelerate>=0.26", "qwen-vl-utils>=0.0.8",
@@ -72,6 +80,13 @@ else:
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-q", "-e", ".[train,bench,data]"],
         check=True)
+
+# A dataset can keep an older wheel next to the new one; fail loudly instead of
+# training with code that predates the current CLI.
+import inspect  # noqa: E402
+import qalam_ocr.train.sft as _sft  # noqa: E402
+if "transform" not in inspect.signature(_sft._encode_example).parameters:
+    raise SystemExit(f"stale qalam_ocr wheel installed at {_sft.__file__}")
 
 # %%
 # ---- locate the training root and the eval sets -------------------------
@@ -106,14 +121,14 @@ else:
 config = {
     "model_id": os.environ.get("QALAM_BASE_MODEL", "Qwen/Qwen3.5-2B"),
     "output_dir": str(OUT),
-    "epochs": 2,
+    "epochs": 3,
     "lr": 1e-4,
-    "batch_size": 1,
-    "grad_accum": 8,
+    "batch_size": 2,
+    "grad_accum": 4,
     "lora_r": 16,
     "lora_alpha": 32,
     "lora_dropout": 0.05,
-    "max_seq_len": 2048,
+    "max_seq_len": 1024,
     "bf16": False,
     "gradient_checkpointing": True,
     "seed": 42,
@@ -123,6 +138,7 @@ config = {
     # detector-shaped margins so training matches inference.
     "real_repeat": 3,
     "augment": True,
+    "freeze_vision": True,
 }
 config_path = WORK / "qalam_train_config.json"
 config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")

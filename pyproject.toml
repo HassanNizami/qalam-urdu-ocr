@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qalam-urdu-ocr"
-version = "0.1.0"
+version = "0.1.2"
 description = "Urdu (Nastaliq) OCR toolkit: Unicode canonicalization, CER/WER evaluation, RTL layout pipeline, and an MCP server"
 readme = "README.md"
 requires-python = ">=3.10"

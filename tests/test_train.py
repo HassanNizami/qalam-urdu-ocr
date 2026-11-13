@@ -22,7 +22,7 @@ from qalam_ocr.train.data import (
     validate_data_root,
 )
 from qalam_ocr.train.grpo import cer_reward
-from qalam_ocr.train.sft import run_dry
+from qalam_ocr.train.sft import _encode_example, run_dry
 
 # Arabic-keyboard spellings that EVAL must fold to canonical Urdu.
 URDU_RAW = "يہ كتاب ہے"           # yeh + kaf + heh: Arabic keyboard
@@ -56,6 +56,7 @@ class TrainConfigTests(unittest.TestCase):
         self.assertGreater(config.lr, 0)
         self.assertTrue(config.gradient_checkpointing)
         self.assertTrue(config.augment)
+        self.assertTrue(config.freeze_vision)
         self.assertGreaterEqual(config.real_repeat, 1)
         self.assertIsNone(config.resume_from)
 
@@ -90,6 +91,12 @@ class TrainConfigTests(unittest.TestCase):
                        {"lora_dropout": 1.5}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 TrainConfig(**kwargs)
+
+
+class EncodeExampleSignatureTests(unittest.TestCase):
+    def test_transform_kwarg_is_part_of_the_contract(self):
+        import inspect
+        self.assertIn("transform", inspect.signature(_encode_example).parameters)
 
 
 class BuildRecordsTests(unittest.TestCase):

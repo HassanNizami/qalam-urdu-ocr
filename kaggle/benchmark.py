@@ -25,12 +25,16 @@ INPUT = Path("/kaggle/input")
 
 
 def _find_wheel() -> Path | None:
-    """The package is shipped as a wheel inside a read-only dataset."""
+    """The newest package wheel inside a read-only dataset.
+
+    A dataset version can keep old wheels alongside the new one; installing the
+    first `rglob` match silently runs stale code (observed as a missing
+    `_encode_example` kwarg in the training kernel).
+    """
     if not INPUT.exists():
         return None
-    for path in INPUT.rglob("*.whl"):
-        return path
-    return None
+    wheels = list(INPUT.rglob("qalam_urdu_ocr-*.whl")) or list(INPUT.rglob("*.whl"))
+    return max(wheels, key=lambda p: (p.name, p.stat().st_mtime)) if wheels else None
 
 
 def _find_eval_root() -> Path | None:

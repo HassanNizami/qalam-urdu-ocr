@@ -155,6 +155,20 @@ def _build_lora_model(config: TrainConfig):
         target_modules=list(LORA_TARGET_MODULES),
     )
     model = deps.get_peft_model(model, lora_config)
+    if config.freeze_vision:
+        # The vision tower is already a strong feature extractor; adapting it on
+        # 3k line crops mostly memorises synthetic fonts. Keep it frozen and let
+        # LoRA adapt the language stack, which is where OCR decoding lives.
+        frozen = 0
+        for name, parameter in model.named_parameters():
+            lowered = name.lower()
+            if any(tag in lowered for tag in
+                   ("visual", "vision", "image_encoder", "patch_embed")):
+                if parameter.requires_grad:
+                    parameter.requires_grad = False
+                    frozen += 1
+        if frozen:
+            print(f"froze {frozen} vision parameter tensors")
     if hasattr(model, "print_trainable_parameters"):
         model.print_trainable_parameters()
     return model, processor
@@ -208,11 +222,14 @@ def _template_messages(record: dict[str, object]) -> list[dict[str, object]]:
 
 def _encode_example(
     processor, record: dict[str, object], max_seq_len: int,
+    transform=None,
 ) -> dict[str, Any] | None:
     """Tokenize one chat record; ``None`` when it is too long to train on."""
     from PIL import Image
 
     image = Image.open(str(record["images"][0])).convert("RGB")  # type: ignore[index]
+    if transform is not None:
+        image = transform(image)
     text = processor.apply_chat_template(_template_messages(record), tokenize=False)
     inputs = processor(text=[text], images=[image], return_tensors="pt")
     input_ids = inputs["input_ids"][0]
@@ -279,7 +296,9 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
         "gradient_accumulation_steps": config.grad_accum,
         "learning_rate": float(config.lr),
         "lr_scheduler_type": "cosine",
-        "warmup_ratio": 0.03,
+        "warmup_ratio": 0.05,
+        "adam_epsilon": 1e-6,
+        "max_grad_norm": 1.0,
         "logging_steps": 10,
         "save_strategy": "epoch",
         "save_total_limit": 2,
