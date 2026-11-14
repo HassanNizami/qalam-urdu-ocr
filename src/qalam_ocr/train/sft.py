@@ -265,11 +265,23 @@ def _collate(features: list[dict[str, Any]], pad_token_id: int, torch) -> dict[s
     batch: dict[str, Any] = {}
     for key in features[0]:
         values = [feature[key] for feature in features]
-        if key in {"input_ids", "attention_mask", "labels"}:
-            pad_value = -100 if key == "labels" else pad_token_id
+        if key in {"input_ids", "attention_mask", "labels", "mm_token_type_ids"}:
+            # Qwen3.5's get_rope_index indexes mm_token_type_ids[batch, mask]; a
+            # concatenated 1-D vector makes that a scalar (dimension 0) and
+            # crashes the first forward. Pad it like the text tensors.
+            if key == "labels":
+                pad_value = -100
+            elif key == "mm_token_type_ids":
+                pad_value = 0
+            else:
+                pad_value = pad_token_id
             padded = torch.full(
                 (len(values), max_len), pad_value, dtype=values[0].dtype)
             for row, value in enumerate(values):
+                if value.dim() == 0:
+                    value = value.unsqueeze(0)
+                elif value.dim() > 1:
+                    value = value.reshape(-1)
                 padded[row, : value.shape[0]] = value
             batch[key] = padded
             continue
@@ -288,7 +300,17 @@ def _label(record: dict[str, object]) -> str:
 
 def _training_arguments(deps, config: TrainConfig, has_val: bool,
                         use_bf16: bool, use_fp16: bool):
-    """Build TrainingArguments across the eval_strategy/evaluation_strategy rename."""
+    """Build TrainingArguments across transformers-version keyword changes.
+
+    Kaggle images move faster than the field list: some builds reject
+    ``warmup_ratio`` or ``data_seed`` outright. Filter to the installed
+    signature instead of guessing, and fall back from ``warmup_ratio`` to a
+    small fixed ``warmup_steps`` where that is the supported spelling.
+    """
+    import inspect
+
+    signature = inspect.signature(deps.TrainingArguments.__init__)
+    accepted = set(signature.parameters)
     common: dict[str, Any] = {
         "output_dir": str(config.output_dir),
         "num_train_epochs": float(config.epochs),
@@ -312,12 +334,15 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
         "dataloader_num_workers": 0,
         "resume_from_checkpoint": config.resume_from,
     }
-    evaluation = {"eval_strategy": "epoch" if has_val else "no"}
-    try:
-        return deps.TrainingArguments(**common, **evaluation)
-    except TypeError:  # transformers < 4.46 spells it evaluation_strategy
-        return deps.TrainingArguments(
-            **common, evaluation_strategy="epoch" if has_val else "no")
+    if "warmup_ratio" not in accepted and "warmup_steps" in accepted:
+        common.pop("warmup_ratio", None)
+        common["warmup_steps"] = 20
+    # Always filter: a build may expose **kwargs yet still reject unknown keys
+    # in its parent (the warmup_ratio failure observed on Kaggle).
+    common = {key: value for key, value in common.items() if key in accepted}
+    eval_key = "eval_strategy" if "eval_strategy" in accepted else "evaluation_strategy"
+    return deps.TrainingArguments(
+        **common, **{eval_key: "epoch" if has_val else "no"})
 
 
 # --------------------------------------------------------------------------

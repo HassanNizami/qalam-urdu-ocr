@@ -22,7 +22,12 @@ from qalam_ocr.train.data import (
     validate_data_root,
 )
 from qalam_ocr.train.grpo import cer_reward
-from qalam_ocr.train.sft import _encode_example, run_dry
+from qalam_ocr.train.sft import (
+    _collate,
+    _encode_example,
+    _training_arguments,
+    run_dry,
+)
 
 # Arabic-keyboard spellings that EVAL must fold to canonical Urdu.
 URDU_RAW = "يہ كتاب ہے"           # yeh + kaf + heh: Arabic keyboard
@@ -97,6 +102,45 @@ class EncodeExampleSignatureTests(unittest.TestCase):
     def test_transform_kwarg_is_part_of_the_contract(self):
         import inspect
         self.assertIn("transform", inspect.signature(_encode_example).parameters)
+
+
+class CollatorShapeTests(unittest.TestCase):
+    def test_mm_token_type_ids_is_padded_to_batch_by_sequence(self):
+        import torch
+
+        def feature(length):
+            return {
+                "input_ids": torch.arange(length),
+                "labels": torch.arange(length),
+                "attention_mask": torch.ones(length, dtype=torch.long),
+                "mm_token_type_ids": torch.zeros(length, dtype=torch.int),
+                "pixel_values": torch.randn(4, 8),
+                "image_grid_thw": torch.tensor([[1, 2, 2]]),
+            }
+
+        batch = _collate([feature(5), feature(7)], 0, torch)
+        self.assertEqual(tuple(batch["mm_token_type_ids"].shape), (2, 7))
+        self.assertEqual(tuple(batch["attention_mask"].shape), (2, 7))
+        self.assertEqual(batch["mm_token_type_ids"].tolist()[1], [0] * 7)
+
+
+class TrainingArgumentsCompatTests(unittest.TestCase):
+    def test_unknown_warmup_ratio_falls_back_to_steps(self):
+        from types import SimpleNamespace
+
+        class FakeTrainingArguments:
+            def __init__(self, output_dir, num_train_epochs, learning_rate,
+                         warmup_steps=None, eval_strategy=None, **kwargs):
+                self.output_dir = output_dir
+                self.warmup_steps = warmup_steps
+                self.eval_strategy = eval_strategy
+                self.extra = kwargs
+
+        args = _training_arguments(
+            SimpleNamespace(TrainingArguments=FakeTrainingArguments),
+            TrainConfig(), False, False, True)
+        self.assertEqual(args.warmup_steps, 20)
+        self.assertNotIn("warmup_ratio", args.extra)
 
 
 class BuildRecordsTests(unittest.TestCase):
