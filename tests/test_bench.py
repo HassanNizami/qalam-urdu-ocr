@@ -20,6 +20,7 @@ from qalam_ocr.bench.models import (
     LineSegmentedPredictor,
     TesseractPredictor,
     TransformerVLPredictor,
+    _strip_loop,
     build_predictor,
 )
 from qalam_ocr.bench.report import collect_runs, markdown_table, score_run, write_report
@@ -117,7 +118,7 @@ class ModelSpecTests(unittest.TestCase):
 
 class LineSegmentationTests(unittest.TestCase):
     def test_line_spec_is_registered_with_a_short_token_cap(self):
-        for key in ("qwen35-2b-lines", "qalam-ft-lines"):
+        for key in ("qwen35-2b-lines", "qwen35-2b-lines-fast", "qalam-ft-lines"):
             spec = MODELS[key]
             self.assertTrue(spec.segment_lines)
             self.assertLess(spec.max_new_tokens, MODELS["qwen35-2b"].max_new_tokens)
@@ -137,6 +138,10 @@ class LineSegmentationTests(unittest.TestCase):
         lines = texts[0].splitlines()
         self.assertGreaterEqual(len(lines), 2)
         self.assertTrue(all(line.isdigit() for line in lines))
+
+    def test_loop_strip_cuts_third_repetition(self):
+        self.assertEqual(_strip_loop("abcdabcdabcdrest"), "abcd")
+        self.assertEqual(_strip_loop("normal Urdu text"), "normal Urdu text")
 
     def test_build_predictor_wraps_a_line_spec(self):
         predictor = build_predictor("qwen35-2b-lines", device="cpu")

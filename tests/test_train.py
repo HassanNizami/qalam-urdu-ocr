@@ -25,6 +25,7 @@ from qalam_ocr.train.grpo import cer_reward
 from qalam_ocr.train.sft import (
     _collate,
     _encode_example,
+    _limit_image_size,
     _training_arguments,
     run_dry,
 )
@@ -63,6 +64,7 @@ class TrainConfigTests(unittest.TestCase):
         self.assertTrue(config.augment)
         self.assertTrue(config.freeze_vision)
         self.assertGreaterEqual(config.real_repeat, 1)
+        self.assertEqual(config.max_steps, -1)
         self.assertIsNone(config.resume_from)
 
     def test_dict_round_trip(self):
@@ -93,7 +95,7 @@ class TrainConfigTests(unittest.TestCase):
 
     def test_invalid_values_rejected(self):
         for kwargs in ({"epochs": 0}, {"lr": 0}, {"batch_size": 0}, {"max_seq_len": 4},
-                       {"lora_dropout": 1.5}):
+                       {"lora_dropout": 1.5}, {"max_steps": -2}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 TrainConfig(**kwargs)
 
@@ -102,6 +104,18 @@ class EncodeExampleSignatureTests(unittest.TestCase):
     def test_transform_kwarg_is_part_of_the_contract(self):
         import inspect
         self.assertIn("transform", inspect.signature(_encode_example).parameters)
+
+
+class ImageSizeTests(unittest.TestCase):
+    def test_training_image_is_capped(self):
+        image = Image.new("RGB", (4000, 400), "white")
+        capped = _limit_image_size(image)
+        self.assertLessEqual(capped.width, 1024)
+        self.assertLessEqual(capped.height, 256)
+
+    def test_small_image_is_unchanged(self):
+        image = Image.new("RGB", (400, 100), "white")
+        self.assertEqual(_limit_image_size(image).size, image.size)
 
 
 class CollatorShapeTests(unittest.TestCase):
@@ -122,6 +136,7 @@ class CollatorShapeTests(unittest.TestCase):
         self.assertEqual(tuple(batch["mm_token_type_ids"].shape), (2, 7))
         self.assertEqual(tuple(batch["attention_mask"].shape), (2, 7))
         self.assertEqual(batch["mm_token_type_ids"].tolist()[1], [0] * 7)
+        self.assertEqual(tuple(batch["image_grid_thw"].shape), (2, 3))
 
 
 class TrainingArgumentsCompatTests(unittest.TestCase):
@@ -130,10 +145,13 @@ class TrainingArgumentsCompatTests(unittest.TestCase):
 
         class FakeTrainingArguments:
             def __init__(self, output_dir, num_train_epochs, learning_rate,
+                         max_steps=None, prediction_loss_only=None,
                          warmup_steps=None, eval_strategy=None, **kwargs):
                 self.output_dir = output_dir
                 self.warmup_steps = warmup_steps
                 self.eval_strategy = eval_strategy
+                self.max_steps = max_steps
+                self.prediction_loss_only = prediction_loss_only
                 self.extra = kwargs
 
         args = _training_arguments(
@@ -141,6 +159,8 @@ class TrainingArgumentsCompatTests(unittest.TestCase):
             TrainConfig(), False, False, True)
         self.assertEqual(args.warmup_steps, 20)
         self.assertNotIn("warmup_ratio", args.extra)
+        self.assertEqual(args.max_steps, -1)
+        self.assertTrue(args.prediction_loss_only)
 
 
 class BuildRecordsTests(unittest.TestCase):

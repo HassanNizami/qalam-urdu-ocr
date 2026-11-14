@@ -82,6 +82,9 @@ class ModelSpec:
     segment_lines: bool = False
     line_min_height: int = 40
     line_pad: int = 6
+    line_vertical_pad_ratio: float = 0.0
+    line_horizontal_pad: int = 6
+    strip_loops: bool = False
     repetition_penalty: float = 1.0
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -100,6 +103,9 @@ class ModelSpec:
             "segment_lines": self.segment_lines,
             "line_min_height": self.line_min_height,
             "line_pad": self.line_pad,
+            "line_vertical_pad_ratio": self.line_vertical_pad_ratio,
+            "line_horizontal_pad": self.line_horizontal_pad,
+            "strip_loops": self.strip_loops,
             "repetition_penalty": self.repetition_penalty,
         }
 
@@ -131,6 +137,27 @@ MODELS: dict[str, ModelSpec] = {
                 "Per-line crops from the RTL projection segmenter, decoded independently. "
                 "This is the architecture the baseline was missing: the page model was "
                 "being asked to emit a whole newspaper page in one sequence."
+            ),
+        ),
+        ModelSpec(
+            key="qwen35-2b-lines-fast",
+            name="Qwen3.5-2B + per-line (fast profile)",
+            kind="transformers",
+            model_id="Qwen/Qwen3.5-2B",
+            license="apache-2.0",
+            params_hint="~2.3B + projection line detector",
+            segment_lines=True,
+            max_new_tokens=128,
+            batch_size=8,
+            repetition_penalty=1.02,
+            line_min_height=64,
+            line_vertical_pad_ratio=0.12,
+            line_horizontal_pad=10,
+            strip_loops=True,
+            notes=(
+                "Width-sorted 8-crop batches, 64 px line height, dynamic 128-token cap "
+                "and loop stripping. Same model as qwen35-2b-lines; this profile targets "
+                "throughput and repetition, not a different checkpoint."
             ),
         ),
         ModelSpec(
@@ -347,6 +374,18 @@ class TransformerVLPredictor:
             torch.cuda.empty_cache()
 
 
+def _strip_loop(text: str, n: int = 4, repeats: int = 3) -> str:
+    """Cut an autoregressive loop at its third immediate repetition."""
+    span = n * repeats
+    if len(text) < span:
+        return text
+    for start in range(len(text) - span + 1):
+        gram = text[start:start + n]
+        if text[start:start + span] == gram * repeats:
+            return text[:start + n]
+    return text
+
+
 class LineSegmentedPredictor:
     """Wrap a page predictor with right-to-left line segmentation.
 
@@ -383,12 +422,28 @@ class LineSegmentedPredictor:
                 continue
             crops: list[Image.Image] = []
             for region in layout.regions:
-                piece = crop(page, region, pad=self.spec.line_pad)
+                if self.spec.line_vertical_pad_ratio > 0:
+                    vpad = int(region.height * self.spec.line_vertical_pad_ratio)
+                    box = (region.x0 - self.spec.line_horizontal_pad,
+                           region.y0 - vpad,
+                           region.x1 + self.spec.line_horizontal_pad,
+                           region.y1 + vpad)
+                    piece = crop(page, box, pad=0)
+                else:
+                    piece = crop(page, region, pad=self.spec.line_pad)
                 piece, _ = ensure_min_line_height(
                     piece, min_line_height=self.spec.line_min_height)
                 crops.append(piece.convert("RGB"))
-            texts = self.inner.predict(crops)
-            pages.append("\n".join(text.strip() for text in texts if text.strip()))
+            # Width-sorted batches waste fewer padding tokens; restore reading
+            # order afterwards so the transcript is unchanged.
+            indexed = sorted(enumerate(crops), key=lambda pair: pair[1].width)
+            decoded = self.inner.predict([piece for _, piece in indexed])
+            ordered: list[str] = [""] * len(crops)
+            for (index, _), text in zip(indexed, decoded, strict=True):
+                ordered[index] = text
+            if self.spec.strip_loops:
+                ordered = [_strip_loop(text) for text in ordered]
+            pages.append("\n".join(text.strip() for text in ordered if text.strip()))
         return pages
 
     def close(self) -> None:

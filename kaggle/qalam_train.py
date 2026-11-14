@@ -21,6 +21,8 @@ import sys
 import zipfile
 from pathlib import Path
 
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
 INPUT = Path("/kaggle/input") if Path("/kaggle/input").exists() else Path("input")
 WORK = Path("/kaggle/working") if Path("/kaggle/working").exists() else Path.cwd()
 OUT = WORK / "qalam-lora"
@@ -69,13 +71,17 @@ if wheel is not None:
          "transformers>=4.49", "accelerate>=0.26", "qwen-vl-utils>=0.0.8",
          "peft>=0.13", "datasets>=2.20", "trl>=0.12"],
         check=True)
-    # Best-effort optimized kernels for Qwen3.5's linear-attention layers.
+    # Best-effort Qwen3.5 fast path. It needs both `fla` (fla-core) and
+    # causal_conv1d; without either, transformers falls back to a slow PyTorch
+    # recurrence. A compile/wheel miss must not abort training.
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
-         "causal-conv1d", "flash-linear-attention"],
+        [sys.executable, "-m", "pip", "install", "-q", "fla-core==0.6.0",
+         "einops"],
         check=False)
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "einops"],
-                   check=False)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "--no-build-isolation",
+         "causal-conv1d"],
+        check=False)
 else:
     subprocess.run(
         [sys.executable, "-m", "pip", "install", "-q", "-e", ".[train,bench,data]"],
@@ -121,7 +127,7 @@ else:
 config = {
     "model_id": os.environ.get("QALAM_BASE_MODEL", "Qwen/Qwen3.5-2B"),
     "output_dir": str(OUT),
-    "epochs": 3,
+    "epochs": 2,
     "lr": 1e-4,
     "batch_size": 1,
     "grad_accum": 8,
@@ -133,16 +139,23 @@ config = {
     "gradient_checkpointing": True,
     "seed": 42,
     "limit": None,
-    "max_chars": 2000,
+    "max_chars": 500,
     # Line crops are scarce and synthetic-heavy; repeat the real ones and add
     # detector-shaped margins so training matches inference.
-    "real_repeat": 3,
+    "real_repeat": 1,
     "augment": True,
     "freeze_vision": True,
 }
 config_path = WORK / "qalam_train_config.json"
 config_path.write_text(json.dumps(config, indent=2), encoding="utf-8")
 print(config_path.read_text())
+
+# Prove one real optimizer step before spending an hour. This catches fp16,
+# gradient-checkpointing and Qwen3.5 shape bugs while the GPU is still warm.
+smoke = {**config, "output_dir": str(WORK / "qalam-smoke"), "limit": 16,
+         "max_steps": 2, "epochs": 1}
+smoke_path = WORK / "qalam_train_smoke.json"
+smoke_path.write_text(json.dumps(smoke, indent=2), encoding="utf-8")
 
 
 # %%
@@ -156,7 +169,9 @@ def run(module: str, *args: str) -> None:
 run("qalam_ocr.train.cli", "check", "--data-root", str(TRAIN_ROOT))
 
 # %%
-# ---- LoRA SFT -----------------------------------------------------------
+# ---- LoRA SFT: 2-step smoke, then the real run --------------------------
+run("qalam_ocr.train.cli", "sft", "--config", str(smoke_path),
+    "--data-root", str(TRAIN_ROOT))
 run("qalam_ocr.train.cli", "sft", "--config", str(config_path),
     "--data-root", str(TRAIN_ROOT))
 

@@ -33,6 +33,7 @@ class TrainConfig:
     model_id: str = DEFAULT_MODEL_ID
     output_dir: str = "checkpoints/qalam-sft"
     epochs: float = 2.0
+    max_steps: int = -1
     lr: float = 2e-4
     batch_size: int = 1
     grad_accum: int = 8
@@ -56,6 +57,8 @@ class TrainConfig:
                 raise ValueError(f"{name} must be a non-empty string")
         if self.epochs <= 0:
             raise ValueError(f"epochs must be > 0, got {self.epochs}")
+        if int(self.max_steps) < -1:
+            raise ValueError(f"max_steps must be >= -1, got {self.max_steps}")
         if self.lr <= 0:
             raise ValueError(f"lr must be > 0, got {self.lr}")
         for name in ("batch_size", "grad_accum", "lora_r", "lora_alpha"):

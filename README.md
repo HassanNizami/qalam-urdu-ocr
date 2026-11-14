@@ -3,12 +3,20 @@
 Toolkit for building and shipping a **2B-parameter Urdu (Nastaliq) OCR system** — plus the
 evaluation, layout handling and MCP server it needs to be usable, not just a checkpoint.
 
-**Status: Phases 1–2 complete; Phase 3 architecture measured on a real Kaggle T4
-(409 tests, ruff clean); Phase 4 training pipeline implemented and CPU-tested.**
-Per-line decoding beats whole-page decoding on both eval sets: **25.7% vs 33.9%
-CER on UNB-300** and **19.3% vs 42.9% on Qaari-400** (n=100, paired bootstrap,
-both significant), with repetition down from 21–40% to 5–14%. See
-[phase3-line-pipeline.md](benchmarks/phase3-line-pipeline.md). The evaluation, layout and
+**Status: Phase 3 validated on a real Kaggle T4; Phase 4 SFT code exists but is
+not shipped.** The working model is **Qwen3.5-2B zero-shot + RTL line
+segmentation**: **25.7% vs 33.9% CER on UNB-300** and **19.3% vs 42.9% on
+Qaari-400** (n=100, paired bootstrap, both significant), repetition down from
+21–40% to 5–14%, 6–10 s/page. See
+[phase3-line-pipeline.md](benchmarks/phase3-line-pipeline.md).
+
+The LoRA adapter is deliberately **not** claimed: Qwen3.5-2B SFT on a 16 GB T4
+required repeated fixes for `torchao`, `TrainingArguments`, `mm_token_type_ids`,
+`image_grid_thw`, fp16 master weights and image OOM, and the available
+`qaari-train` shard is 707×1000 **page scans** while inference is line crops.
+Training a page-level model and serving it per line repeats the exact mismatch
+that made Qaari-0.1 collapse. Ship the zero-shot line pipeline; mine
+`qaari-train` into aligned line crops before resuming SFT. The evaluation, layout and
 MCP layers plus the data pipeline are done. Training and benchmarking are wired
 for Kaggle T4×2 (`kaggle/`); no weights are checked in, so the OCR tools still
 answer with an actionable error until a model is trained or `QALAM_MODEL_ID` is set.
@@ -233,6 +241,13 @@ qalam-train sft --data-root data/train --output-dir checkpoints/qalam-sft --epoc
 qalam-train grpo --data-root data/train --output-dir checkpoints/qalam-grpo   # needs trl
 ```
 
+> **SFT blocker (honest):** the code trains and saves an adapter, but the
+> Kaggle T4 + transformers-5 Qwen3.5 path is not production-stable. The
+> validated artifact is the zero-shot per-line pipeline above, not an adapter.
+> Before resuming, install the Qwen3.5 fast path (`fla-core` **and**
+> `causal-conv1d` for sm_75) and convert `qaari-train` pages into line crops
+> whose labels are aligned to the detected boxes.
+
 Training is **line-level by design**. Real page crops are scarce, so datasets whose
 name looks real (`qaari*`, `real*`) are repeated `--real-repeat` times (default 3)
 in the train mix, and each real crop is pasted onto a white canvas with random
@@ -262,7 +277,7 @@ src/qalam_ocr/
 ├── data/                 fonts, renderer, degradation, QA, ingest, splits, shards
 ├── engine/               backend protocol + page pipeline
 └── mcp_server/           MCP tools, schemas, compatibility shim
-tests/                    409 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
+tests/                    410 tests: normalization, metrics, layout, pipeline, MCP, data, training, calibration
 ```
 
 ## Verify

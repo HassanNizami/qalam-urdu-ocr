@@ -46,3 +46,11 @@ QALAM_BENCH_MODELS=qwen35-2b,qwen35-2b-lines QALAM_BENCH_LIMIT=100 \
 ```
 
 Artifacts: `phase3-line-pipeline.json`, per-sample `*.predictions.jsonl`.
+
+## Shipping note
+
+The model shipped from this run is **`qwen35-2b-lines`** (the measured row above).
+`qwen35-2b-lines-fast` (64 px lines, width-sorted 8-crop batches, 128-token cap,
+loop stripping) is an optimization candidate for the next GPU run; it is **not**
+included in these numbers. Do not quote it until it has been measured on the
+same n=100 slices.

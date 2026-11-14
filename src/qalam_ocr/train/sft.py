@@ -38,6 +38,11 @@ __all__ = [
 ]
 
 PROMPT_MARKER = "<|im_start|>assistant\n"
+# Training crops can be 2000+ px wide; the vision encoder then allocates more
+# activation memory than a 16 GB T4 has. Inference crops are <= ~1000 px, so
+# capping training images also matches serving resolution.
+MAX_IMAGE_WIDTH = 1024
+MAX_IMAGE_HEIGHT = 256
 LORA_TARGET_MODULES = (
     "q_proj", "k_proj", "v_proj", "o_proj",
     "gate_proj", "up_proj", "down_proj",
@@ -155,6 +160,13 @@ def _build_lora_model(config: TrainConfig):
         target_modules=list(LORA_TARGET_MODULES),
     )
     model = deps.get_peft_model(model, lora_config)
+    if config.gradient_checkpointing:
+        # Frozen base + checkpointing otherwise raises "element 0 of tensors
+        # does not require grad" on the first backward.
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
+        if hasattr(model, "config"):
+            model.config.use_cache = False
     if config.freeze_vision:
         # The vision tower is already a strong feature extractor; adapting it on
         # 3k line crops mostly memorises synthetic fonts. Keep it frozen and let
@@ -169,6 +181,13 @@ def _build_lora_model(config: TrainConfig):
                     frozen += 1
         if frozen:
             print(f"froze {frozen} vision parameter tensors")
+    # Adam + fp16 autocast needs fp32 master weights; fp16 LoRA weights either
+    # fail GradScaler's unscale or round epsilon to zero (NaN).
+    trainable = [parameter for parameter in model.parameters() if parameter.requires_grad]
+    for parameter in trainable:
+        if parameter.dtype != deps.torch.float32:
+            parameter.data = parameter.data.float()
+    print(f"trainable tensors: {len(trainable)}; all fp32")
     if hasattr(model, "print_trainable_parameters"):
         model.print_trainable_parameters()
     return model, processor
@@ -220,6 +239,17 @@ def _template_messages(record: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def _limit_image_size(image):
+    """Downscale a training crop to the serving resolution budget."""
+    from PIL import Image
+
+    scale = min(1.0, MAX_IMAGE_WIDTH / image.width, MAX_IMAGE_HEIGHT / image.height)
+    if scale >= 1.0:
+        return image
+    size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+    return image.resize(size, Image.LANCZOS)
+
+
 def _encode_example(
     processor, record: dict[str, object], max_seq_len: int,
     transform=None,
@@ -230,6 +260,7 @@ def _encode_example(
     image = Image.open(str(record["images"][0])).convert("RGB")  # type: ignore[index]
     if transform is not None:
         image = transform(image)
+    image = _limit_image_size(image)
     text = processor.apply_chat_template(_template_messages(record), tokenize=False)
     inputs = processor(text=[text], images=[image], return_tensors="pt")
     input_ids = inputs["input_ids"][0]
@@ -285,6 +316,11 @@ def _collate(features: list[dict[str, Any]], pad_token_id: int, torch) -> dict[s
                 padded[row, : value.shape[0]] = value
             batch[key] = padded
             continue
+        if key in {"image_grid_thw", "video_grid_thw"}:
+            # Qwen3.5 iterates this tensor and indexes grid_thw[0]; a flat [3B]
+            # vector yields 0-dim scalars. Keep one row per image.
+            batch[key] = torch.cat([value.reshape(-1, 3) for value in values], dim=0)
+            continue
         try:
             batch[key] = torch.cat([value.unsqueeze(0) if value.dim() == 0 else value
                                     for value in values], dim=0)
@@ -318,6 +354,8 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
         "gradient_accumulation_steps": config.grad_accum,
         "learning_rate": float(config.lr),
         "lr_scheduler_type": "cosine",
+        "max_steps": int(config.max_steps) if int(config.max_steps) > 0 else -1,
+        "prediction_loss_only": True,
         "warmup_ratio": 0.05,
         "adam_epsilon": 1e-6,
         "max_grad_norm": 1.0,

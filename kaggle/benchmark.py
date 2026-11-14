@@ -66,15 +66,17 @@ def _install() -> None:
         subprocess.run(
             [sys.executable, "-m", "pip", "install", "-q", "-U", "torchao>=0.16"],
             check=False)
-        # Qwen3.5's hybrid linear-attention layers fall back to slow reference
-        # kernels without these. Best-effort and --no-deps so a wheel miss cannot
-        # upgrade torch underneath the benchmark.
+        # Qwen3.5's fast path needs BOTH fla and causal_conv1d. fla-core is the
+        # pure-Python/Triton package that provides the `fla` import; installing
+        # causal-conv1d without build isolation matches Kaggle's torch. Both are
+        # best-effort because a wheel/compile miss must not abort a run.
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "--no-deps",
-             "causal-conv1d", "flash-linear-attention"],
+            [sys.executable, "-m", "pip", "install", "-q", "fla-core==0.6.0",
+             "einops"],
             check=False)
         subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "einops"],
+            [sys.executable, "-m", "pip", "install", "-q", "--no-build-isolation",
+             "causal-conv1d"],
             check=False)
         return
     src = next((p for p in INPUT.glob("*") if (p / "pyproject.toml").exists()), None)
