@@ -283,7 +283,7 @@ tests/                    410 tests: normalization, metrics, layout, pipeline, M
 ## Verify
 
 ```bash
-pip install -e ".[dev]" && pytest -q      # 270 passed
+pip install -e ".[dev]" && pytest -q      # 410 passed
 ruff check src tests                      # clean
 ```
 
@@ -300,7 +300,7 @@ subprocess handshake lists all five tools.
 1. **Phase 1 (done)** — canonicalization, metrics, layout preprocessing, MCP server, tests
 2. **Phase 2 (done)** — real ingest (UNB, `urdu-ocr-1M`, page set, local pairs), 6-font Nastaliq renderer with coverage/clipping guards, degradations, QA gate, leakage-free splits + manifests, chat-format shards, licence/role policy
 3. **Phase 3 (done for the architecture decision)** — page vs per-line at n=100: 33.9→25.7% CER on UNB-300, 42.9→19.3% on Qaari-400, both significant (`benchmarks/phase3-line-pipeline.md`). Qaari-0.1 remains out-of-domain on full pages; a fair line-level Qaari run is still open.
-4. **Phase 4 (pipeline done; train per line)** — LoRA SFT on real detector-shaped line crops mixed with synthetic lines, then GRPO with a CER reward. Do **not** train on whole pages: the measured page-level loop rate is the reason.
+4. **Phase 4 (code done; adapter not shipped)** — LoRA SFT on real detector-shaped line crops mixed with synthetic lines, then GRPO with a CER reward. Do **not** train on whole pages: the measured page-level loop rate is the reason. The next concrete plan and consultation briefs are in [docs/sota-plan.md](docs/sota-plan.md).
 5. **Phase 5** — merge/quantize (GGUF + mmproj), publish model card + benchmark, ship MCP release
 
 Apache-2.0.
