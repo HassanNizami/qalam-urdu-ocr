@@ -19,7 +19,24 @@ tags:
   - document-ai
 base_model: UTRNet-Large
 pipeline_tag: image-to-text
+model-index:
+  - name: Qalam UTRNet-Large fine-tune (step 1000)
+    results:
+      - task:
+          type: image-to-text
+          name: Optical Character Recognition
+        dataset:
+          type: ULRs/Urdu-Newspaper-Benchmark
+          name: UNB (829 newspaper paragraphs)
+        metrics:
+          - type: cer
+            name: Macro CER
+            value: 7.24
+          - type: wer
+            name: Macro WER
+            value: 25.57
 ---
+
 
 # Qalam UTRNet-Large fine-tune (step 1000)
 
