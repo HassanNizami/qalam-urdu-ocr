@@ -15,6 +15,8 @@ pipeline_tag: image-to-text
 
 # Qalam UTRNet-Large fine-tune (step 1000)
 
+Pipeline code: https://github.com/HassanNizami/qalam-urdu-ocr
+
 ## Model description
 
 A fine-tuned [UTRNet-Large](https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition)

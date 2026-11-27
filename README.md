@@ -1,5 +1,7 @@
 # Qalam Urdu OCR
 
+[![Model on Hugging Face](https://img.shields.io/badge/model-has--niz%2Fqalam--urdu--ocr-yellow)](https://huggingface.co/has-niz/qalam-urdu-ocr)
+
 A hardware-friendly Urdu (Nastaliq) OCR pipeline for printed newspaper text: a
 line segmenter, a UTRNet-Large recogniser fine-tuned on our own line crops, and a
 CTC prefix beam search with a character language model. It runs on one T4 GPU, or on
