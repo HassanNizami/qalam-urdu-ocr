@@ -7,7 +7,14 @@ approach and :mod:`qalam_ocr.preprocess.deskew` for the skew estimator.
 
 from __future__ import annotations
 
-from .deskew import deskew, estimate_skew_angle, ink_mask, otsu_threshold, to_gray
+from .deskew import (
+    deskew,
+    estimate_skew_angle,
+    ink_mask,
+    otsu_threshold,
+    to_gray,
+    trim_dark_border,
+)
 from .layout_rtl import (
     LayoutResult,
     TextRegion,
@@ -34,4 +41,5 @@ __all__ = [
     "runs",
     "ensure_min_line_height",
     "prepare_direct",
+    "trim_dark_border",
 ]

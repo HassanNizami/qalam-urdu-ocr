@@ -111,6 +111,7 @@ def run_eval(
     eval_set: EvalSet,
     out_dir: str | Path,
     limit: int | None = None,
+    skip: int = 0,
     resume: bool = True,
     device: str | None = None,
     dtype: str | None = None,
@@ -123,7 +124,12 @@ def run_eval(
     out.mkdir(parents=True, exist_ok=True)
     target = predictions_path(out, model_key, eval_set.name)
 
-    samples = eval_set.samples[:limit] if limit else list(eval_set.samples)
+    # `skip` exists so a pre-registered dev split can be scored as disjoint
+    # slices: gate pages, tuning pages, and a holdout that shares no page with
+    # either. Without it the last slice is unreachable and the "untouched
+    # holdout" would silently be the same pages used for selection.
+    ordered = list(eval_set.samples)[skip:]
+    samples = ordered[:limit] if limit else ordered
     done_uids = set()
     if resume:
         done_uids = {row["uid"] for row in read_predictions(target) if row.get("prediction") is not None}

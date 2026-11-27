@@ -8,7 +8,7 @@ import unittest
 from argparse import Namespace
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from qalam_ocr.metrics import character_error_rate
 from qalam_ocr.normalization import EVAL, normalize
@@ -107,11 +107,31 @@ class EncodeExampleSignatureTests(unittest.TestCase):
 
 
 class ImageSizeTests(unittest.TestCase):
-    def test_training_image_is_capped(self):
+    def test_training_image_is_capped_at_the_serving_budget(self):
+        """The cap must follow the serving budget, not the old 1024x256 box.
+
+        A 4000x400 crop is 1.6 MP, above the 1,003,520 px serving maximum, so it
+        is scaled down to that area while keeping its aspect ratio. Capping by
+        width/height instead produced a ~96k px image that the serving processor
+        then upscaled - the train/serve mismatch that broke three SFT runs.
+        """
+        from qalam_ocr.engine.backend import SERVE_MAX_PIXELS, SERVE_MIN_PIXELS
+        from qalam_ocr.train.sft import MAX_IMAGE_PIXELS
+
+        # The cap is 512 visual tokens (one token per 32x32 px), not the serving
+        # maximum: a 1M-px crop would need ~980 tokens and a 768-1024 token sequence
+        # would truncate image tokens mid-line.
+        self.assertEqual(MAX_IMAGE_PIXELS, 512 * 1024)
+        self.assertGreaterEqual(MAX_IMAGE_PIXELS, SERVE_MIN_PIXELS)
+        self.assertLessEqual(MAX_IMAGE_PIXELS, SERVE_MAX_PIXELS)
+
         image = Image.new("RGB", (4000, 400), "white")
         capped = _limit_image_size(image)
-        self.assertLessEqual(capped.width, 1024)
-        self.assertLessEqual(capped.height, 256)
+        self.assertLessEqual(capped.width * capped.height, MAX_IMAGE_PIXELS)
+        self.assertGreater(capped.width * capped.height, MAX_IMAGE_PIXELS * 0.95)
+        ratio_before = image.width / image.height
+        ratio_after = capped.width / capped.height
+        self.assertAlmostEqual(ratio_before, ratio_after, delta=0.05)
 
     def test_small_image_is_unchanged(self):
         image = Image.new("RGB", (400, 100), "white")
@@ -137,6 +157,33 @@ class CollatorShapeTests(unittest.TestCase):
         self.assertEqual(tuple(batch["attention_mask"].shape), (2, 7))
         self.assertEqual(batch["mm_token_type_ids"].tolist()[1], [0] * 7)
         self.assertEqual(tuple(batch["image_grid_thw"].shape), (2, 3))
+
+    def test_padding_uses_zero_for_masks_and_minus_100_for_labels(self):
+        # Regression: attention_mask was padded with pad_token_id (Qwen's is
+        # 151643, not 0). transformers builds the additive mask as
+        # (1 - mask) * finfo(dtype).min, so a padded slot became
+        # (1 - 151643) * -65504 = +9.9e9 -> +inf in fp16 -> NaN on the first
+        # softmax. Batch 1 never pads, so every batch > 1 failed instantly.
+        import torch
+
+        def feature(length):
+            return {
+                "input_ids": torch.arange(length),
+                "labels": torch.arange(length),
+                "attention_mask": torch.ones(length, dtype=torch.long),
+                "mm_token_type_ids": torch.zeros(length, dtype=torch.int),
+                "pixel_values": torch.randn(4, 8),
+                "image_grid_thw": torch.tensor([[1, 2, 2]]),
+            }
+
+        pad_id = 151643
+        batch = _collate([feature(5), feature(7)], pad_id, torch)
+        # Row 0 is the shorter sequence, so its last two slots are padding.
+        self.assertEqual(batch["attention_mask"].tolist()[0][5:], [0, 0])
+        self.assertEqual(batch["labels"].tolist()[0][5:], [-100, -100])
+        self.assertEqual(batch["input_ids"].tolist()[0][5:], [pad_id, pad_id])
+        # The full-length row keeps its real mask.
+        self.assertEqual(batch["attention_mask"].tolist()[1], [1] * 7)
 
 
 class TrainingArgumentsCompatTests(unittest.TestCase):
@@ -391,3 +438,61 @@ class NoHeavyImportsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_training_processor_budget_matches_serving():
+    """Train and serve must build the same images: parity of the pixel budget.
+
+    Regression guard. Training used shortest_edge=16,384 while serving used
+    min_pixels=200,704, so a ~96k px line crop became ~94 visual tokens in
+    training and ~196 at inference. Three SFT runs regressed by 7-13 CER points
+    on every page until the mismatch was found; freezing vision and changing the
+    data mix changed nothing, because neither touched the resolution.
+    """
+    from qalam_ocr.engine.backend import SERVE_MAX_PIXELS, SERVE_MIN_PIXELS
+    from qalam_ocr.train.sft import serving_processor_kwargs
+
+    kwargs = serving_processor_kwargs("Qwen/Qwen3.5-2B")
+    assert kwargs["size"]["shortest_edge"] == SERVE_MIN_PIXELS
+    assert kwargs["size"]["longest_edge"] == SERVE_MAX_PIXELS
+    # Non-Qwen models stay untouched.
+    assert serving_processor_kwargs("some/other-model") == {}
+
+
+class ScanAugmentTests(unittest.TestCase):
+    """Scan augmentation must be deterministic and keep the image usable."""
+
+    def test_same_seed_is_byte_identical(self):
+        import hashlib
+
+        from qalam_ocr.train.scan_augment import scan_augment
+
+        image = Image.new("RGB", (400, 80), "white")
+        ImageDraw.Draw(image).text((10, 20), "نمونہ", fill=(0, 0, 0))
+        first, first_params = scan_augment(image, seed=17)
+        second, second_params = scan_augment(image, seed=17)
+        self.assertEqual(first_params, second_params)
+        self.assertEqual(
+            hashlib.sha256(first.tobytes()).hexdigest(),
+            hashlib.sha256(second.tobytes()).hexdigest(),
+        )
+
+    def test_different_seeds_differ_and_crop_follows_the_ink(self):
+        """The crop tracks the ink box plus jitter, not the original canvas.
+
+        A canvas that is mostly margin must shrink: that is what a detector would
+        hand the model. A 300 px band of ink may therefore come out between 300
+        and 336 px wide (18 px jitter per side), never the full 400 px canvas.
+        """
+        from qalam_ocr.train.scan_augment import scan_augment
+
+        image = Image.new("RGB", (400, 80), "white")
+        ImageDraw.Draw(image).rectangle([50, 20, 349, 60], fill=(0, 0, 0))  # 300 px ink
+        a, _ = scan_augment(image, seed=1)
+        b, _ = scan_augment(image, seed=2)
+        self.assertNotEqual(a.tobytes(), b.tobytes())
+        for out in (a, b):
+            self.assertEqual(out.mode, "RGB")
+            self.assertLessEqual(out.width, image.width)
+            self.assertGreaterEqual(out.width, 300 - 4)   # ink survives, skew tolerance
+            self.assertLessEqual(out.width, 300 + 2 * 18 + 4)

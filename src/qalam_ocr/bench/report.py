@@ -18,8 +18,10 @@ from pathlib import Path
 from typing import Any
 
 from ..metrics import CorpusReport, PairedComparison, compare_systems, evaluate
-from ..normalization import EVAL
+from ..normalization import COLLAPSED, EVAL, LENIENT, RAW, NormalizationConfig
 from .runner import load_run_meta, read_predictions, summarize_speed
+
+REPORT_PRESETS: tuple[NormalizationConfig, ...] = (RAW, EVAL, LENIENT, COLLAPSED)
 
 __all__ = ["ScoredRun", "score_run", "collect_runs", "build_report", "markdown_table"]
 
@@ -33,16 +35,26 @@ class ScoredRun:
     hypotheses: list[str]
     meta: dict[str, Any]
     speed: dict[str, float]
+    reports: dict[str, CorpusReport] | None = None
 
     @property
     def label(self) -> str:
         return f"{self.model_key}@{self.set_name}"
 
+    def all_reports(self) -> dict[str, CorpusReport]:
+        if self.reports:
+            return self.reports
+        return {self.report.preset: self.report}
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "model": self.model_key,
             "eval_set": self.set_name,
+            "preset": self.report.preset,
             "scores": self.report.to_dict(),
+            "scores_by_preset": {
+                name: rep.to_dict() for name, rep in sorted(self.all_reports().items())
+            },
             "speed": self.speed,
             "run": {k: v for k, v in self.meta.items() if k != "model"},
             "model_card": self.meta.get("model", {}),
@@ -63,11 +75,16 @@ def score_run(predictions: str | Path, model_key: str | None = None,
     resolved_set = set_name or (stem[1].split(".")[0] if len(stem) > 1 else path.parent.name)
     references = [row["reference"] for row in rows]
     hypotheses = [row["prediction"] for row in rows]
-    report = evaluate(references, hypotheses, split=resolved_set, config=EVAL, n_boot=n_boot)
+    reports = {
+        preset.name: evaluate(
+            references, hypotheses, split=resolved_set, config=preset, n_boot=n_boot)
+        for preset in REPORT_PRESETS
+    }
+    report = reports[EVAL.name]
     return ScoredRun(
         model_key=resolved_model, set_name=resolved_set, report=report,
         references=references, hypotheses=hypotheses,
-        meta=load_run_meta(path), speed=summarize_speed(rows))
+        meta=load_run_meta(path), speed=summarize_speed(rows), reports=reports)
 
 
 def collect_runs(out_dir: str | Path, n_boot: int = 2000) -> list[ScoredRun]:
@@ -136,13 +153,36 @@ def markdown_table(runs: list[ScoredRun]) -> str:
     return "\n".join(rows)
 
 
+def presets_table(runs: list[ScoredRun]) -> str:
+    """RAW / EVAL / LENIENT / COLLAPSED CER side-by-side (anti-benchmaxx)."""
+    header = "| model | eval set | n | raw CER % | eval CER % | lenient CER % | collapsed CER % |"
+    sep = "| --- | --- | --- | --- | --- | --- | --- |"
+    rows = [header, sep]
+    for run in sorted(runs, key=lambda r: (r.set_name, r.report.cer)):
+        all_reports = run.all_reports()
+        def cell(name: str) -> str:
+            rep = all_reports.get(name)
+            return f"{rep.cer_percent:.2f}" if rep else "-"
+        rows.append(
+            f"| {run.model_key} | {run.set_name} | {run.report.n} | "
+            f"{cell(RAW.name)} | {cell(EVAL.name)} | {cell(LENIENT.name)} | "
+            f"{cell(COLLAPSED.name)} |")
+    return "\n".join(rows)
+
+
 def build_report(runs: list[ScoredRun], against: str | None = None) -> dict[str, Any]:
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "preset": EVAL.name,
+        "presets": [preset.name for preset in REPORT_PRESETS],
+        "blind_holdout_note": (
+            "Report n per set; n=100 prefixes alone cannot support a SOTA claim. "
+            "Score the full set (or a held-out split beyond the fixed prefix) "
+            "before claiming generality."),
         "runs": [run.to_dict() for run in runs],
         "comparisons": _comparisons(runs, against),
         "table_markdown": markdown_table(runs),
+        "presets_table_markdown": presets_table(runs),
     }
 
 
@@ -155,7 +195,9 @@ def write_report(runs: list[ScoredRun], out_dir: str | Path,
     md_path = root / "benchmark.md"
     json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     lines = ["# Qalam Urdu OCR baseline benchmark", "",
-             payload["table_markdown"], ""]
+             payload["table_markdown"], "",
+             "Presets side by side (raw / eval / lenient / collapsed):", "",
+             payload["presets_table_markdown"], "", ""]
     if payload["comparisons"]:
         lines += ["## Paired comparisons (image-level bootstrap on CER, n=10000)", "",
                   "| eval set | better | vs | CER better | CER vs | delta | p | 95% CI |",

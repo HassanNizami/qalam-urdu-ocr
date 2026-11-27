@@ -9,7 +9,8 @@ from __future__ import annotations
 import numpy as np
 from PIL import Image
 
-__all__ = ["to_gray", "otsu_threshold", "ink_mask", "estimate_skew_angle", "deskew"]
+__all__ = ["to_gray", "otsu_threshold", "ink_mask", "estimate_skew_angle", "deskew",
+           "trim_dark_border"]
 
 
 def to_gray(image: Image.Image) -> np.ndarray:
@@ -121,3 +122,39 @@ def deskew(image: Image.Image, max_angle: float = 6.0) -> tuple[Image.Image, flo
     fixed = image.convert(mode).rotate(
         angle, resample=Image.BICUBIC, expand=True, fillcolor="white")
     return fixed, angle
+
+
+def trim_dark_border(
+    image: Image.Image,
+    threshold: int = 55,
+    min_fraction: float = 0.01,
+    margin: int = 4,
+) -> Image.Image:
+    """Crop the black surround from a photographed clipping.
+
+    Qaari pages are camera captures: a beige clipping on a black background. The
+    black surround becomes one huge ink component, so the column profile sees a
+    single full-width column and line segmentation returns nothing. The paper is
+    the largest bright region; crop to its bounding box before deskewing. A
+    normal white scan has bright pixels everywhere and is returned unchanged.
+    """
+    gray = to_gray(image)
+    bright = gray > threshold
+    height, width = bright.shape
+    if height == 0 or width == 0 or bright.mean() < 0.2:
+        return image
+    row_floor = max(3, int(min_fraction * width))
+    col_floor = max(3, int(min_fraction * height))
+    rows = np.flatnonzero(bright.sum(axis=1) >= row_floor)
+    cols = np.flatnonzero(bright.sum(axis=0) >= col_floor)
+    if rows.size == 0 or cols.size == 0:
+        return image
+    y0, y1 = int(rows[0]), int(rows[-1]) + 1
+    x0, x1 = int(cols[0]), int(cols[-1]) + 1
+    if (x1 - x0) * (y1 - y0) >= 0.98 * width * height:
+        return image
+    x0 = max(0, x0 - margin)
+    y0 = max(0, y0 - margin)
+    x1 = min(width, x1 + margin)
+    y1 = min(height, y1 + margin)
+    return image.crop((x0, y0, x1, y1))

@@ -94,6 +94,55 @@ def build_parser() -> argparse.ArgumentParser:
     stats.add_argument("path")
     stats.set_defaults(handler=_cmd_stats)
 
+    # -- mine line crops --------------------------------------------------
+    mine = sub.add_parser(
+        "mine-lines",
+        help="cut page scans into line crops and align their page transcript",
+    )
+    mine.add_argument("source", help="dataset directory with labels/ and train/val/")
+    mine.add_argument("--out", required=True)
+    mine.add_argument("--dataset", default="qaari-lines")
+    mine.add_argument("--splits", nargs="+", default=["train", "val"])
+    mine.add_argument("--limit", type=int, default=None, help="cap pages written")
+    mine.add_argument("--min-line-height", type=int, default=48)
+    mine.add_argument("--max-chars-per-line", type=int, default=400)
+    mine.add_argument("--image-format", choices=("png", "jpg"), default="png")
+    mine.add_argument("--use-hypothesis-align", action="store_true",
+                      help="align by per-line OCR hypotheses (round-2 mining)")
+    mine.add_argument("--hypotheses-dir", default=None,
+                      help="dir of <page>.json line-hypothesis lists (round-2)")
+    mine.add_argument("--boundary-weight", type=float, default=0.35)
+    mine.add_argument("--min-coverage", type=float, default=0.55)
+    mine.add_argument("--only-hypotheses", action="store_true",
+                      help="mine only pages that have a hypothesis file")
+    mine.add_argument("--hypothesis-cut-labels", action="store_true",
+                      help="cut labels at each crop's own hypothesis boundary "
+                           "instead of at transcript line breaks")
+    mine.set_defaults(handler=_cmd_mine)
+
+    # -- pre-registered round-2 data decision ------------------------------
+    decide = sub.add_parser(
+        "decide-round2",
+        help="apply the pre-registered round-2 data rule to cached hypotheses",
+    )
+    decide.add_argument("page_root",
+                        help="page dataset with labels/ and train/val/")
+    decide.add_argument("--hypotheses-dir", required=True,
+                        help="dir of <page>.json per-line hypothesis lists")
+    decide.add_argument("--splits", nargs="+", default=["train", "val"])
+    decide.add_argument("--limit", type=int, default=None)
+    decide.add_argument("--min-line-coverage", type=float, default=0.55)
+    decide.add_argument("--max-line-cer", type=float, default=0.40)
+    decide.add_argument("--min-page-keep", type=float, default=0.70)
+    decide.add_argument("--bias-check", action="store_true",
+                        help="also compare geometry of kept vs dropped pages")
+    decide.add_argument("--bias-limit", type=int, default=None,
+                        help="cap pages examined by the bias check")
+    decide.add_argument("--diagnostics", default=None,
+                        help="page-diagnostics.jsonl from the mining run")
+    decide.add_argument("--json", action="store_true", help="emit JSON only")
+    decide.set_defaults(handler=_cmd_decide_round2)
+
     return parser
 
 
@@ -261,6 +310,88 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     result = manifest.verify(args.path)
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
+
+
+def _cmd_mine(args: argparse.Namespace) -> int:
+    from .mine import MineConfig, mine_dataset
+
+    config = MineConfig(
+        min_line_height=args.min_line_height,
+        max_chars_per_line=args.max_chars_per_line,
+        image_format=args.image_format,
+        use_hypothesis_align=args.use_hypothesis_align,
+        hypothesis_cut_labels=args.hypothesis_cut_labels,
+        boundary_weight=args.boundary_weight,
+        min_line_coverage=args.min_coverage,
+    )
+    report = mine_dataset(
+        args.source, args.out, dataset=args.dataset,
+        splits=tuple(args.splits), limit=args.limit, config=config,
+        hypotheses_dir=args.hypotheses_dir,
+        require_hypotheses=args.only_hypotheses)
+    print(json.dumps(report.to_dict(), indent=2))
+    return 0
+
+
+def _cmd_decide_round2(args: argparse.Namespace) -> int:
+    from .decide import decide, round2_metrics
+    from .mine import MineConfig
+
+    config = MineConfig(
+        use_hypothesis_align=True,
+        min_line_coverage=args.min_line_coverage,
+        max_line_cer=args.max_line_cer,
+        min_page_keep=args.min_page_keep,
+    )
+    diagnostics = args.diagnostics
+    if diagnostics is None:
+        for candidate in (Path(args.hypotheses_dir).parent /
+                          "qaari-lines" / "page-diagnostics.jsonl",):
+            if candidate.exists():
+                diagnostics = str(candidate)
+    from .decide import metrics_from_diagnostics
+
+    if diagnostics and Path(diagnostics).exists():
+        # Prefer the miner's own per-page numbers: they include the pages it
+        # dropped, which recomputation cannot see.
+        cer_path = Path(args.hypotheses_dir).parent / "page-cer.json"
+        metrics = metrics_from_diagnostics(
+            diagnostics, cer_path if cer_path.exists() else None,
+            min_page_keep=config.min_page_keep, min_lines=config.min_lines)
+    else:
+        metrics = round2_metrics(
+            args.page_root, args.hypotheses_dir, config=config,
+            splits=tuple(args.splits), limit=args.limit)
+    action, reason = decide(metrics)
+    payload = {"action": action, "reason": reason, **metrics.to_dict()}
+    bias = None
+    if args.bias_check and diagnostics and Path(diagnostics).exists():
+        from .decide import bias_check
+
+        bias = bias_check(args.page_root, diagnostics, config=config,
+                          splits=tuple(args.splits), limit=args.bias_limit)
+        payload["selection_bias"] = bias
+    if args.json:
+        print(json.dumps(payload, indent=2))
+        return 0
+    print(json.dumps(metrics.to_dict(), indent=2))
+    print()
+    labels = {"a": "TRAIN 1:1", "b": "TRAIN UTRSet-heavy",
+              "c": "width-split fallback (never)", "d": "DO NOT TRAIN"}
+    print(f"decision: ({action}) {labels.get(action, action)}")
+    print(f"why     : {reason}")
+    if bias is not None:
+        print()
+        print(f"selection bias: {bias['pages_kept']} kept vs "
+              f"{bias['pages_dropped']} dropped pages")
+        print(f"  median kept   : {bias['median_kept']}")
+        print(f"  median dropped: {bias['median_dropped']}")
+        if bias["selection_bias_detected"]:
+            print("  !! the filter kept the easier half: "
+                  + "; ".join(bias["selection_bias_flags"]))
+        else:
+            print("  no systematic geometry difference between kept and dropped")
+    return 0
 
 
 def _cmd_stats(args: argparse.Namespace) -> int:

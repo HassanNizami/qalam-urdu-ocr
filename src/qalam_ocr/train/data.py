@@ -228,7 +228,58 @@ def build_records(
     root = validate_data_root(data_root)
     records, _stats = _scan(
         root, split, limit=limit, max_chars=max_chars, real_repeat=real_repeat)
+    records.extend(_manifest_records(root, max_chars=max_chars))
     return records
+
+
+def _manifest_records(root: Path, max_chars: int | None = None) -> list[dict[str, object]]:
+    """Records from ``images.jsonl`` manifests (rendered synthetic lines).
+
+    Rendered datasets are published with a manifest rather than a labels/ sidecar,
+    and the paths inside are absolute from the rendering host, so they are resolved
+    through ``resolve_manifest_image`` before use.
+    """
+    import json as _json
+
+    from qalam_ocr.bench.manifests import resolve_manifest_image
+
+    out: list[dict[str, object]] = []
+    # Rendered datasets may live outside the merged root: rglob does not follow
+    # symlinked directories, so allow explicit roots via QALAM_SYNTH_ROOT
+    # (os.pathsep-separated).
+    import os as _os
+
+    manifests = list(sorted(root.rglob("images.jsonl")))
+    for extra in filter(None, _os.environ.get("QALAM_SYNTH_ROOT", "").split(_os.pathsep)):
+        extra_path = Path(extra).expanduser()
+        if extra_path.is_dir():
+            manifests.extend(sorted(extra_path.rglob("images.jsonl")))
+    seen = set()
+    for manifest in manifests:
+        if manifest in seen:
+            continue
+        seen.add(manifest)
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = _json.loads(line)
+            except _json.JSONDecodeError:
+                continue
+            text = str(row.get("reference", "")).strip()
+            if not text or (max_chars is not None and len(text) > int(max_chars)):
+                continue
+            image = resolve_manifest_image(manifest, str(row.get("image", "")))
+            if image is None:
+                continue
+            out.append({
+                "messages": [{"role": "user", "content": URDU_OCR_PROMPT},
+                             {"role": "assistant", "content": text}],
+                "images": [str(image)],
+                "source": "synthetic",
+            })
+    return out
 
 
 def _is_real(dataset: str) -> bool:

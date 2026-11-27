@@ -111,6 +111,15 @@ def _clamp_confidence(value: float) -> float:
     return 1.0 if value >= 1.0 else value
 
 
+# The serving pixel budget. Training MUST use these same numbers: an adapter
+# tuned at ~96k px per line crop and then served at >=200k px (roughly double the
+# visual tokens) regressed by 7-13 CER points on every page, and neither freezing
+# the vision tower nor changing the data mix fixed it. One definition, imported by
+# both paths, so they cannot drift apart again.
+SERVE_MIN_PIXELS = 256 * 28 * 28      # 200,704
+SERVE_MAX_PIXELS = 1280 * 28 * 28     # 1,003,520
+
+
 class TransformersBackend:
     """Qwen-VL style inference through transformers (CUDA, MPS or CPU).
 
@@ -125,8 +134,8 @@ class TransformersBackend:
         model_id: str = DEFAULT_MODEL_ID,
         device: str | None = None,
         load_in_4bit: bool = False,
-        max_pixels: int = 1280 * 28 * 28,
-        min_pixels: int = 256 * 28 * 28,
+        max_pixels: int = SERVE_MAX_PIXELS,
+        min_pixels: int = SERVE_MIN_PIXELS,
         max_new_tokens: int = 1024,
     ) -> None:
         self.model_id = model_id

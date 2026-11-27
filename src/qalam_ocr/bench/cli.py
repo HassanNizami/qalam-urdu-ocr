@@ -42,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--set", dest="set_path", required=True)
     run.add_argument("--out", required=True)
     run.add_argument("--limit", type=int, default=None)
+    run.add_argument("--skip", type=int, default=0,
+                     help="skip the first N samples (score a disjoint dev slice)")
     run.add_argument("--device", default=None)
     run.add_argument("--dtype", default=None)
     run.add_argument("--no-resume", action="store_true")
@@ -52,6 +54,7 @@ def build_parser() -> argparse.ArgumentParser:
     matrix.add_argument("--models", nargs="+", default=None)
     matrix.add_argument("--out", required=True)
     matrix.add_argument("--limit", type=int, default=None)
+    matrix.add_argument("--skip", type=int, default=0)
     matrix.add_argument("--device", default=None)
     matrix.add_argument("--dtype", default=None)
     matrix.set_defaults(handler=_cmd_matrix)
@@ -104,7 +107,9 @@ def _cmd_build_set(args: argparse.Namespace) -> int:
 def _cmd_run(args: argparse.Namespace) -> int:
     eval_set = load_eval_set(args.set_path)
     outcome = run_eval(args.model, eval_set, args.out, limit=args.limit,
-                       resume=not args.no_resume, device=args.device, dtype=args.dtype)
+                       skip=getattr(args, "skip", 0) or 0,
+                       resume=not args.no_resume, device=args.device,
+                       dtype=args.dtype)
     print(json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2))
     return 0 if outcome.error is None else 1
 
@@ -117,6 +122,7 @@ def _cmd_matrix(args: argparse.Namespace) -> int:
         for model_key in model_keys:
             print(f"\n== {model_key} on {eval_set.name} ({len(eval_set)} samples)")
             outcome = run_eval(model_key, eval_set, args.out, limit=args.limit,
+                               skip=getattr(args, "skip", 0) or 0,
                                device=args.device, dtype=args.dtype)
             outcomes.append(outcome.to_dict())
             if outcome.error:

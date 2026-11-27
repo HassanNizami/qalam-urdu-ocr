@@ -48,6 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
         train.add_argument("--batch-size", type=int, default=None)
         train.add_argument("--grad-accum", type=int, default=None)
         train.add_argument("--lora-r", type=int, default=None)
+        train.add_argument("--lora-r-llm", type=int, default=None)
+        train.add_argument("--lora-r-vision", type=int, default=None)
+        train.add_argument("--self-train-round", type=int, default=None,
+                           help="self-training round (1 = width mining, 2 = hypothesis mining)")
         train.add_argument("--limit", type=int, default=None,
                            help="cap the number of training records")
         train.add_argument("--max-chars", type=int, default=None)
@@ -57,6 +61,18 @@ def build_parser() -> argparse.ArgumentParser:
                            default=None, help="disable detector-margin augmentation")
         train.add_argument("--resume-from", default=None,
                            help="checkpoint/adapter directory to continue from")
+        train.add_argument("--resume-state", default=None,
+                           help="train_state.pt beside an adapter: restores optimizer "
+                                "moments, GradScaler scale and the step counter")
+        train.add_argument("--total-steps", type=int, default=None,
+                           help="original cosine horizon when resuming, so the "
+                                "schedule does not re-warm")
+        train.add_argument("--loop", choices=("custom", "trainer"), default=None,
+                           help="training loop (default custom: minimal PyTorch loop)")
+        train.add_argument("--save-steps", type=int, default=None)
+        train.add_argument("--log-steps", type=int, default=None)
+        train.add_argument("--num-workers", type=int, default=None)
+        train.add_argument("--scaler-init-scale", type=float, default=None)
         train.add_argument("--dry-run", action="store_true",
                            help="validate records and print counts without loading a model")
         train.set_defaults(handler=_cmd_train, command_name=name)

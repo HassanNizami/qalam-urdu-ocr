@@ -45,7 +45,9 @@ __all__ = [
     "RAW",
     "EVAL",
     "LENIENT",
+    "COLLAPSED",
     "PRESETS",
+    "JIWER_COMPAT",
     "normalize",
     "normalize_digits",
     "strip_diacritics",
@@ -141,6 +143,9 @@ class NormalizationConfig:
     digit_style: DigitStyle = "preserve"
     collapse_whitespace: bool = True
     strip_lines: bool = True
+    # SOTA-plan §1: turn every line break into a space so page scores stop
+    # charging the model for newlines the reference never had.
+    collapse_lines: bool = False
 
     def with_(self, **changes: object) -> NormalizationConfig:
         """Return a copy with fields overridden (used for ablation reporting)."""
@@ -180,10 +185,44 @@ LENIENT = NormalizationConfig(
     collapse_whitespace=True,
 )
 
+# EVAL but with every newline folded to a space (Qaari references have no
+# newlines; UNB has ~10 per page). Report alongsidER EVAL, never instead of it.
+COLLAPSED = NormalizationConfig(
+    name="collapsed",
+    unfold_presentation_forms=True,
+    fold_arabic_variants=True,
+    strip_diacritics=False,
+    strip_kashida=True,
+    drop_zero_width=True,
+    digit_style="preserve",
+    collapse_whitespace=True,
+    collapse_lines=True,
+)
+
+# The published UNB benchmark number (TrOCR ~15.9% CER, "From Press to Pixels",
+# arXiv:2505.13943) is computed with `text.replace("\n", " ").strip()` and a
+# MACRO average of per-file `jiwer.cer`. Nothing else: no variant folding, no
+# diacritic stripping, no kashida or zero-width handling. This preset reproduces
+# that normalisation exactly so our number is comparable to theirs; it is
+# deliberately NOT our primary metric, which is EVAL.
+JIWER_COMPAT = NormalizationConfig(
+    name="jiwer",
+    unfold_presentation_forms=False,
+    fold_arabic_variants=False,
+    strip_diacritics=False,
+    strip_kashida=False,
+    drop_zero_width=False,
+    digit_style="preserve",
+    collapse_whitespace=False,
+    collapse_lines=True,
+)
+
 PRESETS: dict[str, NormalizationConfig] = {
     "raw": RAW,
     "eval": EVAL,
     "lenient": LENIENT,
+    "collapsed": COLLAPSED,
+    "jiwer": JIWER_COMPAT,
 }
 
 
@@ -215,11 +254,14 @@ def normalize_digits(text: str, style: DigitStyle = "ascii") -> str:
     raise ValueError(f"unknown digit style: {style!r}")
 
 
-def _clean_whitespace(text: str, strip_lines: bool) -> str:
+def _clean_whitespace(text: str, strip_lines: bool, collapse_lines: bool = False) -> str:
     for ch in _SPACES:
         if ch in text:
             text = text.replace(ch, " ")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if collapse_lines:
+        text = text.replace("\n", " ")
+        return re.sub(r"[ \t]{2,}", " ", text).strip()
     if strip_lines:
         text = "\n".join(line.strip() for line in text.split("\n"))
     text = re.sub(r"[ \t]{2,}", " ", text)
@@ -270,7 +312,15 @@ def normalize(text: str, config: NormalizationConfig = EVAL) -> str:
         text = normalize_digits(text, config.digit_style)
 
     if config.collapse_whitespace:
-        text = _clean_whitespace(text, strip_lines=config.strip_lines)
+        text = _clean_whitespace(
+            text, strip_lines=config.strip_lines,
+            collapse_lines=config.collapse_lines)
+    elif config.collapse_lines:
+        # jiwер-compatible mode: fold newlines to spaces and strip, but leave
+        # every other whitespace decision alone (the reference does exactly
+        # text.replace("\n", " ").strip()).
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        text = text.replace("\n", " ").strip()
 
     # A final NFC pass restores composition for anything the folding exposed
     # (e.g. ``ا`` + hamza pairs produced by the unfold step).

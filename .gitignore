@@ -8,3 +8,16 @@ dist/
 .venv/
 qalam_ocr_output.jsonl
 *.gguf
+
+# Consultant circuit-breaker state — never commit
+.consult_budget.json
+.ESCALATE_LOCK
+.escalate_packet.txt
+.gate_state
+
+# Live micro-step checklist (agent run state)
+.agent_todo.md
+
+# Datasets, weights and run artefacts — never committed (regenerable)
+data/
+logs/

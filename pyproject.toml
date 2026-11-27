@@ -4,11 +4,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qalam-urdu-ocr"
-version = "0.1.7"
+version = "0.3.3"
 description = "Urdu (Nastaliq) OCR toolkit: Unicode canonicalization, CER/WER evaluation, RTL layout pipeline, and an MCP server"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
+license = "MIT"
 license-files = []
 keywords = ["urdu", "nastaliq", "ocr", "vlm", "mcp", "evaluation"]
 classifiers = [

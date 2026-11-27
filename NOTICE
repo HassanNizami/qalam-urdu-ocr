@@ -1,0 +1,46 @@
+Qalam Urdu OCR - third-party notice
+
+Derived from UTRNet
+-------------------
+The following are derived from UTRNet:
+
+  * kaggle/utrnet_eval.py
+  * kaggle/qalam_utrnet_ft.py
+  * the vendored UTRNet model code under data/external/utrnet/repo
+    (not part of this repository's git history; obtained separately)
+  * the fine-tuned checkpoint utrnet-ft-step1000.pt (fine-tuned from the
+    released UTRNet-Large weights)
+
+Upstream:
+  Rahman, Ghosh, Arora. UTRNet: High-Resolution Urdu Text Recognition, ICDAR 2023.
+  https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition
+  Licence: CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike), as stated in the
+  upstream README.
+
+Upstream terms that apply to those files and weights:
+  * CC BY-NC-SA 4.0: attribution required; non-commercial use only; adapted
+    material is shared under the same terms (ShareAlike).
+  * The upstream README states the model is for research purposes only and must
+    not be used for any other purpose without the author's explicit permission.
+  * The upstream LICENSE file also carries an "All rights reserved" line. This
+    notice does not resolve that ambiguity.
+
+Training and benchmark data
+---------------------------
+UTRSet-Real and UTRSet-Synth (Rahman et al.) are licensed CC BY-NC-SA 4.0 (per the
+upstream README). Models trained or evaluated on them inherit the non-commercial
+and ShareAlike terms.
+
+The UNB newspaper benchmark (829 blocks) is used for evaluation only. Its
+transcripts are not redistributed here.
+
+Relicensing
+-----------
+The MIT licence in LICENSE covers only the pipeline code written for this project,
+excluding the derived files listed above.
+
+Research-only, non-commercial, CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike;
+the upstream README states ShareAlike; the upstream LICENSE also carries an
+all-rights-reserved line). This repository does not relicense the weights; any
+redistribution of the fine-tuned checkpoint must keep the same non-commercial
+ShareAlike terms and attribution.

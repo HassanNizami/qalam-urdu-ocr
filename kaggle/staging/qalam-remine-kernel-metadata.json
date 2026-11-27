@@ -1,0 +1,19 @@
+{
+  "id": "hassannizami2012/qalam-remine",
+  "title": "Qalam Remine",
+  "code_file": "qalam_remine.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "machine_shape": "NvidiaTeslaT4x2",
+  "enable_internet": true,
+  "dataset_sources": [
+    "hassannizami2012/qalam-urdu-ocr-source",
+    "hassannizami2012/qalam-urdu-ocr-train",
+    "hassannizami2012/qalam-urdu-ocr-eval-dev",
+    "hassannizami2012/qalam-secrets"
+  ],
+  "competition_sources": [],
+  "kernel_sources": []
+}

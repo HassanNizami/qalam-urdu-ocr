@@ -216,10 +216,15 @@ MODELS: dict[str, ModelSpec] = {
             segment_lines=True,
             max_new_tokens=192,
             batch_size=4,
-            repetition_penalty=1.05,
+            line_min_height=96,
+            line_vertical_pad_ratio=0.12,
+            line_horizontal_pad=10,
+            repetition_penalty=1.02,
+            strip_loops=True,
             notes=(
-                "The fine-tuned adapter scored the way it will be served: line crops "
-                "from the RTL segmenter. Set QALAM_FT_BASE/QALAM_FT_ADAPTER first."
+                "The fine-tuned adapter scored the way it will be served: 96 px "
+                "line crops from the RTL segmenter. Set QALAM_FT_BASE/"
+                "QALAM_FT_ADAPTER first."
             ),
         ),
         ModelSpec(
@@ -422,6 +427,11 @@ class LineSegmentedPredictor:
                 continue
             crops: list[Image.Image] = []
             for region in layout.regions:
+                # Same degenerate-region guard as the miner: an extreme aspect
+                # ratio is rejected by Qwen's image preprocessor and aborts the
+                # whole set ("absolute aspect ratio must be smaller than 200").
+                if region.height <= 0 or region.width / region.height > 150:
+                    continue
                 if self.spec.line_vertical_pad_ratio > 0:
                     vpad = int(region.height * self.spec.line_vertical_pad_ratio)
                     box = (region.x0 - self.spec.line_horizontal_pad,
@@ -432,8 +442,12 @@ class LineSegmentedPredictor:
                 else:
                     piece = crop(page, region, pad=self.spec.line_pad)
                 piece, _ = ensure_min_line_height(
-                    piece, min_line_height=self.spec.line_min_height)
+                    piece, min_line_height=self.spec.line_min_height,
+                    max_factor=6.0)
                 crops.append(piece.convert("RGB"))
+            if not crops:
+                pages.extend(self.inner.predict([page]))
+                continue
             # Width-sorted batches waste fewer padding tokens; restore reading
             # order afterwards so the transcript is unchanged.
             indexed = sorted(enumerate(crops), key=lambda pair: pair[1].width)

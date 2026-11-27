@@ -25,6 +25,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from ..preprocess.upscale import ensure_min_line_height
 from .config import TrainConfig
 from .data import build_records, dataset_stats, line_context, validate_data_root
 
@@ -38,14 +39,40 @@ __all__ = [
 ]
 
 PROMPT_MARKER = "<|im_start|>assistant\n"
+
+from qalam_ocr.engine.backend import (  # noqa: E402
+    SERVE_MAX_PIXELS,
+    SERVE_MIN_PIXELS,
+)
 # Training crops can be 2000+ px wide; the vision encoder then allocates more
 # activation memory than a 16 GB T4 has. Inference crops are <= ~1000 px, so
 # capping training images also matches serving resolution.
-MAX_IMAGE_WIDTH = 1024
-MAX_IMAGE_HEIGHT = 256
+# The old caps (1024x256) shrank line crops to ~96k px while serving fed the same
+# crops through min_pixels=200,704, so training saw roughly half the visual tokens
+# that inference did. Every SFT run regressed at the gate and no vision-freeze or
+# data-mix change helped. Training now uses the SERVING pixel budget verbatim.
+# 512 visual tokens (one token per 32x32 px) keeps an image inside max_seq_len with
+# room for the prompt and the transcription. Using the 1,003,520 px serving maximum
+# here would ask for ~980 tokens, and a 768-token sequence cap would then truncate
+# image tokens mid-line - a silent train/serve mismatch.
+MAX_IMAGE_PIXELS = 512 * 1024
+TRAIN_IMAGE_MIN_HEIGHT = 96
+# Qwen3.5 is 3:1 linear-attention:full-attention. Targeting only q/k/v/o
+# would leave the 18 Gated DeltaNet layers — most of the network — frozen.
 LORA_TARGET_MODULES = (
+    # text: full attention + SwiGLU MLPs
     "q_proj", "k_proj", "v_proj", "o_proj",
     "gate_proj", "up_proj", "down_proj",
+    # text: Gated DeltaNet projections. The scalar recurrence gates
+    # (in_proj_a/in_proj_b) are deliberately excluded: their output width is
+    # 16 and an r=16 adapter is full-rank there, which destabilises the decay.
+    "in_proj_qkv", "in_proj_z", "out_proj",
+    # vision blocks + merger (trainable only when freeze_vision=False).
+    # Vision ATTENTION projections only - qkv and the attention output proj.
+    # Fable's round-2 plan drops the vision MLPs (linear_fc1/fc2): the ViT's
+    # glyph features are already good, and adapting its MLP mostly memorises
+    # font rendering while costing capacity and VRAM.
+    "qkv", "proj",
 )
 TRAIN_EXTRA = "pip install 'qalam-urdu-ocr[train]'"
 
@@ -58,7 +85,7 @@ class _Deps:
     """Lazily imported training stack (a tiny attribute bag, no torch at import)."""
 
     def __init__(self, torch, transformers, peft, AutoProcessor, TrainingArguments,
-                 LoraConfig, get_peft_model, Trainer) -> None:
+                 LoraConfig, get_peft_model, Trainer, PeftModel) -> None:
         self.torch = torch
         self.transformers = transformers
         self.peft = peft
@@ -67,6 +94,7 @@ class _Deps:
         self.LoraConfig = LoraConfig
         self.get_peft_model = get_peft_model
         self.Trainer = Trainer
+        self.PeftModel = PeftModel
 
 
 def require_train_deps() -> _Deps:
@@ -75,7 +103,7 @@ def require_train_deps() -> _Deps:
         import peft
         import torch
         import transformers
-        from peft import LoraConfig, get_peft_model
+        from peft import LoraConfig, PeftModel, get_peft_model
         from transformers import AutoProcessor, Trainer, TrainingArguments
     except ImportError as exc:  # pragma: no cover - depends on host
         raise RuntimeError(
@@ -92,6 +120,7 @@ def require_train_deps() -> _Deps:
         LoraConfig=LoraConfig,
         get_peft_model=get_peft_model,
         Trainer=Trainer,
+        PeftModel=PeftModel,
     )
 
 
@@ -118,6 +147,9 @@ def _cuda_dtype(config: TrainConfig, torch) -> tuple[Any, bool, bool]:
     distinction matters: loading a 2B VLM in fp32 on a 16 GB T4 is what turns a
     fine-tune into an OOM instead of a slow epoch.
     """
+    override = str(getattr(config, "precision", "auto")).lower()
+    if override == "fp32":
+        return torch.float32, False, False
     use_bf16 = bool(config.bf16) and torch.cuda.is_available() and \
         torch.cuda.is_bf16_supported()
     use_fp16 = torch.cuda.is_available() and not use_bf16
@@ -134,32 +166,114 @@ def load_model_and_processor(config: TrainConfig) -> tuple[Any, Any]:
     torch = deps.torch
     dtype, _use_bf16, _use_fp16 = _cuda_dtype(config, torch)
 
-    processor = deps.AutoProcessor.from_pretrained(config.model_id)
+    processor_kwargs: dict[str, Any] = serving_processor_kwargs(config.model_id)
+    try:
+        processor = deps.AutoProcessor.from_pretrained(
+            config.model_id, **processor_kwargs)
+    except TypeError:
+        processor = deps.AutoProcessor.from_pretrained(config.model_id)
+    _size = getattr(getattr(processor, "image_processor", None), "size", None)
+    print(f"processor pixel budget: {_size} "
+          f"(serving expects {SERVE_MIN_PIXELS}-{SERVE_MAX_PIXELS})", flush=True)
     model_class = _auto_model_class(deps.transformers)
-    kwargs: dict[str, Any] = {"torch_dtype": dtype}
-    if torch.cuda.is_available():
-        kwargs["device_map"] = "auto"
-    model = model_class.from_pretrained(config.model_id, **kwargs)
+    kwargs: dict[str, Any] = {
+        "dtype": dtype,
+        "low_cpu_mem_usage": True,
+        "attn_implementation": "sdpa",
+    }
+    try:
+        model = model_class.from_pretrained(config.model_id, **kwargs)
+    except TypeError:  # transformers < 4.56 only knows torch_dtype
+        kwargs.pop("dtype", None)
+        kwargs["torch_dtype"] = dtype
+        model = model_class.from_pretrained(config.model_id, **kwargs)
 
     if config.gradient_checkpointing:
-        model.gradient_checkpointing_enable()
+        try:
+            model.gradient_checkpointing_enable(
+                gradient_checkpointing_kwargs={"use_reentrant": False})
+        except TypeError:
+            model.gradient_checkpointing_enable()
         if hasattr(model, "config"):
             model.config.use_cache = False
     return model, processor
 
 
+def _lora_rank_maps(config: TrainConfig) -> tuple[dict[str, int], dict[str, int]]:
+    """PEFT rank/alpha patterns for the r64-LLM + r16-vision split.
+
+    Vision modules are matched by substring (``qkv``/``attn.proj``/
+    ``linear_fc`` only appear under the vision tower/merger, never in
+    ``q_proj``/``k_proj`` spellings), so the patterns stay safe across
+    transformers versions without hard-coding full layer names.
+    """
+    llm_r = int(config.lora_r_llm) if config.lora_r_llm is not None else int(config.lora_r)
+    vision_r = int(config.lora_r_vision) if config.lora_r_vision is not None else int(config.lora_r)
+    ratio = max(1, int(config.lora_alpha) // max(1, int(config.lora_r)))
+    vision_keys = ("qkv", "attn.proj")
+    rank_pattern = {key: vision_r for key in vision_keys}
+    alpha_pattern = {key: vision_r * ratio for key in vision_keys}
+    if llm_r == vision_r:
+        return {}, {}
+    return rank_pattern, alpha_pattern
+
+
+def _adapter_dir(candidate: str | None):
+    """Return the adapter directory to continue from, or ``None``.
+
+    ``resume_from`` is also used by the HF-Trainer path for checkpoint
+    directories, so only treat it as an adapter when it actually holds one.
+    """
+    if not candidate:
+        return None
+    path = Path(candidate).expanduser()
+    if (path / "adapter_config.json").exists() and (
+            (path / "adapter_model.safetensors").exists()
+            or (path / "adapter_model.bin").exists()):
+        return path
+    return None
+
+
 def _build_lora_model(config: TrainConfig):
     deps = require_train_deps()
     model, processor = load_model_and_processor(config)
-    lora_config = deps.LoraConfig(
-        r=config.lora_r,
-        lora_alpha=config.lora_alpha,
-        lora_dropout=config.lora_dropout,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=list(LORA_TARGET_MODULES),
-    )
-    model = deps.get_peft_model(model, lora_config)
+    llm_r = int(config.lora_r_llm) if config.lora_r_llm is not None else int(config.lora_r)
+    rank_pattern, alpha_pattern = _lora_rank_maps(config)
+    kwargs: dict[str, Any] = {
+        "r": llm_r,
+        "lora_alpha": int(config.lora_alpha),
+        "lora_dropout": config.lora_dropout,
+        "bias": "none",
+        "task_type": "CAUSAL_LM",
+        "target_modules": (["q_proj", "k_proj", "v_proj", "o_proj", "proj"]
+                           if str(getattr(config, "lora_scope", "all")) == "full_attn"
+                           else list(LORA_TARGET_MODULES)),
+    }
+    if rank_pattern:
+        kwargs["rank_pattern"] = rank_pattern
+        kwargs["alpha_pattern"] = alpha_pattern
+    lora_config = deps.LoraConfig(**kwargs)
+    resumed = _adapter_dir(config.resume_from)
+    if resumed is not None:
+        # Self-training round 2 continues the round-1 adapter. Loading it as a
+        # trainable PeftModel keeps the learned weights instead of paying for a
+        # second cold start. The rank must match that adapter, so escalating
+        # lora_r needs a fresh run rather than a resume.
+        try:
+            model = deps.PeftModel.from_pretrained(
+                model, str(resumed), is_trainable=True)
+            print(f"continued from adapter {resumed}")
+        except Exception as exc:  # noqa: BLE001
+            raise RuntimeError(
+                f"could not continue from adapter {resumed}: {exc}. Use the same "
+                "lora_r/lora_r_llm/lora_r_vision as that adapter, or clear "
+                "resume_from to train a fresh adapter.") from exc
+    else:
+        try:
+            model = deps.get_peft_model(
+                model, lora_config, autocast_adapter_dtype=True)
+        except TypeError:  # older peft
+            model = deps.get_peft_model(model, lora_config)
     if config.gradient_checkpointing:
         # Frozen base + checkpointing otherwise raises "element 0 of tensors
         # does not require grad" on the first backward.
@@ -188,6 +302,14 @@ def _build_lora_model(config: TrainConfig):
         if parameter.dtype != deps.torch.float32:
             parameter.data = parameter.data.float()
     print(f"trainable tensors: {len(trainable)}; all fp32")
+    # Audit rather than trust the pattern: a target-name regex can silently match
+    # vision or merger modules, which is exactly the failure mode under test.
+    vision_like = [name for name, parameter in model.named_parameters()
+                   if parameter.requires_grad
+                   and any(tag in name.lower() for tag in
+                           ("visual", "vision", "image_encoder", "patch_embed"))]
+    print(f"trainable vision-named tensors: {len(vision_like)}"
+          + (f" (first: {vision_like[0]})" if vision_like else ""))
     if hasattr(model, "print_trainable_parameters"):
         model.print_trainable_parameters()
     return model, processor
@@ -239,13 +361,32 @@ def _template_messages(record: dict[str, object]) -> list[dict[str, object]]:
     ]
 
 
+def serving_processor_kwargs(model_id: str) -> dict[str, Any]:
+    """Processor kwargs that make training match serving pixel-for-pixel.
+
+    Serving builds its processor with ``min_pixels=SERVE_MIN_PIXELS`` and
+    ``max_pixels=SERVE_MAX_PIXELS``; training used to pass a much smaller budget
+    (16,384/131,072), so the same crop produced ~94 visual tokens in training and
+    ~196 at inference. Returns the serving budget for Qwen3.5, ``{}`` otherwise.
+    """
+    if "qwen3.5" in str(model_id).lower():
+        return {"size": {"shortest_edge": SERVE_MIN_PIXELS,
+                         "longest_edge": SERVE_MAX_PIXELS}}
+    return {}
+
+
 def _limit_image_size(image):
-    """Downscale a training crop to the serving resolution budget."""
+    """Cap a training crop at the SERVING pixel budget, never below it.
+
+    The old height/width caps could shrink a crop under the processor's minimum,
+    which then upscaled it - a different image than the one serving would build.
+    """
     from PIL import Image
 
-    scale = min(1.0, MAX_IMAGE_WIDTH / image.width, MAX_IMAGE_HEIGHT / image.height)
-    if scale >= 1.0:
+    area = image.width * image.height
+    if area <= MAX_IMAGE_PIXELS:
         return image
+    scale = (MAX_IMAGE_PIXELS / area) ** 0.5
     size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
     return image.resize(size, Image.LANCZOS)
 
@@ -260,9 +401,22 @@ def _encode_example(
     image = Image.open(str(record["images"][0])).convert("RGB")  # type: ignore[index]
     if transform is not None:
         image = transform(image)
+    # Mined Qaari lines are only ~15-20 px tall. A 96 px training height gives
+    # the ViT enough rows for Nastaliq's descenders without the cost of a
+    # 256 px page crop.
+    image, _ = ensure_min_line_height(
+        image, min_line_height=TRAIN_IMAGE_MIN_HEIGHT, max_factor=4.0)
     image = _limit_image_size(image)
-    text = processor.apply_chat_template(_template_messages(record), tokenize=False)
-    inputs = processor(text=[text], images=[image], return_tensors="pt")
+    messages = _template_messages(record)
+    try:
+        text = processor.apply_chat_template(
+            messages, tokenize=False, enable_thinking=False)
+    except TypeError:
+        text = processor.apply_chat_template(messages, tokenize=False)
+    # References never contain double spaces (0 of 4000 sampled) while 6% of gold
+    # labels do, so collapse runs of spaces before tokenising the target.
+    inputs = processor(text=[" ".join(text.split())], images=[image],
+                      return_tensors="pt")
     input_ids = inputs["input_ids"][0]
     if input_ids.shape[0] > max_seq_len:
         return None
@@ -302,7 +456,15 @@ def _collate(features: list[dict[str, Any]], pad_token_id: int, torch) -> dict[s
             # crashes the first forward. Pad it like the text tensors.
             if key == "labels":
                 pad_value = -100
-            elif key == "mm_token_type_ids":
+            elif key in {"mm_token_type_ids", "attention_mask"}:
+                # BOTH of these are masks, so padding is 0. Padding
+                # attention_mask with pad_token_id used to put e.g. 151643 in
+                # the padded slots; transformers then builds the additive mask
+                # as (1 - mask) * finfo(dtype).min, i.e. (1 - 151643) * -65504
+                # = +9.9e9, which overflows fp16 to +inf and turns the first
+                # softmax into NaN. That is why batch 1 (no padding) trained
+                # fine and every batch > 1 died on the first forward with
+                # "non-finite training loss before backward: nan".
                 pad_value = 0
             else:
                 pad_value = pad_token_id
@@ -388,7 +550,16 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
 # --------------------------------------------------------------------------
 
 def run_sft(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
-    """Train a LoRA adapter and save it (plus the processor) to ``output_dir``."""
+    """Dispatch to the custom loop (default) or the legacy HF Trainer."""
+    if config.loop == "custom":
+        from .loop import run_sft_custom
+
+        return run_sft_custom(config, data_root)
+    return _run_trainer(config, data_root)
+
+
+def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
+    """Legacy path: HF Trainer, kept as a fallback for comparison."""
     deps = require_train_deps()
     torch = deps.torch
     root = validate_data_root(data_root)
@@ -416,7 +587,12 @@ def run_sft(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
     skipped_long = 0
     for index, record in enumerate(train_records):
         transform = None
-        if config.augment:
+        if config.scan_augment:
+            from qalam_ocr.train.scan_augment import scan_augment as _scan
+
+            transform = partial(
+                lambda image, seed: _scan(image, seed)[0], seed=config.seed + index)
+        elif config.augment:
             transform = partial(line_context, seed=config.seed + index)
         encoded = _encode_example(
             processor, record, config.max_seq_len, transform=transform)

@@ -16,7 +16,7 @@ Model training and export land in later phases; the OCR tools raise a clear
 
 from __future__ import annotations
 
-__version__ = "0.1.7"
+__version__ = "0.3.3"
 
 from .calibration import Calibrator, expected_calibration_error
 from .metrics import (

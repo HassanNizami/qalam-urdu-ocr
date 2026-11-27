@@ -13,7 +13,7 @@ for `kaggle kernels push` (replace `YOUR_KAGGLE_USER`).
 
 ## 1. Upload the data as a Kaggle dataset
 
-The repo's `qalam-data/` directory (or the subset you need) must be attached as a
+The repo's `data/` directory (or the subset you need) must be attached as a
 Kaggle dataset named `qalam-data`:
 
 ```
