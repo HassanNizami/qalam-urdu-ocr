@@ -143,3 +143,25 @@ character language model · UTRNet · UNB benchmark · low-resource OCR · offli
 - `llms.txt` is a compact machine-readable summary for search engines and AI crawlers.
 - Weights and language model: https://huggingface.co/has-niz/qalam-urdu-ocr
 - Benchmark: https://huggingface.co/datasets/ULRs/Urdu-Newspaper-Benchmark
+
+## Ablation (829 blocks, macro CER)
+
+| configuration | CER | note |
+|---|---|---|
+| greedy, default layout | 11.11 % | shipped default in earlier versions |
+| greedy, line gap 0.08 | 10.53 % | fewer merged lines |
+| + aspect-preserving preprocessing | 10.45 % | no 400 px squeeze before padding |
+| + CTC beam + character LM | 8.65 % | alpha 0.2, beta 0.0, beam 25 |
+| + in-domain fine-tune (step 1000) | **7.24 %** | released checkpoint, 25.57 % WER |
+| 3-variant layout selection, greedy | 9.41 % | test-tuned; not the headline |
+
+## Pipeline
+
+```
+page image
+  -> RTL projection line segmenter (CPU, ~2 ms/page)
+  -> line crops: mirror, height 32, keep aspect, pad to the block width
+  -> UTRNet-Large CTC recogniser (47.3 M parameters)
+  -> CTC prefix beam search (beam 25) + order-6 character language model
+  -> lines stitched with newlines -> transcript
+```
