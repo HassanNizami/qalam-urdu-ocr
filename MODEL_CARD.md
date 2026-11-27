@@ -3,12 +3,20 @@ language:
   - ur
 license: cc-by-nc-sa-4.0
 library_name: pytorch
+datasets:
+  - ULRs/Urdu-Newspaper-Benchmark
 tags:
   - ocr
   - urdu
   - nastaliq
+  - urdu-ocr
+  - nastaliq-ocr
+  - newspaper-ocr
+  - text-recognition
   - ctc
+  - beam-search
   - utrnet
+  - document-ai
 base_model: UTRNet-Large
 pipeline_tag: image-to-text
 ---
