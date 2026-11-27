@@ -1,0 +1,25 @@
+# Qalam Urdu OCR
+
+> A Urdu (Nastaliq) newspaper OCR pipeline: line segmentation + a fine-tuned UTRNet-Large
+> recogniser (47.3M parameters) + CTC prefix beam search with an order-6 character language
+> model. Runs on one T4 GPU at about 1.9 s per newspaper paragraph.
+
+## Measured results (829 UNB newspaper blocks, macro-averaged)
+- 7.24 % macro CER / 25.57 % macro WER (JIWER-compatible normalisation).
+- Baselines from the UNB paper: TrOCR 15.9/42.2, Kraken 22.1/55.8, EasyOCR 24.6/80.2,
+  UTRNet published run 30.6/60.2; Gemini-2.5-Pro 3.2/13.3.
+- Clean UTRSet-Real line crops: 4.68 % CER.
+
+## Links
+- Code: https://github.com/HassanNizami/qalam-urdu-ocr
+- Weights and language model: https://huggingface.co/has-niz/qalam-urdu-ocr
+- Benchmark: https://huggingface.co/datasets/ULRs/Urdu-Newspaper-Benchmark
+
+## Licence
+- Pipeline code: MIT.
+- Recogniser weights and character LM: CC BY-NC-SA 4.0, research use only (derived from
+  UTRNet-Large by Rahman, Ghosh and Arora, ICDAR 2023).
+
+## Keywords
+Urdu OCR, Nastaliq OCR, newspaper OCR, Urdu text recognition, CTC beam search,
+character language model, UTRNet, UNB benchmark, low-resource OCR.

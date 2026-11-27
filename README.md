@@ -133,3 +133,13 @@ If you use this pipeline or its numbers, cite UTRNet and the UNB benchmark:
   829.
 - **Not a substitute for review:** outputs are for research and triage; a human must
   check anything that matters.
+
+## Keywords and citation
+
+Urdu OCR · Nastaliq OCR · Urdu newspaper OCR · Urdu text recognition · CTC beam search ·
+character language model · UTRNet · UNB benchmark · low-resource OCR · offline OCR.
+
+- `CITATION.cff` gives the software citation plus the UTRNet (ICDAR 2023) and UNB (LREC 2026) references.
+- `llms.txt` is a compact machine-readable summary for search engines and AI crawlers.
+- Weights and language model: https://huggingface.co/has-niz/qalam-urdu-ocr
+- Benchmark: https://huggingface.co/datasets/ULRs/Urdu-Newspaper-Benchmark

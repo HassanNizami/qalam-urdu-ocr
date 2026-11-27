@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: If you use this pipeline, please cite it and the UTRNet base model.
+title: Qalam Urdu OCR - hardware-friendly Urdu newspaper OCR pipeline
+version: 0.4.0
+date-released: 2026-11-28
+url: https://github.com/HassanNizami/qalam-urdu-ocr
+repository-code: https://github.com/HassanNizami/qalam-urdu-ocr
+license: MIT
+abstract: >-
+  A Urdu (Nastaliq) OCR pipeline: right-to-left line segmentation, a fine-tuned
+  UTRNet-Large recogniser (47.3M parameters), CTC prefix beam search with an
+  order-6 character language model. 7.24% macro CER and 25.57% macro WER on the
+  829-paragraph UNB newspaper benchmark; runs on one T4 at about 1.9 s/paragraph.
+  The recogniser weights are research-only (CC BY-NC-SA 4.0).
+authors:
+  - family-names: Nizami
+    given-names: Hassan
+references:
+  - type: proceedings
+    title: 'UTRNet: High-Resolution Urdu Text Recognition in Printed Documents'
+    authors:
+      - family-names: Rahman
+        given-names: Abdur
+      - family-names: Ghosh
+        given-names: Arjun
+      - family-names: Arora
+        given-names: Chetan
+    year: 2023
+    collection-title: Document Analysis and Recognition - ICDAR 2023
+    doi: 10.1007/978-3-031-41734-4_19
+  - type: conference
+    title: 'From Press to Pixels: Evolving Urdu Text Recognition'
+    authors:
+      - family-names: Arif
+        given-names: Samee
+      - family-names: Farid
+        given-names: Sualeha
+    year: 2026
+    collection-title: LREC 2026
+    url: https://arxiv.org/abs/2505.13943
