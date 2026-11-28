@@ -115,6 +115,20 @@ def load_pool_rows(path: Path):
     return rows
 
 
+def load_val_jsonl(path: Path):
+    """(image, text) rows from a {image, text} jsonl (kaggle/make_clean_dev.py output)."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            text = str(row.get("text", "")).strip()
+            if text:
+                rows.append((str(row["image"]), text))
+    if not rows:
+        raise SystemExit(f"no validation rows in {path}")
+    return rows
+
+
 def collect(project: Path, pool_rows: list[tuple[str, str]] | None = None):
     """Return {source: [(image, text)]} for newspaper, synthetic and UTRSet-Real.
 
@@ -387,6 +401,10 @@ def main(argv=None):
     ap.add_argument("--device", default=None)
     ap.add_argument("--pool-jsonl", type=Path, default=None,
                     help="restrict newspaper lines to image basenames listed in this jsonl")
+    ap.add_argument("--val-jsonl", type=Path, default=None,
+                    help="validate and select the best checkpoint on this {image, text} jsonl "
+                         "(all rows) instead of the mined newspaper slice; its images are also "
+                         "removed from the UTRSet training source")
     ap.add_argument("--lr-lstm", type=float, default=3e-5)
     ap.add_argument("--max-hours", type=float, default=3.0,
                     help="cap total steps at 0.8 * 3600 * max_hours * measured it/s")
@@ -404,12 +422,23 @@ def main(argv=None):
     for name, rows in sources.items():
         print(f"{name}: {len(rows):,} lines", flush=True)
 
-    # Hold out validation lines from the newspaper pool by page, never by line.
-    newspaper = sources.get("newspaper", [])
-    rng = random.Random(0)
-    rng.shuffle(newspaper)
-    val_pairs = newspaper[: args.val_lines]
-    sources["newspaper"] = newspaper[args.val_lines:]
+    if args.val_jsonl is not None:
+        # Clean validation: human-transcribed lines, no newspaper holdout. These images leave
+        # the UTRSet training source so the selector never sees its own training lines.
+        val_pairs = load_val_jsonl(args.val_jsonl)
+        held = {str(Path(image).resolve()) for image, _ in val_pairs}
+        if "utrset" in sources:
+            sources["utrset"] = [row for row in sources["utrset"]
+                                 if str(Path(row[0]).resolve()) not in held]
+        args.val_lines = len(val_pairs)   # evaluate() uses val_lines as its row limit
+        print(f"validation from {args.val_jsonl}: {len(val_pairs)} lines", flush=True)
+    else:
+        # Hold out validation lines from the newspaper pool by page, never by line.
+        newspaper = sources.get("newspaper", [])
+        rng = random.Random(0)
+        rng.shuffle(newspaper)
+        val_pairs = newspaper[: args.val_lines]
+        sources["newspaper"] = newspaper[args.val_lines:]
     if not val_pairs:
         raise SystemExit("no validation lines available")
     missing = [image for image, _ in val_pairs if not Path(image).exists()]

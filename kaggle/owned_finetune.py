@@ -14,6 +14,9 @@ Lines wider than --imgW are skipped, not truncated.
 
 Validation: corpus line CER on held-out newspaper lines (never the 829 blocks), every
 --val-every steps and at the end. The best checkpoint goes to --out whenever it improves.
+With --val-jsonl (e.g. kaggle/make_clean_dev.py output, human-transcribed UTRSet lines) the
+validation set is that file instead: all rows, no newspaper holdout; its images are also
+removed from the UTRSet training source.
 
 Usage (Kaggle GPU; repo src/ on PYTHONPATH):
   PYTHONPATH=src python kaggle/owned_finetune.py --init owned_pretrain.pt \
@@ -83,6 +86,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
     parser.add_argument("--mix", default=DEFAULT_MIX, help="newspaper,utrset batch shares")
+    parser.add_argument("--val-jsonl", dest="val_jsonl", type=Path, default=None,
+                        help="validation {image, text} jsonl used instead of the mined newspaper "
+                             "slice; also excluded from the UTRSet training source")
     parser.add_argument("--val-lines", dest="val_lines", type=int, default=200)
     parser.add_argument("--val-every", dest="val_every", type=int, default=500)
     parser.add_argument("--max-hours", dest="max_hours", type=float, default=0.0,
@@ -140,6 +146,20 @@ def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tu
             if image.exists() and text and not looks_degenerate(text):
                 sources["utrset"].append((str(image), text))
     return {name: rows for name, rows in sources.items() if rows}
+
+
+def load_val_jsonl(path: Path) -> list[tuple[str, str]]:
+    """(image, text) rows from a {image, text} jsonl; rows with no text are dropped."""
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            text = str(row.get("text", "")).strip()
+            if text:
+                rows.append((str(row["image"]), text))
+    if not rows:
+        raise SystemExit(f"no validation rows in {path}")
+    return rows
 
 
 def parse_mix(text: str, sources: dict[str, list]) -> dict[str, float]:
@@ -218,16 +238,27 @@ def prepare_data(args: argparse.Namespace, index: dict[str, int]
     if not sources:
         raise SystemExit("no training sources; pass --pool-jsonl and/or --utrset-dir")
     rng = random.Random(SEED)
-    newspaper = list(sources.get("newspaper", []))
-    rng.shuffle(newspaper)
-    val = build_validation(newspaper[: args.val_lines], args.imgW, index)
-    sources["newspaper"] = newspaper[args.val_lines:]
+    if args.val_jsonl is not None:
+        val_rows = load_val_jsonl(args.val_jsonl)
+        held = {str(Path(image).resolve()) for image, _ in val_rows}
+        if "utrset" in sources:
+            sources["utrset"] = [row for row in sources["utrset"]
+                                 if str(Path(row[0]).resolve()) not in held]
+        val = build_validation(val_rows, args.imgW, index)
+        log(f"validation from {args.val_jsonl}: {len(val)} lines; "
+            f"no newspaper holdout; validation images removed from utrset training")
+        sources = {name: rows for name, rows in sources.items() if rows}
+    else:
+        newspaper = list(sources.get("newspaper", []))
+        rng.shuffle(newspaper)
+        val = build_validation(newspaper[: args.val_lines], args.imgW, index)
+        sources["newspaper"] = newspaper[args.val_lines:]
+        log(f"validation lines={len(val)} (held out from newspaper)")
     for rows in sources.values():
         rng.shuffle(rows)
     sources = {name: rows for name, rows in sources.items() if rows}
     for name, rows in sources.items():
         log(f"{name}: {len(rows):,} train lines")
-    log(f"validation lines={len(val)} (held out from newspaper)")
     return sources, val
 
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
 import re
 import sys
@@ -41,3 +42,52 @@ def test_batch_mixer_keeps_cycling_past_two_line_sources():
         keys = mixer.next_keys()
         assert len(keys) == 2, keys
         assert all(0 <= offset < len(sources[name]) for name, offset in keys), keys
+
+
+def test_val_jsonl_is_parsed_and_used_as_validation(tmp_path, monkeypatch):
+    """--val-jsonl replaces the mined newspaper slice; its images leave the UTRSet train source."""
+    module = _load_script()
+    dev = tmp_path / "dev.jsonl"
+    dev.write_text("\n".join(json.dumps({"image": f"/clean/v{i}.jpg", "text": f"سطر {i}"})
+                             for i in range(3)) + "\n", encoding="utf-8")
+    args = module.parse_args(["--val-jsonl", str(dev), "--utrset-dir", str(tmp_path)])
+    assert args.val_jsonl == dev
+
+    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset: {
+        "newspaper": [(f"/news/{i}.jpg", f"خبر {i}") for i in range(5)],
+        "utrset": [("/clean/v0.jpg", "سطر 0"), ("/utr/train/t.jpg", "تربیت")],
+    })
+    seen = {}
+
+    def fake_build_validation(rows, img_w, index):
+        seen["rows"] = list(rows)
+        return ["sample"] * len(rows)
+
+    monkeypatch.setattr(module, "build_validation", fake_build_validation)
+    sources, val = module.prepare_data(args, {})
+
+    assert seen["rows"] == [(f"/clean/v{i}.jpg", f"سطر {i}") for i in range(3)]
+    assert val == ["sample"] * 3
+    assert len(sources["newspaper"]) == 5          # no newspaper holdout with --val-jsonl
+    assert sources["utrset"] == [("/utr/train/t.jpg", "تربیت")]
+
+
+def test_without_val_jsonl_newspaper_slice_is_still_the_validation(tmp_path, monkeypatch):
+    module = _load_script()
+    args = module.parse_args(["--val-lines", "2", "--utrset-dir", str(tmp_path)])
+    assert args.val_jsonl is None
+
+    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset: {
+        "newspaper": [(f"/news/{i}.jpg", f"خبر {i}") for i in range(5)],
+    })
+    seen = {}
+
+    def fake_build_validation(rows, img_w, index):
+        seen["rows"] = list(rows)
+        return ["sample"] * len(rows)
+
+    monkeypatch.setattr(module, "build_validation", fake_build_validation)
+    sources, _ = module.prepare_data(args, {})
+
+    assert len(seen["rows"]) == 2
+    assert len(sources["newspaper"]) == 3
