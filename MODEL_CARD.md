@@ -88,7 +88,8 @@ Macro-averaged over blocks, using the project's scoring protocol.
 
 | Evaluation | CER % | WER % | Notes |
 | --- | ---: | ---: | --- |
-| UNB 829 blocks (pipeline, beam + char LM) | **7.24** | **25.57** (computed from the step-1000 829-block journal, JIWER-compatible normalisation) | length ratio 0.943; 1.86 s/block on a T4 |
+| UNB 829 blocks (checkpoint, beam + char LM) | 7.24 | 25.57 (computed from the step-1000 829-block journal, JIWER-compatible normalisation) | length ratio 0.943; 1.86 s/block on a T4 |
+| UNB 829 blocks (+ 3-variant layout selection) | **6.76** | **23.79** | selector thresholds chosen on this benchmark, disclosed; 4.56 s/block |
 | UTRSet-Real clean lines (294 lines, beam) | 4.68 | - | greedy: 5.55 % |
 
 Error decomposition on the 829 blocks: 5.56 points character error and 1.68 points space

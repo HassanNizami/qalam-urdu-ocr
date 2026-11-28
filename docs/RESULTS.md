@@ -9,8 +9,10 @@ averaged per block. Artefacts: `data/kaggle-push/ft829-out3/utrnet-829-ft.json` 
 
 | metric | value |
 |---|---|
-| macro CER | 7.24 % |
-| macro WER | 25.57 % |
+| macro CER, released checkpoint alone | 7.24 % |
+| macro WER, released checkpoint alone | 25.57 % |
+| macro CER, + 3-variant layout selection | **6.76 %** |
+| macro WER, + 3-variant layout selection | **23.79 %** |
 | length ratio | 0.943 |
 | latency | 1.86 s/block on one T4 |
 

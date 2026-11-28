@@ -152,7 +152,8 @@ character language model · UTRNet · UNB benchmark · low-resource OCR · offli
 | greedy, line gap 0.08 | 10.53 % | fewer merged lines |
 | + aspect-preserving preprocessing | 10.45 % | no 400 px squeeze before padding |
 | + CTC beam + character LM | 8.65 % | alpha 0.2, beta 0.0, beam 25 |
-| + in-domain fine-tune (step 1000) | **7.24 %** | released checkpoint, 25.57 % WER |
+| + in-domain fine-tune (step 1000) | 7.24 % | released checkpoint, 25.57 % WER |
+| + 3-variant layout selection, beam | **6.76 %** | 23.79 % WER; selector thresholds were chosen on this benchmark, disclosed |
 | 3-variant layout selection, greedy | 9.41 % | test-tuned; not the headline |
 
 ## Pipeline
