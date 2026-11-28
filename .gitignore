@@ -19,5 +19,5 @@ qalam_ocr_output.jsonl
 .agent_todo.md
 
 # Datasets, weights and run artefacts — never committed (regenerable)
-data/
-logs/
+/data/
+/logs/
