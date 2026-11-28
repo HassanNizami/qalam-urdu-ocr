@@ -39,7 +39,7 @@ import sys
 import time
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import torch
@@ -174,9 +174,16 @@ def resolve_pool_image(root: Path, rel: str) -> Path:
     return found
 
 
-def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tuple[str, str]]]:
-    """Return {source: [(image path, text)]}; sources with no usable rows are omitted."""
-    sources: dict[str, list[tuple[str, str]]] = {name: [] for name in SOURCE_NAMES}
+class Line(NamedTuple):
+    """Training line: absolute image path, transcript, and pool-relative path (newspaper only)."""
+    path: str
+    text: str
+    rel: str = ""
+
+
+def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[Line]]:
+    """Return {source: [Line]} with absolute image paths; sources with no usable rows are omitted."""
+    sources: dict[str, list[Line]] = {name: [] for name in SOURCE_NAMES}
     if pool is not None:
         root = newspaper_root()
         dropped, missing, first_rows, last_error = 0, 0, [], ""
@@ -191,12 +198,12 @@ def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tu
                 dropped += 1
                 continue
             try:
-                path = resolve_pool_image(root, rel)
+                path = resolve_pool_image(root, rel).absolute()
             except FileNotFoundError as exc:
                 missing += 1
                 last_error = str(exc)
                 continue
-            sources["newspaper"].append((str(path), text))
+            sources["newspaper"].append(Line(str(path), text, rel))
         if not sources["newspaper"] and missing:
             raise FileNotFoundError(
                 f"no pool image resolved; root={root} first pool rows={first_rows} "
@@ -210,7 +217,7 @@ def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tu
             if not image.exists():
                 image = utrset / "val" / (label.stem + ".jpg")
             if image.exists() and text and not looks_degenerate(text):
-                sources["utrset"].append((str(image), text))
+                sources["utrset"].append(Line(str(image.absolute()), text))
     return {name: rows for name, rows in sources.items() if rows}
 
 
@@ -271,23 +278,49 @@ def read_sample(path: str, text: str, img_w: int, index: dict[str, int]) -> Samp
     return sample
 
 
-def sample_for(sources: dict[str, list], key: tuple[str, int], img_w: int,
+RESAMPLE_DRAWS = 64        # ~44% of the pool is wider than --imgW; 8 draws failed about 1 in 700
+_missing_logged = False
+
+
+def _re_resolve(line: Line) -> str:
+    """Stored path unreadable: log the first one once, re-resolve it once, else raise with the path."""
+    global _missing_logged
+    path = Path(line.path)
+    if not _missing_logged:
+        _missing_logged = True
+        size = path.stat().st_size if path.exists() else "missing"
+        log(f"missing training image: file={path} size={size} suffix={path.suffix!r}")
+    if not line.rel:
+        raise FileNotFoundError(f"training image missing: {path}")
+    root = newspaper_root()
+    _RESOLVED.pop((root, line.rel), None)
+    try:
+        return str(resolve_pool_image(root, line.rel).absolute())
+    except FileNotFoundError as exc:
+        raise FileNotFoundError(f"training image missing: {path}; re-resolve failed: {exc}") from exc
+
+
+def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
                index: dict[str, int], rng: random.Random) -> Sample:
-    """Load one training sample; on a missing or too-wide line, redraw from the same source."""
+    """Load one sample from its stored absolute path; on a too-wide line, redraw from the same source."""
     name, offset = key
     rows = sources[name]
-    for _ in range(8):
-        path, text = rows[offset]
-        sample = read_sample(path, text, img_w, index)
+    path = ""
+    for _ in range(RESAMPLE_DRAWS):
+        line = rows[offset]
+        path = line.path
+        if not os.access(path, os.R_OK):
+            path = _re_resolve(line)
+        sample = read_sample(path, line.text, img_w, index)
         if sample is not None:
             return sample
         offset = rng.randrange(len(rows))
-    raise RuntimeError(f"no usable {name} line after 8 draws")
+    raise RuntimeError(f"no usable {name} line after {RESAMPLE_DRAWS} draws; last path {path}")
 
 
-def build_validation(rows: list[tuple[str, str]], img_w: int, index: dict[str, int]) -> list[Sample]:
+def build_validation(rows: Sequence[Sequence[str]], img_w: int, index: dict[str, int]) -> list[Sample]:
     val: list[Sample] = []
-    for path, text in rows:
+    for path, text, *_ in rows:
         if not Path(path).exists():
             raise SystemExit(f"validation image missing: {path}")
         sample = read_sample(path, text, img_w, index)

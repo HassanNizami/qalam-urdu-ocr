@@ -112,3 +112,66 @@ def test_resolve_pool_image_missing_name_raises_with_diagnostics(tmp_path):
     message = str(info.value)
     assert str(tmp_path) in message
     assert "sub/" in message
+
+
+def _pool_fixture(tmp_path, monkeypatch):
+    """Pool row 'qaari-lines/train/x.png' under a root that contains that file."""
+    import numpy as np
+    from PIL import Image
+
+    module = _load_script()
+    image = tmp_path / "qaari-lines" / "train" / "x.png"
+    image.parent.mkdir(parents=True)
+    Image.fromarray(np.full((32, 120), 128, dtype=np.uint8)).save(image)
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text(json.dumps({"image": "qaari-lines/train/x.png",
+                                "text": module.SMOKE_TEXTS[0]}) + "\n", encoding="utf-8")
+    monkeypatch.setenv("QALAM_NEWSPAPER_ROOT", str(tmp_path))
+    index = {ch: i for i, ch in enumerate(module.build_charset()) if i > 0}
+    return module, image, pool, index
+
+
+def test_loader_stores_absolute_path_and_sampling_never_touches_root(tmp_path, monkeypatch):
+    import random
+
+    module, image, pool, index = _pool_fixture(tmp_path, monkeypatch)
+    sources = module.collect_sources(pool, None)
+    stored = Path(sources["newspaper"][0].path)
+    assert stored.is_absolute() and stored == image, stored
+
+    monkeypatch.setenv("QALAM_NEWSPAPER_ROOT", str(tmp_path / "gone"))
+    assert not (tmp_path / "gone").exists()
+
+    def no_resolve(*args, **kwargs):
+        raise AssertionError("sample_for must not re-resolve a stored path")
+
+    monkeypatch.setattr(module, "resolve_pool_image", no_resolve)
+    sample = module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0))
+    assert sample.target
+
+
+def test_sample_for_re_resolves_once_when_stored_path_is_gone(tmp_path, monkeypatch):
+    import random
+
+    module, image, pool, index = _pool_fixture(tmp_path, monkeypatch)
+    sources = module.collect_sources(pool, None)
+    moved = tmp_path / "moved"
+    (moved / "qaari-lines" / "train").mkdir(parents=True)
+    image.rename(moved / "qaari-lines" / "train" / "x.png")
+    monkeypatch.setenv("QALAM_NEWSPAPER_ROOT", str(moved))
+
+    sample = module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0))
+    assert sample.target
+
+
+def test_sample_for_raises_with_path_when_missing_everywhere(tmp_path, monkeypatch):
+    import random
+
+    import pytest
+
+    module, image, pool, index = _pool_fixture(tmp_path, monkeypatch)
+    sources = module.collect_sources(pool, None)
+    image.unlink()
+    with pytest.raises(FileNotFoundError) as info:
+        module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0))
+    assert str(image) in str(info.value)
