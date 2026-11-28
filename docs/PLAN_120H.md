@@ -92,3 +92,30 @@ scan gap is handled (degradation augmentation, mined real lines in the mix).
    Tesseract) on UTRSet-Real and IIIT by a CI excluding zero.
 3. Handwriting: must land within 1.5 CER of ViLanOCR on NUST-UHWR, else publish as an Apache-2.0
    baseline.
+
+## Fable's ruling (2026-11-29): one primary claim, gated by a 6-hour pilot
+
+DECISION: commit to **UNB newspaper paragraphs** as the single permissive-class SOTA claim
+(bar: TrOCR 15.9 % CER). Probabilities: UNB 55 %, UTRSet-Real/IIIT 25 %, NUST-UHWR 10 %.
+
+Why handwriting dropped to 10 %: the comparison set is not fixed in our favour. Any permissive
+model fine-tuned on the same CC BY 4.0 NUST train split (for example an Apache-licensed VLM) can
+beat a 33 M printed-text CTC, and our pretraining is printed Nastaliq, not handwriting. Thin
+competition is not the same as weak competition.
+
+Why documents dropped to 25 %: our real training lines are newspaper-only, which mismatches
+multi-font UTRSet-Real, and beating self-run EasyOCR/Tesseract while trailing UTRNet's 7.03 %
+(CC BY-NC, out of class) is a weak claim without a TrOCR baseline.
+
+### The gate (do this before spending the 120 hours)
+
+1. Fine-tune the step-7000 HRNet checkpoint for **6 T4-hours** on the 24,771 mined newspaper lines.
+2. Decode with **beam + char LM** (not greedy) and score:
+   - UTRSet-Real dev (1,000 local lines) as the stand-in until IIIT-Urdu is downloaded;
+   - IIIT-Urdu (1,610 lines, CC BY 4.0, testing-only) once its archive is fetched.
+3. If beam+LM CER <= 12.5 % -> continue the newspaper track and spend the remaining hours.
+   If it is > 25 % -> stop and fix HRNet convergence before any further compute.
+   Between 12.5 % and 25 % -> continue only with the degradation-augmentation fix, no other spend.
+
+Fable's single missing fact: the real-scan CER of the step-7000 checkpoint after pilot fine-tuning.
+Everything else (layout selector, beam+LM decoding, licence table) is already in place.
