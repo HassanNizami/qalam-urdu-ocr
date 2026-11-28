@@ -30,7 +30,7 @@ import io
 import math
 import random
 import time
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -229,6 +229,21 @@ def batch_iter(samples: Iterator[Sample], size: int) -> Iterator[list[Sample]]:
             batch = []
 
 
+def cycling_batches(make_batches: Callable[[], Iterator[list[Sample]]]) -> Iterator[list[Sample]]:
+    """Yield batches forever, rebuilding the source each time one pass runs out.
+
+    --subset caps a pass over the stream, so a long run outlasts a single pass. Caching the
+    pass with itertools.cycle would hold every sample in memory, so the pass is rebuilt.
+    """
+    while True:
+        produced = 0
+        for batch in make_batches():
+            produced += 1
+            yield batch
+        if produced == 0:
+            raise RuntimeError("training batch source produced no batches")
+
+
 def collate(batch: list[Sample]) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     images = torch.stack([s.image for s in batch])
     targets = torch.tensor([i for s in batch for i in s.target], dtype=torch.long)
@@ -309,7 +324,7 @@ def train(args: argparse.Namespace) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: lr_factor(s, args.steps))
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
-    batches = batch_iter(train_samples(args, index), args.batch)
+    batches = cycling_batches(lambda: batch_iter(train_samples(args, index), args.batch))
 
     started = time.monotonic()
     best = math.inf
