@@ -91,3 +91,24 @@ def test_without_val_jsonl_newspaper_slice_is_still_the_validation(tmp_path, mon
 
     assert len(seen["rows"]) == 2
     assert len(sources["newspaper"]) == 3
+
+
+def test_resolve_pool_image_finds_prefixed_and_bare_paths(tmp_path):
+    module = _load_script()
+    target = tmp_path / "qaari-lines" / "train" / "x.png"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"png")
+    assert module.resolve_pool_image(tmp_path, "qaari-lines/train/x.png") == target
+    assert module.resolve_pool_image(tmp_path, "train/x.png") == target
+
+
+def test_resolve_pool_image_missing_name_raises_with_diagnostics(tmp_path):
+    import pytest
+
+    module = _load_script()
+    (tmp_path / "sub").mkdir()
+    with pytest.raises(FileNotFoundError) as info:
+        module.resolve_pool_image(tmp_path, "train/missing.png")
+    message = str(info.value)
+    assert str(tmp_path) in message
+    assert "sub/" in message

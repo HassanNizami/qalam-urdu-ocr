@@ -121,22 +121,88 @@ def newspaper_root() -> Path:
     return Path(os.environ.get("QALAM_NEWSPAPER_ROOT", PROJECT / "data/train-lines"))
 
 
+RESOLVE_BUDGET_S = 20.0
+_RESOLVED: dict[tuple[Path, str], Path] = {}
+_BASENAMES: dict[Path, dict[str, Path]] = {}
+
+
+def _root_levels(root: Path) -> list[str]:
+    """First two levels of root, for diagnostics."""
+    if not root.is_dir():
+        return [f"<{root} is not a directory>"]
+    lines: list[str] = []
+    for child in sorted(root.iterdir())[:40]:
+        lines.append(child.name + ("/" if child.is_dir() else ""))
+        if child.is_dir():
+            lines.extend(f"{child.name}/{grand.name}" + ("/" if grand.is_dir() else "")
+                         for grand in sorted(child.iterdir())[:40])
+    return lines
+
+
+def _basename_index(root: Path) -> dict[str, Path]:
+    """Map basename -> first file under root; one rglob per root, capped at RESOLVE_BUDGET_S."""
+    index = _BASENAMES.get(root)
+    if index is None:
+        index = {}
+        deadline = time.monotonic() + RESOLVE_BUDGET_S
+        for path in root.rglob("*"):
+            if path.is_file():
+                index.setdefault(path.name, path)
+            if time.monotonic() > deadline:
+                log(f"basename scan of {root} stopped after {RESOLVE_BUDGET_S:.0f}s")
+                break
+        _BASENAMES[root] = index
+    return index
+
+
+def resolve_pool_image(root: Path, rel: str) -> Path:
+    """Resolve a pool-relative image path under root; the first existing candidate wins."""
+    key = (root, rel)
+    cached = _RESOLVED.get(key)
+    if cached is not None:
+        return cached
+    rel_path = Path(rel)
+    for candidate in (root / rel_path, root / "qaari-lines" / rel_path,
+                      root / "data" / "train-lines" / rel_path):
+        if candidate.is_file():
+            _RESOLVED[key] = candidate
+            return candidate
+    found = _basename_index(root).get(rel_path.name)
+    if found is None:
+        raise FileNotFoundError(f"{rel} not found under {root}; root levels: {_root_levels(root)}")
+    _RESOLVED[key] = found
+    return found
+
+
 def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tuple[str, str]]]:
     """Return {source: [(image path, text)]}; sources with no usable rows are omitted."""
     sources: dict[str, list[tuple[str, str]]] = {name: [] for name in SOURCE_NAMES}
     if pool is not None:
         root = newspaper_root()
-        dropped = 0
+        dropped, missing, first_rows, last_error = 0, 0, [], ""
         for line in pool.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
+            if len(first_rows) < 3:
+                first_rows.append(line.strip())
             row = json.loads(line)
             rel, text = str(row["image"]), str(row.get("text", "")).strip()
             if Path(rel).parent.name != "train" or not text or looks_degenerate(text):
                 dropped += 1
                 continue
-            sources["newspaper"].append((str(root / rel), text))
-        log(f"pool kept {len(sources['newspaper']):,} newspaper lines, dropped {dropped:,}")
+            try:
+                path = resolve_pool_image(root, rel)
+            except FileNotFoundError as exc:
+                missing += 1
+                last_error = str(exc)
+                continue
+            sources["newspaper"].append((str(path), text))
+        if not sources["newspaper"] and missing:
+            raise FileNotFoundError(
+                f"no pool image resolved; root={root} first pool rows={first_rows} "
+                f"last miss: {last_error}")
+        log(f"pool kept {len(sources['newspaper']):,} newspaper lines, dropped {dropped:,}, "
+            f"unresolved {missing:,}")
     if utrset is not None:
         for label in sorted((utrset / "labels").glob("*.txt")):
             text = label.read_text(encoding="utf-8").split("\n")[0].strip()
