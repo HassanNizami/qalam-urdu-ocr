@@ -34,6 +34,7 @@ from ..engine.pipeline import PagePipeline
 from ..metrics import evaluate_all_presets, format_table
 from ..normalization import EVAL, LENIENT, RAW, diagnose, normalize, normalize_digits
 from ._compat import Context, _ServerBase
+from .models import available, backend_kind, is_configured, resolve
 from .schemas import (
     BatchItemModel,
     BatchResponse,
@@ -54,20 +55,55 @@ _PRESETS = {"raw": RAW, "eval": EVAL, "lenient": LENIENT}
 
 _backend: OcrBackend | None = None
 _pipeline: PagePipeline | None = None
+_checkpoint_pipelines: dict[str, PagePipeline] = {}
 
 
-def _get_backend() -> OcrBackend:
+def _get_backend(name: str = "newsprint") -> OcrBackend:
+    """Backend for model *name*: its registry path, served by the registry's kind.
+
+    ``utrnet`` when QALAM_UTRNET_CKPT is set (newsprint only). An unconfigured
+    newsprint keeps the legacy single-model backend from QALAM_BACKEND, built once.
+    """
     global _backend
-    if _backend is None:
-        _backend = build_backend()
-    return _backend
+    if name == "newsprint" and not is_configured(name):
+        if _backend is None:
+            _backend = build_backend()
+        return _backend
+    path, _ = resolve(name)
+    kwargs: dict[str, object] = {"model_id": str(path)}
+    kind = backend_kind(name)
+    if kind != "transformers":  # no kind keeps the QALAM_BACKEND default
+        kwargs["kind"] = kind
+    return build_backend(**kwargs)
 
 
-def _get_pipeline() -> PagePipeline:
+def _get_pipeline(name: str = "newsprint") -> PagePipeline:
     global _pipeline
-    if _pipeline is None:
-        _pipeline = PagePipeline(_get_backend())
-    return _pipeline
+    if name == "newsprint" and not is_configured(name):
+        if _pipeline is None:
+            _pipeline = PagePipeline(_get_backend(name))
+        return _pipeline
+    if name not in _checkpoint_pipelines:
+        _checkpoint_pipelines[name] = PagePipeline(_get_backend(name))
+    return _checkpoint_pipelines[name]
+
+
+def _select_model(model: str) -> tuple[str, Path | None]:
+    """Map a tool's ``model`` argument to ``(model_name, checkpoint)``.
+
+    ``auto`` is a placeholder until a documents checkpoint exists: it picks ``docs``
+    when that checkpoint is installed and ``newsprint`` otherwise (no image
+    classification yet). An unconfigured ``newsprint`` returns ``checkpoint=None`` so
+    the existing single-model backend is used unchanged. Any other missing checkpoint
+    raises :class:`~qalam_ocr.mcp_server.models.ModelUnavailable`.
+    """
+    name = model
+    if model == "auto":
+        name = "docs" if "docs" in available() else "newsprint"
+    if name == "newsprint" and not is_configured(name):
+        return name, None
+    checkpoint, _ = resolve(name)
+    return name, checkpoint
 
 
 def reset_runtime() -> None:
@@ -75,6 +111,7 @@ def reset_runtime() -> None:
     global _backend, _pipeline
     _backend = None
     _pipeline = None
+    _checkpoint_pipelines.clear()
 
 
 # --------------------------------------------------------------------------
@@ -261,6 +298,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         digit_style: Literal["preserve", "ascii", "urdu"] = "preserve",
         allow_remote: bool = False,
         abstain_threshold: float | None = None,
+        model: Literal["newsprint", "docs", "auto"] = "newsprint",
     ) -> OcrResponse:
         """Transcribe Urdu text from an image (line, paragraph, page or screenshot).
 
@@ -279,16 +317,22 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                 Confidence is the minimum over regions and is a *raw* model score,
                 so calibrate it first with :mod:`qalam_ocr.calibration` if you are
                 choosing a threshold from data.
+            model: newsprint (scanned newspaper pages, default), docs (clean
+                documents; not installed yet), or auto (placeholder: docs when
+                installed, otherwise newsprint; no image classification yet).
+                The checkpoint is set by QALAM_MODEL_NEWSPRINT / QALAM_MODEL_DOCS.
         """
+        name = model
+        try:
+            name, _ = _select_model(model)
+            pipeline = _get_pipeline(name)
+        except Exception as exc:
+            return OcrResponse(ok=False, model=name, error=f"backend unavailable: {exc}")
+
         try:
             image = load_image(image_source, allow_remote=allow_remote)
         except Exception as exc:
-            return OcrResponse(ok=False, error=f"{type(exc).__name__}: {exc}")
-
-        try:
-            pipeline = _get_pipeline()
-        except Exception as exc:
-            return OcrResponse(ok=False, error=f"backend unavailable: {exc}")
+            return OcrResponse(ok=False, model=name, error=f"{type(exc).__name__}: {exc}")
 
         try:
             result = pipeline.run(
@@ -302,14 +346,16 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         except BackendUnavailable as exc:
             return OcrResponse(
                 ok=False,
+                model=name,
                 error=f"backend unavailable: {exc}",
                 backend={"backend": os.environ.get("QALAM_BACKEND", "transformers")},
             )
         except Exception as exc:
-            return OcrResponse(ok=False, error=f"{type(exc).__name__}: {exc}")
+            return OcrResponse(ok=False, model=name, error=f"{type(exc).__name__}: {exc}")
 
         return OcrResponse(
             ok=True,
+            model=name,
             text=result.text,
             format=result.output_format,
             mode=result.mode,
@@ -335,6 +381,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         dpi: int = 200,
         output_format: Literal["text", "markdown"] = "markdown",
         mode: Literal["auto", "direct", "columns"] = "auto",
+        model: Literal["newsprint", "docs", "auto"] = "newsprint",
     ) -> OcrResponse:
         """OCR a PDF by rasterizing pages and running the page pipeline on each.
 
@@ -347,6 +394,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             dpi: Rasterization resolution; 200-300 for scans, 400 for small type.
             output_format: text or markdown (pages separated by headers).
             mode: auto, direct, or columns.
+            model: newsprint (default), docs, or auto (see urdu_ocr_image).
         """
         try:
             import pypdfium2 as pdfium  # optional dependency
@@ -360,11 +408,12 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             document = pdfium.PdfDocument(str(path))
             total = len(document)
             indexes = _parse_pages(pages, total)
-            pipeline = _get_pipeline()
+            name, _ = _select_model(model)
+            pipeline = _get_pipeline(name)
         except BackendUnavailable as exc:
             return OcrResponse(ok=False, error=f"backend unavailable: {exc}")
         except Exception as exc:
-            return OcrResponse(ok=False, error=f"{type(exc).__name__}: {exc}")
+            return OcrResponse(ok=False, model=model, error=f"{type(exc).__name__}: {exc}")
 
         sections: list[str] = []
         blocks: list[OcrBlockModel] = []
@@ -396,11 +445,12 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         text = "\n\n".join(sections)
         return OcrResponse(
             ok=True,
+            model=name,
             text=text if output_format == "markdown" else _strip_headers(text),
             format=output_format,
             mode=mode,
             resolved_mode=",".join(sorted(modes)),
-            backend=_get_backend().describe() if _backend else {},
+            backend=pipeline.backend.describe(),
             processing_ms=elapsed,
             block_count=len(blocks),
             blocks=blocks,
@@ -415,6 +465,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         paths: list[str],
         output_jsonl: str = "qalam_ocr_output.jsonl",
         mode: Literal["auto", "direct", "columns"] = "auto",
+        model: Literal["newsprint", "docs", "auto"] = "newsprint",
         ctx: Context | None = None,
     ) -> BatchResponse:
         """OCR many image files and write them to a JSONL corpus file.
@@ -426,6 +477,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             paths: Image files or directories (directories are scanned for images).
             output_jsonl: Destination JSONL path.
             mode: auto, direct, or columns.
+            model: newsprint (default), docs, or auto (see urdu_ocr_image).
             ctx: Injected by the MCP runtime for progress reporting.
         """
         try:
@@ -436,7 +488,8 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             return BatchResponse(ok=False, error="no image files matched the request")
 
         try:
-            pipeline = _get_pipeline()
+            name, _ = _select_model(model)
+            pipeline = _get_pipeline(name)
         except Exception as exc:
             return BatchResponse(ok=False, error=f"backend unavailable: {exc}")
 
@@ -485,7 +538,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         failed = sum(1 for item in items if not item.ok)
         return BatchResponse(
             ok=done > 0, processed=done, failed=failed,
-            output_jsonl=str(out_path), items=items,
+            output_jsonl=str(out_path), items=items, model=name,
         )
 
     return server

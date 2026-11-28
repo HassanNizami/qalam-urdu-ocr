@@ -62,6 +62,9 @@ class OcrResponse(BaseModel):
     abstain_threshold: float | None = Field(
         default=None,
         description="Threshold that was applied, or null when abstention was not requested")
+    model: str | None = Field(
+        default=None,
+        description="Checkpoint that produced the result: newsprint | docs (auto is resolved)")
     error: str | None = None
 
 
@@ -122,4 +125,5 @@ class BatchResponse(BaseModel):
     failed: int = 0
     output_jsonl: str | None = None
     items: list[BatchItemModel] = Field(default_factory=list)
+    model: str | None = None
     error: str | None = None

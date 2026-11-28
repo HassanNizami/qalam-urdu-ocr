@@ -312,7 +312,8 @@ class TransformersBackend:
 def build_backend(kind: str | None = None, **kwargs) -> OcrBackend:
     """Construct a backend from ``QALAM_BACKEND`` or *kind*.
 
-    Known kinds: ``echo`` (tests), ``transformers``, ``llamacpp`` (Phase 4),
+    Known kinds: ``echo`` (tests), ``transformers``, ``utrnet`` (the UTRNet-Large
+    state dict; ``model_id`` is read as its checkpoint path), ``llamacpp`` (Phase 4),
     ``vllm`` (Phase 4). Unknown kinds fail loudly instead of silently falling back
     to a wrong model.
     """
@@ -321,6 +322,10 @@ def build_backend(kind: str | None = None, **kwargs) -> OcrBackend:
         return EchoBackend()
     if kind == "transformers":
         return TransformersBackend(**kwargs)
+    if kind == "utrnet":
+        from .utrnet_backend import UtrnetBackend
+
+        return UtrnetBackend(**kwargs)
     if kind in {"llamacpp", "vllm"}:
         raise BackendUnavailable(
             f"{kind} backend is not implemented yet (scheduled with model export in "
