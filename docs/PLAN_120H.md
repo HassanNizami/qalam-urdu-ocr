@@ -53,3 +53,42 @@ NUST-UHWR being CC BY 4.0 is what makes the handwriting claim possible at all.
 - 18.42% render CER at step 7000 is not yet evidence of quality on real scans.
 - Handwriting data volume (2,465 lines) is small; augmentation and transfer from print are the bets.
 - Kaggle scheduling needed a re-push to start kernels; treat QUEUED >20 min as stale.
+
+## Variant: no UTRNet permission, no paid labels
+
+Decision input: the UTRNet authors have not replied, and commissioning ~10k transcriptions is off the
+table. Everything below therefore uses only data we can license or own.
+
+### What changes
+
+- The UTRNet-derived checkpoint stays a **research artefact** (CC BY-NC, already on Hugging Face).
+  It is not in the sellable MCP bundle and no SOTA claim rides on it.
+- The three shipped checkpoints are all trained from `urdu-ocr-1M` (MIT) plus our own mined lines
+  plus NUST-UHWR (CC BY 4.0, pending confirmation on Zenodo) plus renders from permissively
+  licensed fonts.
+- The documents claim is scored **zero-shot on UTRSet-Real and IIIT-Urdu** (evaluation only, which
+  their licences allow); the newspaper claim is scored on UNB 829 (evaluation only).
+
+### The three models
+
+| model | backbone | training data | claim target | risk |
+|---|---|---|---|---|
+| newspaper | HRNet-w32 + BiLSTM + CTC (33.66M) | 500k Nastaliq renders + 24,771 mined lines, repaired labels | lowest CER among permissive open-weight models on UNB (bar: TrOCR 15.9) | render-to-scan transfer |
+| documents | same backbone, Naskh-heavy mix | 1M Naskh renders + Nastaliq renders | lowest zero-shot CER among permissive models on UTRSet-Real and IIIT-Urdu | real-scan domain gap |
+| handwriting | same backbone, initialised from documents | NUST-UHWR lines + stroke/elastic augmentation | within 1.5 CER of ViLanOCR on NUST-UHWR | only ~2.5k lines |
+
+### Honest ceiling without clean real transcripts
+
+Fable's estimate was 7-9 % CER for a permissive newspaper model on synthetic plus filtered mined
+lines, with about a 25 % chance of <=6. The newspaper SOTA claim only needs to beat **TrOCR's 15.9**
+among permissive models, which is a materially lower bar than 6.76 and is reachable if the render-to-
+scan gap is handled (degradation augmentation, mined real lines in the mix).
+
+### Gates
+
+1. Newspaper: own-model UNB CER must be < 15.9 with permissive-only segmentation, else publish as
+   'competitive baseline' with no SOTA line.
+2. Documents: must beat the best permissive baseline we rerun (EasyOCR / PP-OCRv5 / Kraken /
+   Tesseract) on UTRSet-Real and IIIT by a CI excluding zero.
+3. Handwriting: must land within 1.5 CER of ViLanOCR on NUST-UHWR, else publish as an Apache-2.0
+   baseline.
