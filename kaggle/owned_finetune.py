@@ -1,0 +1,386 @@
+"""Fine-tune the clean-room HRNet+BiLSTM+CTC recogniser on our own line data.
+
+Starts from a checkpoint written by kaggle/owned_pretrain.py ({"model", "charset", "step",
+"val_cer"}); the charset must equal build_charset().
+
+Data: newspaper lines from --pool-jsonl (the filtered mined pool; train split only, degenerate
+labels dropped) and UTRSet-Real from --utrset-dir (labels/<stem>.txt with train/ or val/
+<stem>.jpg). Batches mix the sources in the proportions of --mix (newspaper,utrset), default
+0.8,0.2. The pool and mix rules follow kaggle/qalam_utrnet_ft.py; they are re-implemented here
+because that script imports the vendored UTRNet repo at import time.
+
+Per line: L, mirrored, height 32 keeping the aspect, padded to --imgW (owned_pretrain.preprocess).
+Lines wider than --imgW are skipped, not truncated.
+
+Validation: corpus line CER on held-out newspaper lines (never the 829 blocks), every
+--val-every steps and at the end. The best checkpoint goes to --out whenever it improves.
+
+Usage (Kaggle GPU; repo src/ on PYTHONPATH):
+  PYTHONPATH=src python kaggle/owned_finetune.py --init owned_pretrain.pt \
+      --pool-jsonl pool.jsonl --utrset-dir data/train-lines/utrset-real \
+      --steps 5000 --batch 16 --lr 1e-4 --max-hours 3 --out /kaggle/working/owned_finetune.pt
+
+Smoke test (no data, no network, no GPU, no files written):
+  PYTHONPATH=src python kaggle/owned_finetune.py --smoke
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import math
+import os
+import random
+import sys
+import time
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+from PIL import Image
+from torch import nn
+
+from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset
+
+PROJECT = Path(__file__).resolve().parents[1]
+SEED = 0
+SOURCE_NAMES = ("newspaper", "utrset")
+DEFAULT_MIX = "0.8,0.2"
+CLIP_NORM = 5.0
+SMOKE_TEXTS = ("ہمارے دفاتر اور حجرے", "عوام کیلئے ہر وقت کھلے", "پشاور این این آئی")
+SMOKE_LINES = 8
+
+
+def _sibling(name: str) -> Any:
+    """Load a kaggle/ sibling script by path (kaggle/ is not a package)."""
+    module = sys.modules.get(name)
+    if module is None:
+        path = Path(__file__).resolve().parent / f"{name}.py"
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module  # dataclasses look the module up by name
+        spec.loader.exec_module(module)
+    return module
+
+
+op = _sibling("owned_pretrain")
+Sample = op.Sample
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--init", type=Path, default=None,
+                        help="owned_pretrain checkpoint to start from (required unless --smoke)")
+    parser.add_argument("--pool-jsonl", dest="pool_jsonl", type=Path, default=None,
+                        help="filtered mined line pool: one {image, text} json object per line")
+    parser.add_argument("--utrset-dir", dest="utrset_dir", type=Path, default=None,
+                        help="UTRSet-Real directory holding labels/, train/ and val/")
+    parser.add_argument("--steps", type=int, default=5000, help="optimizer steps")
+    parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
+    parser.add_argument("--mix", default=DEFAULT_MIX, help="newspaper,utrset batch shares")
+    parser.add_argument("--val-lines", dest="val_lines", type=int, default=200)
+    parser.add_argument("--val-every", dest="val_every", type=int, default=500)
+    parser.add_argument("--max-hours", dest="max_hours", type=float, default=0.0,
+                        help="wall-clock budget; 0 = no limit")
+    parser.add_argument("--out", type=Path, default=Path("owned_finetune.pt"),
+                        help="best checkpoint path")
+    parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
+    parser.add_argument("--smoke", action="store_true",
+                        help="8 random lines, 3 fake references, 1 optimizer step; no data")
+    return parser.parse_args(argv)
+
+
+def log(message: str) -> None:
+    print(message, flush=True)
+
+
+# ---- data -------------------------------------------------------------------
+
+def looks_degenerate(text: str) -> bool:
+    """Drop labels that are almost certainly mining failures rather than real lines."""
+    words = text.split()
+    if len(text) < 8 or len(text) > 96 or len(words) < 2:
+        return True
+    if len(words) > 4 and len(set(words)) <= max(2, len(words) // 4):
+        return True                      # one word repeated: a decoding loop
+    return any(text.count(word) > max(3, len(words) // 2) for word in set(words))
+
+
+def newspaper_root() -> Path:
+    return Path(os.environ.get("QALAM_NEWSPAPER_ROOT", PROJECT / "data/train-lines"))
+
+
+def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[tuple[str, str]]]:
+    """Return {source: [(image path, text)]}; sources with no usable rows are omitted."""
+    sources: dict[str, list[tuple[str, str]]] = {name: [] for name in SOURCE_NAMES}
+    if pool is not None:
+        root = newspaper_root()
+        dropped = 0
+        for line in pool.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            rel, text = str(row["image"]), str(row.get("text", "")).strip()
+            if Path(rel).parent.name != "train" or not text or looks_degenerate(text):
+                dropped += 1
+                continue
+            sources["newspaper"].append((str(root / rel), text))
+        log(f"pool kept {len(sources['newspaper']):,} newspaper lines, dropped {dropped:,}")
+    if utrset is not None:
+        for label in sorted((utrset / "labels").glob("*.txt")):
+            text = label.read_text(encoding="utf-8").split("\n")[0].strip()
+            image = utrset / "train" / (label.stem + ".jpg")
+            if not image.exists():
+                image = utrset / "val" / (label.stem + ".jpg")
+            if image.exists() and text and not looks_degenerate(text):
+                sources["utrset"].append((str(image), text))
+    return {name: rows for name, rows in sources.items() if rows}
+
+
+def parse_mix(text: str, sources: dict[str, list]) -> dict[str, float]:
+    weights = [float(x) for x in text.split(",")]
+    if len(weights) != len(SOURCE_NAMES):
+        raise SystemExit(f"--mix needs {len(SOURCE_NAMES)} values: {','.join(SOURCE_NAMES)}")
+    mix = {n: w for n, w in zip(SOURCE_NAMES, weights, strict=True) if w > 0 and n in sources}
+    total = sum(mix.values())
+    if total <= 0:
+        raise SystemExit("--mix selects no available source")
+    return {name: weight / total for name, weight in mix.items()}
+
+
+class BatchMixer:
+    """Builds batches of (source, offset) keys with fixed per-batch proportions."""
+
+    def __init__(self, sources: dict[str, list], mix: dict[str, float], batch: int) -> None:
+        self.sources, self.mix, self.batch = sources, mix, batch
+        self.rng = random.Random(SEED)
+        self.cursors = {name: 0 for name in mix}
+
+    def next_keys(self) -> list[tuple[str, int]]:
+        keys: list[tuple[str, int]] = []
+        for name, share in self.mix.items():
+            take = max(1, round(self.batch * share))
+            size = len(self.sources[name])
+            for _ in range(take):
+                keys.append((name, self.cursors[name]))
+                self.cursors[name] = (self.cursors[name] + 1) % size
+        self.rng.shuffle(keys)
+        return keys[: self.batch]
+
+
+def read_sample(path: str, text: str, img_w: int, index: dict[str, int]) -> Sample | None:
+    try:
+        with Image.open(path) as image:
+            image.load()
+            sample = op.make_sample(image, text, img_w, index)
+    except OSError:
+        return None
+    if sample is None or not sample.target:
+        return None
+    return sample
+
+
+def sample_for(sources: dict[str, list], key: tuple[str, int], img_w: int,
+               index: dict[str, int], rng: random.Random) -> Sample:
+    """Load one training sample; on a missing or too-wide line, redraw from the same source."""
+    name, offset = key
+    rows = sources[name]
+    for _ in range(8):
+        path, text = rows[offset]
+        sample = read_sample(path, text, img_w, index)
+        if sample is not None:
+            return sample
+        offset = rng.randrange(len(rows))
+    raise RuntimeError(f"no usable {name} line after 8 draws")
+
+
+def build_validation(rows: list[tuple[str, str]], img_w: int, index: dict[str, int]) -> list[Sample]:
+    val: list[Sample] = []
+    for path, text in rows:
+        if not Path(path).exists():
+            raise SystemExit(f"validation image missing: {path}")
+        sample = read_sample(path, text, img_w, index)
+        if sample is not None:
+            val.append(sample)
+    if not val:
+        raise SystemExit("no usable validation lines; check --pool-jsonl and --imgW")
+    return val
+
+
+def prepare_data(args: argparse.Namespace, index: dict[str, int]
+                 ) -> tuple[dict[str, list], list[Sample]]:
+    sources = collect_sources(args.pool_jsonl, args.utrset_dir)
+    if not sources:
+        raise SystemExit("no training sources; pass --pool-jsonl and/or --utrset-dir")
+    rng = random.Random(SEED)
+    newspaper = list(sources.get("newspaper", []))
+    rng.shuffle(newspaper)
+    val = build_validation(newspaper[: args.val_lines], args.imgW, index)
+    sources["newspaper"] = newspaper[args.val_lines:]
+    for rows in sources.values():
+        rng.shuffle(rows)
+    sources = {name: rows for name, rows in sources.items() if rows}
+    for name, rows in sources.items():
+        log(f"{name}: {len(rows):,} train lines")
+    log(f"validation lines={len(val)} (held out from newspaper)")
+    return sources, val
+
+
+# ---- model ------------------------------------------------------------------
+
+def model_from_payload(payload: dict[str, Any], device: torch.device
+                       ) -> tuple[nn.Module, list[str]]:
+    """Build the recogniser from an owned_pretrain-format payload; charset must match."""
+    charset = list(payload["charset"])
+    if charset != build_charset():
+        raise ValueError("checkpoint charset differs from build_charset()")
+    model = HrnetCtcRecogniser(len(charset), pretrained=False)
+    model.load_state_dict(payload["model"])
+    return model.to(device), charset
+
+
+# ---- training ---------------------------------------------------------------
+
+def train(args: argparse.Namespace) -> None:
+    device = op.resolve_device(args.device)
+    use_amp = device.type == "cuda"
+    if args.init is None:
+        raise SystemExit("--init <owned_pretrain checkpoint> is required")
+    payload = torch.load(args.init, map_location="cpu", weights_only=True)
+    model, charset = model_from_payload(payload, device)
+    index = {ch: i for i, ch in enumerate(charset) if i > 0}
+    log(f"init={args.init} step={payload.get('step')} device={device} steps={args.steps} "
+        f"batch={args.batch} lr={args.lr} imgW={args.imgW} amp={use_amp}")
+
+    sources, val = prepare_data(args, index)
+    mix = parse_mix(args.mix, sources)
+    log("batch mix: " + ", ".join(f"{k}={v:.2f}" for k, v in mix.items()))
+
+    model.train()
+    ctc = nn.CTCLoss(blank=0, zero_infinity=True)
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: op.lr_factor(s, args.steps))
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
+    mixer = BatchMixer(sources, mix, args.batch)
+    rng = random.Random(SEED)
+    out = args.out
+    started = time.monotonic()
+    best, best_step, last_eval = math.inf, -1, -1
+    step, skipped = 0, 0
+    window: list[float] = []
+
+    def evaluate(at: int) -> None:
+        nonlocal best, best_step, last_eval
+        last_eval = at
+        cer = op.validate(model, val, charset, device, use_amp, args.batch)
+        improved = cer < best
+        if improved:
+            best, best_step = cer, at
+            op.save_checkpoint(out, model, charset, at, cer)
+        log(f"val step={at} line_cer={cer:.4f} best={best:.4f}@{best_step}"
+            f"{' saved' if improved else ''}")
+
+    while step < args.steps:
+        if args.max_hours > 0 and time.monotonic() - started > args.max_hours * 3600:
+            log(f"max-hours {args.max_hours} reached at step {step}")
+            break
+        batch = [sample_for(sources, key, args.imgW, index, rng) for key in mixer.next_keys()]
+        images, targets, lengths = op.collate(batch)
+        images = images.to(device)
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
+            logits = model(images)
+        log_probs = logits.float().log_softmax(-1).transpose(0, 1)   # [T, B, C]
+        input_lengths = torch.full((log_probs.size(1),), log_probs.size(0),
+                                   dtype=torch.long, device=device)
+        loss = ctc(log_probs, targets.to(device), input_lengths, lengths.to(device))
+        if not torch.isfinite(loss):
+            skipped += 1
+            if skipped > 200:
+                raise RuntimeError("too many non-finite losses; stopping")
+            continue
+        scaler.scale(loss).backward()
+        scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), CLIP_NORM)
+        scaler.step(opt)
+        scaler.update()
+        sched.step()
+        step += 1
+        window.append(loss.item())
+        if step % 50 == 0:
+            mean = sum(window) / len(window)
+            window.clear()
+            log(f"step={step} loss={mean:.4f} lr={opt.param_groups[0]['lr']:.2e} "
+                f"skipped={skipped}")
+        if step % args.val_every == 0:
+            evaluate(step)
+
+    if last_eval != step:
+        evaluate(step)
+    log(f"done steps={step} best_val_line_cer={best:.4f}@{best_step} checkpoint={out}")
+
+
+# ---- smoke ------------------------------------------------------------------
+
+def run_smoke(img_w: int) -> None:
+    started = time.perf_counter()
+    torch.manual_seed(SEED)
+    device = torch.device("cpu")
+    charset = build_charset()
+    index = {ch: i for i, ch in enumerate(charset) if i > 0}
+    rng = np.random.default_rng(SEED)
+    samples: list[Sample] = []
+    for i in range(SMOKE_LINES):
+        width = int(rng.integers(60, 181))
+        pixels = rng.integers(0, 256, size=(40, width), dtype=np.uint8)
+        image = Image.fromarray(pixels)
+        sample = op.make_sample(image, SMOKE_TEXTS[i % len(SMOKE_TEXTS)], img_w, index)
+        if sample is None or not sample.target:
+            raise RuntimeError("smoke line rejected; raise --imgW")
+        samples.append(sample)
+
+    # Round-trip the load path through an in-memory payload in the pretrain format.
+    seed_model = HrnetCtcRecogniser(len(charset), pretrained=False)
+    payload = {"model": seed_model.state_dict(), "charset": charset, "step": 0, "val_cer": 1.0}
+    model, charset = model_from_payload(payload, device)
+    model.train()
+    ctc = nn.CTCLoss(blank=0, zero_infinity=True)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
+    images, targets, lengths = op.collate(samples)
+    log_probs = model(images).log_softmax(-1).transpose(0, 1)
+    input_lengths = torch.full((log_probs.size(1),), log_probs.size(0), dtype=torch.long)
+    loss = ctc(log_probs, targets, input_lengths, lengths)
+    if not torch.isfinite(loss):
+        raise RuntimeError(f"smoke loss is not finite: {loss.item()}")
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    opt.step()
+
+    cer = op.validate(model, samples, charset, device, use_amp=False, batch=SMOKE_LINES)
+    if not (math.isfinite(cer) and cer >= 0):
+        raise RuntimeError(f"smoke CER is not valid: {cer}")
+    seconds = time.perf_counter() - started
+    print(f"smoke loss={loss.item():.4f} cer={cer:.4f} steps=1 lines={len(samples)} "
+          f"imgW={img_w} seconds={seconds:.2f}", flush=True)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
+    if args.smoke:
+        run_smoke(args.imgW)
+        return 0
+    if args.steps < 1 or args.batch < 1:
+        raise SystemExit("--steps and --batch must be >= 1")
+    if args.imgW % 32:
+        raise SystemExit("--imgW must be a multiple of 32 (HRNet downsampling)")
+    train(args)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
