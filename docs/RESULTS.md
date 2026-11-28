@@ -43,3 +43,11 @@ averaged per block. Artefacts: `data/kaggle-push/ft829-out3/utrnet-829-ft.json` 
 - With word boundaries copied from the reference (oracle, an upper bound, **not a result**):
   9.6 % WER. This identifies word segmentation, not glyph reading, as the dominant
   remaining error mass for a 47 M CTC recogniser.
+
+## Negative result: more fine-tuning hurt
+
+Extending the in-domain fine-tune from 1,000 to 2,000 steps improved the held-out
+mined-line dev CER (13.38 % -> 11.97 %) but degraded the benchmark: 6.97 % CER /
+27.50 % WER versus 6.76 / 23.79 at step 1000 (same 3-variant decode, artefact
+`data/kaggle-push/ft2-eval/utrnet-829-ft2.json`). The extra steps overfit the noisy
+mined labels (~22 % transcript error). The released checkpoint stays step 1000.
