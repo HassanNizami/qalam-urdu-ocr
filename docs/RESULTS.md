@@ -51,3 +51,12 @@ mined-line dev CER (13.38 % -> 11.97 %) but degraded the benchmark: 6.97 % CER /
 27.50 % WER versus 6.76 / 23.79 at step 1000 (same 3-variant decode, artefact
 `data/kaggle-push/ft2-eval/utrnet-829-ft2.json`). The extra steps overfit the noisy
 mined labels (~22 % transcript error). The released checkpoint stays step 1000.
+
+## Negative result: word-lexicon re-segmentation is exhausted
+
+Keeping decoded characters fixed and re-deciding spaces with a 16.5k-word lexicon +
+179k word bigrams (`kaggle/word_resegment.py`) does not improve the benchmark: across
+lambda-space {0.25, 0.5, 1.0} and lm-weight {0, 0.5, 1.0} the best macro WER is 23.721
+versus 23.789 baseline (-0.07) at a CER cost of +0.02. Together with the per-gap
+perceptron (-0.09), the space-repair route is closed; the recoverable mass is in
+characters (5.56 CER) and label quality, not post-hoc boundary repair.
