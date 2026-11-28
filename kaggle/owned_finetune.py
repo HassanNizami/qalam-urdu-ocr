@@ -10,7 +10,8 @@ labels dropped) and UTRSet-Real from --utrset-dir (labels/<stem>.txt with train/
 because that script imports the vendored UTRNet repo at import time.
 
 Per line: L, mirrored, height 32 keeping the aspect, padded to --imgW (owned_pretrain.preprocess).
-Lines wider than --imgW are skipped, not truncated.
+Lines wider than --imgW are fitted, not skipped: resized to --imgW wide (height shrinks below
+32, aspect kept) and centred vertically on white at 32.
 
 Validation: corpus line CER on held-out newspaper lines (never the 829 blocks), every
 --val-every steps and at the end. The best checkpoint goes to --out whenever it improves.
@@ -71,6 +72,29 @@ def _sibling(name: str) -> Any:
 
 op = _sibling("owned_pretrain")
 Sample = op.Sample
+LOG_EVERY = 500            # drawn samples between wide_fit counter lines
+
+
+def fit_preprocess(image: Image.Image, img_w: int) -> tuple[torch.Tensor, bool]:
+    """(tensor, wide). Narrow lines: owned_pretrain.preprocess (pad right). Wide lines: resize the
+    whole line to img_w (height shrinks below IMG_H), then centre it vertically on white."""
+    tensor = op.preprocess(image, img_w)
+    if tensor is not None:
+        return tensor, False
+    gray = image.convert("L").transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    w, h = gray.size
+    new_h = min(op.IMG_H, max(1, round(h * img_w / w)))
+    resized = gray.resize((img_w, new_h), Image.Resampling.BICUBIC)
+    canvas = Image.new("L", (img_w, op.IMG_H), 255)
+    canvas.paste(resized, (0, (op.IMG_H - new_h) // 2))
+    return torch.from_numpy(np.asarray(canvas, dtype=np.float32) / 255.0).unsqueeze(0), True
+
+
+def make_fit_sample(image: Any, text: str, img_w: int, index: dict[str, int]) -> tuple[Sample, bool]:
+    tensor, wide = fit_preprocess(op.to_pil(image), img_w)
+    ref = str(text).strip()
+    target = [index[ch] for ch in ref if ch in index]
+    return Sample(image=tensor, target=target, ref=ref), wide
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
@@ -266,19 +290,25 @@ class BatchMixer:
         return keys[: self.batch]
 
 
-def read_sample(path: str, text: str, img_w: int, index: dict[str, int]) -> Sample | None:
+def read_sample(path: str, text: str, img_w: int, index: dict[str, int],
+                stats: dict[str, int] | None = None) -> Sample | None:
+    """None only for a genuine read failure or a label with no charset characters.
+    stats (optional) counts drawn samples and the wide ones fitted to img_w."""
     try:
         with Image.open(path) as image:
             image.load()
-            sample = op.make_sample(image, text, img_w, index)
+            sample, wide = make_fit_sample(image, text, img_w, index)
     except OSError:
         return None
-    if sample is None or not sample.target:
+    if not sample.target:
         return None
+    if stats is not None:
+        stats["drawn"] = stats.get("drawn", 0) + 1
+        stats["wide_fit"] = stats.get("wide_fit", 0) + int(wide)
     return sample
 
 
-RESAMPLE_DRAWS = 64        # ~44% of the pool is wider than --imgW; 8 draws failed about 1 in 700
+RESAMPLE_DRAWS = 64        # only genuine read failures consume a draw; wide lines are fitted
 _missing_logged = False
 
 
@@ -301,8 +331,9 @@ def _re_resolve(line: Line) -> str:
 
 
 def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
-               index: dict[str, int], rng: random.Random) -> Sample:
-    """Load one sample from its stored absolute path; on a too-wide line, redraw from the same source."""
+               index: dict[str, int], rng: random.Random,
+               stats: dict[str, int] | None = None) -> Sample:
+    """Load one sample from its stored absolute path; redraw from the same source only on a read failure."""
     name, offset = key
     rows = sources[name]
     path = ""
@@ -311,8 +342,10 @@ def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
         path = line.path
         if not os.access(path, os.R_OK):
             path = _re_resolve(line)
-        sample = read_sample(path, line.text, img_w, index)
+        sample = read_sample(path, line.text, img_w, index, stats)
         if sample is not None:
+            if stats is not None and stats["drawn"] % LOG_EVERY == 0:
+                log(f"samples={stats['drawn']} wide_fit={stats['wide_fit']}")
             return sample
         offset = rng.randrange(len(rows))
     raise RuntimeError(f"no usable {name} line after {RESAMPLE_DRAWS} draws; last path {path}")
@@ -398,6 +431,7 @@ def train(args: argparse.Namespace) -> None:
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     mixer = BatchMixer(sources, mix, args.batch)
     rng = random.Random(SEED)
+    stats: dict[str, int] = {"drawn": 0, "wide_fit": 0}
     out = args.out
     started = time.monotonic()
     best, best_step, last_eval = math.inf, -1, -1
@@ -419,7 +453,8 @@ def train(args: argparse.Namespace) -> None:
         if args.max_hours > 0 and time.monotonic() - started > args.max_hours * 3600:
             log(f"max-hours {args.max_hours} reached at step {step}")
             break
-        batch = [sample_for(sources, key, args.imgW, index, rng) for key in mixer.next_keys()]
+        batch = [sample_for(sources, key, args.imgW, index, rng, stats)
+                 for key in mixer.next_keys()]
         images, targets, lengths = op.collate(batch)
         images = images.to(device)
         opt.zero_grad(set_to_none=True)

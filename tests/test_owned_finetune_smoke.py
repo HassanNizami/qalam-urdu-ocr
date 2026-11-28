@@ -175,3 +175,80 @@ def test_sample_for_raises_with_path_when_missing_everywhere(tmp_path, monkeypat
     with pytest.raises(FileNotFoundError) as info:
         module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0))
     assert str(image) in str(info.value)
+
+
+def _line_image(tmp_path, width, value=0, name="line.png"):
+    """32-high grayscale line image of the given width, filled with value."""
+    import numpy as np
+    from PIL import Image
+
+    path = tmp_path / name
+    Image.fromarray(np.full((32, width), value, dtype=np.uint8)).save(path)
+    return path
+
+
+def test_too_wide_line_is_fitted_not_dropped(tmp_path, monkeypatch):
+    import numpy as np
+
+    module, _, _, index = _pool_fixture(tmp_path, monkeypatch)
+    text = module.SMOKE_TEXTS[0]
+    path = _line_image(tmp_path, 2000, value=0, name="wide.png")
+
+    stats = {}
+    sample = module.read_sample(str(path), text, 800, index, stats)
+    assert sample is not None
+    assert tuple(sample.image.shape) == (1, 32, 800)
+    assert stats == {"drawn": 1, "wide_fit": 1}
+
+    # 2000x32 -> 800x13, centred: white above and below, dark band in rows 9..21.
+    pixels = sample.image[0].numpy()
+    assert np.all(pixels[0] == 1.0) and np.all(pixels[31] == 1.0)
+    assert np.all(pixels[:9] == 1.0) and np.all(pixels[22:] == 1.0)
+    assert np.all(pixels[9:22, :] < 0.5)
+
+    expected = len([ch for ch in text if ch in index])
+    assert len(sample.target) == expected > 0
+    assert sample.ref == text
+
+
+def test_narrow_line_still_right_pads_to_img_w(tmp_path, monkeypatch):
+    import numpy as np
+
+    module, _, _, index = _pool_fixture(tmp_path, monkeypatch)
+    text = module.SMOKE_TEXTS[0]
+    path = _line_image(tmp_path, 400, value=128, name="narrow.png")
+
+    stats = {}
+    sample = module.read_sample(str(path), text, 800, index, stats)
+    assert sample is not None
+    assert tuple(sample.image.shape) == (1, 32, 800)
+    assert stats == {"drawn": 1, "wide_fit": 0}
+
+    pixels = sample.image[0].numpy()
+    assert np.allclose(pixels[:, :400], 128 / 255.0)
+    assert np.all(pixels[:, 400:] == 1.0)
+
+    expected = len([ch for ch in text if ch in index])
+    assert len(sample.target) == expected > 0
+
+
+def test_wide_and_narrow_keep_the_same_text_length(tmp_path, monkeypatch):
+    module, _, _, index = _pool_fixture(tmp_path, monkeypatch)
+    text = module.SMOKE_TEXTS[1]
+    wide = module.read_sample(str(_line_image(tmp_path, 2000, name="w.png")), text, 800, index)
+    narrow = module.read_sample(str(_line_image(tmp_path, 300, name="n.png")), text, 800, index)
+    assert wide is not None and narrow is not None
+    assert wide.target == narrow.target
+    assert wide.ref == narrow.ref == text
+
+
+def test_sample_for_logs_wide_fit_counter_every_500_samples(tmp_path, monkeypatch, capsys):
+    import random
+
+    module, _, _, index = _pool_fixture(tmp_path, monkeypatch)
+    path = _line_image(tmp_path, 2000, name="wide2.png")
+    sources = {"newspaper": [module.Line(str(path), module.SMOKE_TEXTS[0], "")]}
+    stats = {"drawn": 499, "wide_fit": 7}
+    module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0), stats)
+    out = capsys.readouterr().out
+    assert "samples=500 wide_fit=8" in out, out
