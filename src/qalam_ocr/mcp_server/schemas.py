@@ -65,6 +65,11 @@ class OcrResponse(BaseModel):
     model: str | None = Field(
         default=None,
         description="Checkpoint that produced the result: newsprint | docs (auto is resolved)")
+    routed_by: str | None = Field(
+        default=None,
+        description=(
+            "How model was chosen: explicit (named by the caller) | router (model='auto' "
+            "picked the routed checkpoint) | fallback (routed checkpoint not installed)"))
     error: str | None = None
 
 
@@ -126,4 +131,6 @@ class BatchResponse(BaseModel):
     output_jsonl: str | None = None
     items: list[BatchItemModel] = Field(default_factory=list)
     model: str | None = None
+    routed_by: str | None = Field(
+        default=None, description="explicit | router | fallback (see OcrResponse.routed_by)")
     error: str | None = None

@@ -36,12 +36,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from statistics import fmean
+from typing import cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-
-from qalam_ocr.metrics import edit_distance  # noqa: E402
-from qalam_ocr.normalization import JIWER_COMPAT, normalize  # noqa: E402
 
 TRAIN_LABEL_DIRS = (
     ROOT / "data/train-lines/qaari-lines/labels",
@@ -67,6 +65,8 @@ class Lexicon:
 
 def build_lexicon(label_dirs: tuple[Path, ...] | list[Path], min_count: int) -> Lexicon:
     """Count words and bigrams over label files; keep words with count >= min_count."""
+    from qalam_ocr.normalization import JIWER_COMPAT, normalize
+
     unigram: Counter[str] = Counter()
     pairs: Counter[tuple[str, str]] = Counter()
     context: Counter[str] = Counter()
@@ -184,11 +184,17 @@ _STATE: dict[str, object] = {}
 
 def _resegment_job(item: tuple[str, str]) -> tuple[str, str]:
     uid, text = item
-    return uid, resegment_text(text, _STATE["lex"], _STATE["lm"], _STATE["lam"])  # type: ignore[arg-type]
+    lex = cast(Lexicon, _STATE["lex"])
+    lm_weight = cast(float, _STATE["lm"])
+    lambda_space = cast(float, _STATE["lam"])
+    return uid, resegment_text(text, lex, lm_weight, lambda_space)
 
 
 def _page_metrics(item: tuple[str, str]) -> tuple[int, int, int, int]:
     """(char edits, ref chars, word edits, ref words) for one page."""
+    from qalam_ocr.metrics import edit_distance
+    from qalam_ocr.normalization import JIWER_COMPAT, normalize
+
     ref_raw, hyp_raw = item
     ref = normalize(ref_raw, JIWER_COMPAT)
     hyp = normalize(hyp_raw, JIWER_COMPAT)

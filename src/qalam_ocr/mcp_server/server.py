@@ -35,6 +35,7 @@ from ..metrics import evaluate_all_presets, format_table
 from ..normalization import EVAL, LENIENT, RAW, diagnose, normalize, normalize_digits
 from ._compat import Context, _ServerBase
 from .models import available, backend_kind, is_configured, resolve
+from .router import Router
 from .schemas import (
     BatchItemModel,
     BatchResponse,
@@ -56,6 +57,7 @@ _PRESETS = {"raw": RAW, "eval": EVAL, "lenient": LENIENT}
 _backend: OcrBackend | None = None
 _pipeline: PagePipeline | None = None
 _checkpoint_pipelines: dict[str, PagePipeline] = {}
+_router = Router()
 
 
 def _get_backend(name: str = "newsprint") -> OcrBackend:
@@ -89,13 +91,13 @@ def _get_pipeline(name: str = "newsprint") -> PagePipeline:
 
 
 def _select_model(model: str) -> tuple[str, Path | None]:
-    """Map a tool's ``model`` argument to ``(model_name, checkpoint)``.
+    """Map an explicit ``model`` argument to ``(model_name, checkpoint)``.
 
-    ``auto`` is a placeholder until a documents checkpoint exists: it picks ``docs``
-    when that checkpoint is installed and ``newsprint`` otherwise (no image
-    classification yet). An unconfigured ``newsprint`` returns ``checkpoint=None`` so
-    the existing single-model backend is used unchanged. Any other missing checkpoint
-    raises :class:`~qalam_ocr.mcp_server.models.ModelUnavailable`.
+    ``auto`` needs an image, so the OCR tools route it per image with
+    :func:`_route_auto`. Without an image it picks ``docs`` when installed and
+    ``newsprint`` otherwise. An unconfigured ``newsprint`` returns ``checkpoint=None``
+    so the existing single-model backend is used unchanged. Any other missing
+    checkpoint raises :class:`~qalam_ocr.mcp_server.models.ModelUnavailable`.
     """
     name = model
     if model == "auto":
@@ -104,6 +106,13 @@ def _select_model(model: str) -> tuple[str, Path | None]:
         return name, None
     checkpoint, _ = resolve(name)
     return name, checkpoint
+
+
+def _route_auto(image: Image.Image) -> tuple[str, str]:
+    """``(model, routed_by)`` for ``model="auto"``: the router's pick, or its fallback."""
+    routed = _router.route(image)
+    chosen = _router.route_available(image)
+    return chosen, "router" if chosen == routed else "fallback"
 
 
 def reset_runtime() -> None:
