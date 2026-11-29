@@ -85,3 +85,21 @@ shift is exactly the risk Fable flagged.
 
 Next: pretrain v2 with the full 499,845-row Nastaliq set, 20k steps, and a real-scan val slice so the
 collapse is visible during training, then fine-tune again. Do not ship this checkpoint.
+
+## Owned-model collapse: isolation experiments (2026-11-29)
+
+Run on the released fine-tuned checkpoint (`hrnet_best.pt`, step 1000, val 36.2 %), CPU, greedy:
+
+| input | output length | note |
+|---|---|---|
+| mined line crops (1803x64) | 63-71 chars | reads text, ~36 % CER |
+| mined crops downscaled to 40 px then 24 px height | 63-67 chars | resolution is NOT the cause |
+| UNB line crops (480x42, the HR variant of the benchmark) | 0-6 chars | blank collapse |
+| UNB after autocontrast / 2x upscale / Otsu binarisation | 0-6 chars | preprocessing is NOT the cause |
+| UNB un-mirrored | 3-6 chars | mirroring is correct (mined un-mirrored also degrades) |
+| UNB HR vs LR variants | both collapse | the benchmark's "HR" is only 504 px wide |
+
+Conclusion: the collapse is a domain/scale sensitivity of the model, not a bug in mirroring, contrast, binarisation
+or resolution. The line recogniser was trained on long, high-contrast mined crops and does not transfer to the
+benchmark's narrow, low-contrast line crops. Fix = real-scan training data at benchmark-like quality (the 24k
+ALTO corpus plus our mined lines), a longer pretrain, and a real-scan validation slice during training.
