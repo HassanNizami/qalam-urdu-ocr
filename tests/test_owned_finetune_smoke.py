@@ -9,6 +9,10 @@ import re
 import sys
 from pathlib import Path
 
+import torch
+
+from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset
+
 SCRIPT = Path(__file__).resolve().parents[1] / "kaggle" / "owned_finetune.py"
 
 
@@ -30,6 +34,26 @@ def test_smoke_one_finite_loss_and_valid_cer(capsys):
     loss, cer = float(match.group(1)), float(match.group(2))
     assert math.isfinite(loss), loss
     assert math.isfinite(cer) and cer >= 0, cer
+
+
+def test_payload_without_backbone_loads_as_hrnet_w32():
+    module = _load_script()
+    charset = build_charset()
+    payload = {"model": HrnetCtcRecogniser(len(charset), pretrained=False).state_dict(),
+               "charset": charset}
+    model, _ = module.model_from_payload(payload, torch.device("cpu"))
+    assert model.backbone_name == "hrnet_w32"
+
+
+def test_payload_backbone_hrnet_w48_rebuilds_larger_model():
+    module = _load_script()
+    charset = build_charset()
+    seed = HrnetCtcRecogniser(len(charset), pretrained=False, backbone="hrnet_w48")
+    payload = {"model": seed.state_dict(), "charset": charset, "backbone": "hrnet_w48"}
+    del seed
+    model, _ = module.model_from_payload(payload, torch.device("cpu"))
+    assert model.backbone_name == "hrnet_w48"
+    assert sum(p.numel() for p in model.parameters()) > 60e6
 
 
 def test_batch_mixer_keeps_cycling_past_two_line_sources():

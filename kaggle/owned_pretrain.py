@@ -48,6 +48,17 @@ SHUFFLE_BUFFER = 1024
 SEED = 0
 SMOKE_BATCH = 32
 DEFAULT_DATA = "PuristanLabs1/urdu-ocr-1M"
+BACKBONES = ("hrnet_w32", "hrnet_w40", "hrnet_w48", "hrnet_w64")
+DEFAULT_BACKBONE = "hrnet_w32"
+DEFAULT_BATCH = 16
+LARGE_BACKBONE_BATCH = {"hrnet_w48": 12, "hrnet_w64": 8}
+
+
+def resolve_batch(batch: int | None, backbone: str) -> int:
+    """An explicit --batch wins; otherwise the larger backbones get a smaller micro-batch."""
+    if batch is not None:
+        return batch
+    return LARGE_BACKBONE_BATCH.get(backbone, DEFAULT_BATCH)
 
 
 @dataclass(frozen=True)
@@ -60,7 +71,9 @@ class Sample:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--steps", type=int, default=30000, help="optimizer steps")
-    parser.add_argument("--batch", type=int, default=16, help="micro-batch size")
+    parser.add_argument("--batch", type=int, default=None,
+                        help="micro-batch size; default 16 (hrnet_w48: 12, hrnet_w64: 8)")
+    parser.add_argument("--backbone", choices=BACKBONES, default=DEFAULT_BACKBONE)
     parser.add_argument("--accum", type=int, default=1, help="gradient accumulation micro-batches")
     parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
     parser.add_argument("--lr", type=float, default=5e-4)
@@ -289,11 +302,12 @@ def validate(model: nn.Module, val: list[Sample], charset: list[str], device: to
     return edits / max(total, 1)
 
 
-def save_checkpoint(path: Path, model: nn.Module, charset: list[str], step: int,
+def save_checkpoint(path: Path, model: HrnetCtcRecogniser, charset: list[str], step: int,
                     val_cer: float) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
-    torch.save({"model": state, "charset": charset, "step": step, "val_cer": val_cer}, path)
+    torch.save({"model": state, "charset": charset, "step": step, "val_cer": val_cer,
+                "backbone": model.backbone_name}, path)
 
 
 def resolve_device(name: str) -> torch.device:
@@ -310,7 +324,7 @@ def train(args: argparse.Namespace) -> None:
     log_path = Path(args.log)
     out_path = Path(args.out)
     log(log_path, f"start data={args.data} config={args.config} device={device} "
-                  f"steps={args.steps} batch={args.batch} accum={args.accum} "
+                  f"backbone={args.backbone} steps={args.steps} batch={args.batch} accum={args.accum} "
                   f"imgW={args.imgW} lr={args.lr} amp={use_amp}")
 
     val = load_validation(args, index)
@@ -318,7 +332,7 @@ def train(args: argparse.Namespace) -> None:
         raise RuntimeError("held-out validation slice is empty; check --data and --config")
     log(log_path, f"validation lines={len(val)}")
 
-    model = HrnetCtcRecogniser(len(charset), pretrained=False).to(device)
+    model = HrnetCtcRecogniser(len(charset), pretrained=False, backbone=args.backbone).to(device)
     model.train()
     ctc = nn.CTCLoss(blank=0, zero_infinity=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
@@ -431,6 +445,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.smoke:
         run_smoke(args.imgW)
         return 0
+    args.batch = resolve_batch(args.batch, args.backbone)
     if args.accum < 1 or args.batch < 1 or args.steps < 1:
         raise SystemExit("--batch, --accum and --steps must be >= 1")
     train(args)

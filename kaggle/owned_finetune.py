@@ -106,7 +106,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--utrset-dir", dest="utrset_dir", type=Path, default=None,
                         help="UTRSet-Real directory holding labels/, train/ and val/")
     parser.add_argument("--steps", type=int, default=5000, help="optimizer steps")
-    parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--batch", type=int, default=None,
+                        help="micro-batch size; default 16 (hrnet_w48: 12, hrnet_w64: 8)")
+    parser.add_argument("--backbone", choices=op.BACKBONES, default=None,
+                        help="optional check: the architecture always comes from --init "
+                             "(default: the checkpoint's backbone; hrnet_w32 if absent)")
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
     parser.add_argument("--mix", default=DEFAULT_MIX, help="newspaper,utrset batch shares")
@@ -402,7 +406,10 @@ def model_from_payload(payload: dict[str, Any], device: torch.device
     charset = list(payload["charset"])
     if charset != build_charset():
         raise ValueError("checkpoint charset differs from build_charset()")
-    model = HrnetCtcRecogniser(len(charset), pretrained=False)
+    backbone = payload.get("backbone", op.DEFAULT_BACKBONE)
+    if backbone not in op.BACKBONES:
+        raise ValueError(f"checkpoint backbone {backbone!r} is not one of {op.BACKBONES}")
+    model = HrnetCtcRecogniser(len(charset), pretrained=False, backbone=backbone)
     model.load_state_dict(payload["model"])
     return model.to(device), charset
 
@@ -416,9 +423,14 @@ def train(args: argparse.Namespace) -> None:
         raise SystemExit("--init <owned_pretrain checkpoint> is required")
     payload = torch.load(args.init, map_location="cpu", weights_only=True)
     model, charset = model_from_payload(payload, device)
+    if args.backbone is not None and args.backbone != model.backbone_name:
+        raise SystemExit(f"--backbone {args.backbone} differs from the --init checkpoint "
+                         f"({model.backbone_name}); the architecture comes from --init")
+    args.batch = op.resolve_batch(args.batch, model.backbone_name)
     index = {ch: i for i, ch in enumerate(charset) if i > 0}
-    log(f"init={args.init} step={payload.get('step')} device={device} steps={args.steps} "
-        f"batch={args.batch} lr={args.lr} imgW={args.imgW} amp={use_amp}")
+    log(f"init={args.init} backbone={model.backbone_name} step={payload.get('step')} "
+        f"device={device} steps={args.steps} batch={args.batch} lr={args.lr} "
+        f"imgW={args.imgW} amp={use_amp}")
 
     sources, val = prepare_data(args, index)
     mix = parse_mix(args.mix, sources)
@@ -539,7 +551,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.smoke:
         run_smoke(args.imgW)
         return 0
-    if args.steps < 1 or args.batch < 1:
+    if args.steps < 1 or (args.batch is not None and args.batch < 1):
         raise SystemExit("--steps and --batch must be >= 1")
     if args.imgW % 32:
         raise SystemExit("--imgW must be a multiple of 32 (HRNet downsampling)")
