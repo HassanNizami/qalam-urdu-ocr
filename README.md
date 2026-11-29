@@ -7,6 +7,23 @@ line segmenter, a UTRNet-Large recogniser fine-tuned on our own line crops, and 
 CTC prefix beam search with a character language model. It runs on one T4 GPU, or on
 CPU at lower speed.
 
+## Quickstart
+
+Install with `pip install -e .` and `pip install -e ".[mcp]"`, run the MCP server against a
+checkpoint, or score the UNB benchmark from the CLI. Step-by-step commands are in
+[QUICKSTART.md](QUICKSTART.md). Data and licence attribution are in [CREDITS.md](CREDITS.md).
+
+The research checkpoint is CC BY-NC-SA 4.0 and is not for commercial use.
+
+## What works today
+
+| Setup | Benchmark | CER % | WER % | Status |
+| --- | --- | ---: | ---: | --- |
+| Qalam pipeline: released checkpoint + CTC beam + char LM, with 3-variant layout selection | 829 UNB blocks, macro | **6.76** | **23.79** | Works. The selector thresholds were chosen on this benchmark (disclosed in [docs/RESULTS.md](docs/RESULTS.md)). |
+| Released checkpoint: CTC beam + char LM, no layout selection | 829 UNB blocks, macro | 7.24 | 25.57 | Works. |
+| Clean-line ceiling: beam search | 294 UTRSet-Real lines | 4.68 | not reported | Line-level only, not a page result. |
+| Owned model (own pretrain + fine-tune) | 829 UNB blocks, greedy | 90.71 | not reported | under development, 90.71 CER - do not use |
+
 ## Results
 
 Evaluation on the 829 UNB newspaper blocks, macro-averaged per block, using the
