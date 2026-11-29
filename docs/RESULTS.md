@@ -60,3 +60,28 @@ lambda-space {0.25, 0.5, 1.0} and lm-weight {0, 0.5, 1.0} the best macro WER is 
 versus 23.789 baseline (-0.07) at a CER cost of +0.02. Together with the per-gap
 perceptron (-0.09), the space-repair route is closed; the recoverable mass is in
 characters (5.56 CER) and label quality, not post-hoc boundary repair.
+
+## Owned model, first real run: collapse (2026-11-29)
+
+```
+fine-tune 1200 steps on 18,062 mined lines, val 200 mined lines
+  val line CER 41.17 (step 500) -> 36.22 (step 1000, best) -> 36.38 (1200)
+829 UNB evaluation (greedy)
+  macro CER 90.71, macro WER 99.75, len_ratio 0.101, 0.15 s/block
+```
+
+Diagnosis: this is **model quality**, not the page pipeline.
+- The in-domain line-level val already sat at 36 % CER, so the model cannot read real scans even
+  where segmentation is not involved. UTRNet-supervised fine-tuning reached 13.4 % on the same kind
+  of data.
+- The page path does pass sane line counts (layout probe: 7-21 line regions on five UNB pages), so a
+  segmentation bug is not the primary cause of 90 %.
+- len_ratio 0.101 means it emits about a tenth of the reference characters: the CTC head collapses to
+  blanks on out-of-domain scans.
+
+Root causes, ranked: (1) pretrain was only ~8,300 steps at 18.42 % render CER - too weak a backbone;
+(2) fine-tune was 1,200 steps at batch 8 (~9,600 samples), too little to adapt; (3) the render-to-scan
+shift is exactly the risk Fable flagged.
+
+Next: pretrain v2 with the full 499,845-row Nastaliq set, 20k steps, and a real-scan val slice so the
+collapse is visible during training, then fine-tune again. Do not ship this checkpoint.
