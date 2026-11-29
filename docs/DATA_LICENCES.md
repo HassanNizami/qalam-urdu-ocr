@@ -39,3 +39,22 @@
 | ViLanOCR (NUST-UHWR) | - | - | 1.10 % (weight licence NC-ND) |
 
 UTRNet's figures are 1 - reported character accuracy, not separately quoted CERs.
+
+## Update 2026-11-29: jugaadcolab TrainingData licensing evidence
+
+The TrainingData repository itself has **no LICENSE file**. However, the same author's earlier
+repository `rohanchn/bengali-ocr` (created 2021-05-04, description "training data and models")
+carries an **MIT License, Copyright (c) 2021 Rohan Chauhan**, and contains only a README plus that
+LICENSE.
+
+Assessment:
+- This is evidence of the author's licensing intent for his training data, not a formal licence for
+  the later `jugaadcolab/TrainingData` repository: a licence attaches per repository.
+- Risk is materially lower than an unlicensed corpus from an unrelated party (same author, explicit
+  MIT on a sibling data repository, academic context).
+- Defensible use: attribute the corpus and record the MIT declaration in CREDITS.md, noting that the
+  MIT text comes from the author's sibling repository. If the author or the department confirms in
+  writing, remove the caveat.
+
+Decision: usable for training with attribution and the caveat above; keep the note in the model card
+and CREDITS.md so the provenance claim stays true.
