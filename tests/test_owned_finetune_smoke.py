@@ -77,7 +77,7 @@ def test_val_jsonl_is_parsed_and_used_as_validation(tmp_path, monkeypatch):
     args = module.parse_args(["--val-jsonl", str(dev), "--utrset-dir", str(tmp_path)])
     assert args.val_jsonl == dev
 
-    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset: {
+    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset, *_: {
         "newspaper": [(f"/news/{i}.jpg", f"خبر {i}") for i in range(5)],
         "utrset": [("/clean/v0.jpg", "سطر 0"), ("/utr/train/t.jpg", "تربیت")],
     })
@@ -101,7 +101,7 @@ def test_without_val_jsonl_newspaper_slice_is_still_the_validation(tmp_path, mon
     args = module.parse_args(["--val-lines", "2", "--utrset-dir", str(tmp_path)])
     assert args.val_jsonl is None
 
-    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset: {
+    monkeypatch.setattr(module, "collect_sources", lambda pool, utrset, *_: {
         "newspaper": [(f"/news/{i}.jpg", f"خبر {i}") for i in range(5)],
     })
     seen = {}
@@ -276,3 +276,31 @@ def test_sample_for_logs_wide_fit_counter_every_500_samples(tmp_path, monkeypatc
     module.sample_for(sources, ("newspaper", 0), 800, index, random.Random(0), stats)
     out = capsys.readouterr().out
     assert "samples=500 wide_fit=8" in out, out
+
+
+def test_pool_any_split_keeps_rows_outside_train(tmp_path, monkeypatch):
+    """ALTO-style rows (book_a/x.png) are dropped by default and kept with pool_any_split."""
+    import numpy as np
+    from PIL import Image
+
+    module = _load_script()
+    rows = []
+    for name in ("x", "y"):
+        image = tmp_path / "book_a" / f"{name}.png"
+        image.parent.mkdir(exist_ok=True)
+        Image.fromarray(np.full((32, 120), 128, dtype=np.uint8)).save(image)
+        rows.append({"image": f"book_a/{name}.png", "text": module.SMOKE_TEXTS[0]})
+    rows.append({"image": "book_a/z.png", "text": ""})  # empty text: dropped either way
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    monkeypatch.setenv("QALAM_NEWSPAPER_ROOT", str(tmp_path))
+
+    default = module.collect_sources(pool, None)
+    assert "newspaper" not in default
+
+    any_split = module.collect_sources(pool, None, pool_any_split=True)
+    assert len(any_split["newspaper"]) == 2
+
+    args = module.parse_args(["--pool-jsonl", str(pool), "--pool-any-split"])
+    assert args.pool_any_split is True
+    assert module.parse_args(["--pool-jsonl", str(pool)]).pool_any_split is False

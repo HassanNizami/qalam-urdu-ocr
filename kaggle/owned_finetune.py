@@ -3,8 +3,8 @@
 Starts from a checkpoint written by kaggle/owned_pretrain.py ({"model", "charset", "step",
 "val_cer"}); the charset must equal build_charset().
 
-Data: newspaper lines from --pool-jsonl (the filtered mined pool; train split only, degenerate
-labels dropped) and UTRSet-Real from --utrset-dir (labels/<stem>.txt with train/ or val/
+Data: newspaper lines from --pool-jsonl (the filtered mined pool; train split only unless
+--pool-any-split, degenerate labels dropped) and UTRSet-Real from --utrset-dir (labels/<stem>.txt with train/ or val/
 <stem>.jpg). Batches mix the sources in the proportions of --mix (newspaper,utrset), default
 0.8,0.2. The pool and mix rules follow kaggle/qalam_utrnet_ft.py; they are re-implemented here
 because that script imports the vendored UTRNet repo at import time.
@@ -105,6 +105,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="filtered mined line pool: one {image, text} json object per line")
     parser.add_argument("--utrset-dir", dest="utrset_dir", type=Path, default=None,
                         help="UTRSet-Real directory holding labels/, train/ and val/")
+    parser.add_argument("--pool-any-split", dest="pool_any_split", action="store_true",
+                        help="keep pool rows from any directory, not only train/ "
+                             "(for ALTO-style alto-lines/<book>/<name>.png pools)")
     parser.add_argument("--steps", type=int, default=5000, help="optimizer steps")
     parser.add_argument("--batch", type=int, default=None,
                         help="micro-batch size; default 16 (hrnet_w48: 12, hrnet_w64: 8)")
@@ -209,7 +212,8 @@ class Line(NamedTuple):
     rel: str = ""
 
 
-def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[Line]]:
+def collect_sources(pool: Path | None, utrset: Path | None,
+                    pool_any_split: bool = False) -> dict[str, list[Line]]:
     """Return {source: [Line]} with absolute image paths; sources with no usable rows are omitted."""
     sources: dict[str, list[Line]] = {name: [] for name in SOURCE_NAMES}
     if pool is not None:
@@ -222,7 +226,8 @@ def collect_sources(pool: Path | None, utrset: Path | None) -> dict[str, list[Li
                 first_rows.append(line.strip())
             row = json.loads(line)
             rel, text = str(row["image"]), str(row.get("text", "")).strip()
-            if Path(rel).parent.name != "train" or not text or looks_degenerate(text):
+            wrong_split = not pool_any_split and Path(rel).parent.name != "train"
+            if wrong_split or not text or looks_degenerate(text):
                 dropped += 1
                 continue
             try:
@@ -370,7 +375,7 @@ def build_validation(rows: Sequence[Sequence[str]], img_w: int, index: dict[str,
 
 def prepare_data(args: argparse.Namespace, index: dict[str, int]
                  ) -> tuple[dict[str, list], list[Sample]]:
-    sources = collect_sources(args.pool_jsonl, args.utrset_dir)
+    sources = collect_sources(args.pool_jsonl, args.utrset_dir, args.pool_any_split)
     if not sources:
         raise SystemExit("no training sources; pass --pool-jsonl and/or --utrset-dir")
     rng = random.Random(SEED)
