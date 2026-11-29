@@ -288,5 +288,88 @@ class ScoringTests(unittest.TestCase):
                 score_run(path)
 
 
+
+
+# ---- kaggle/bench.py: cost and throughput arithmetic (no model load) ---------
+
+def _load_kaggle_bench():
+    import importlib.util
+    import sys
+
+    path = Path(__file__).resolve().parents[1] / "kaggle" / "bench.py"
+    spec = importlib.util.spec_from_file_location("kaggle_bench_script", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look the module up by name
+    spec.loader.exec_module(module)
+    return module
+
+
+class KaggleBenchArithmeticTests(unittest.TestCase):
+    def setUp(self):
+        import torch
+
+        self.bench = _load_kaggle_bench()
+        self.torch = torch
+
+    def test_thousand_pages_at_3_6_seconds_each_cost_exactly_the_hourly_rate(self):
+        # 1000 pages * 3.6 s = 3600 s = 1 hour, so $/1000 pages equals $/hour.
+        self.assertAlmostEqual(self.bench.dollars_per_1000_pages(3.6, 0.35), 0.35, places=12)
+        self.assertAlmostEqual(self.bench.dollars_per_1000_pages(3.6, 1.0), 1.0, places=12)
+
+    def test_cost_scales_linearly_with_seconds_and_rate(self):
+        # 0.36 s/page: 1000 pages = 360 s = 0.1 h, so at $0.35/h the cost is $0.035.
+        self.assertAlmostEqual(self.bench.dollars_per_1000_pages(0.36, 0.35), 0.035, places=12)
+        self.assertAlmostEqual(self.bench.dollars_per_1000_pages(7.2, 0.35), 0.70, places=12)
+
+    def test_pages_per_hour_is_3600_over_seconds_per_page(self):
+        self.assertEqual(self.bench.pages_per_hour(3.6), 1000.0)
+        self.assertEqual(self.bench.pages_per_hour(0.5), 7200.0)
+        with self.assertRaises(ValueError):
+            self.bench.pages_per_hour(0.0)
+
+    def test_seconds_per_line_handles_zero_lines(self):
+        self.assertEqual(self.bench.seconds_per_line(12.0, 4), 3.0)
+        self.assertIsNone(self.bench.seconds_per_line(1.0, 0))
+
+    def test_summary_has_every_key_and_correct_derived_values(self):
+        seconds = [2.0, 4.0]
+        lines = [10, 6]
+        scores = [{"cer": 0.10, "wer": 0.20, "len_ratio": 1.0},
+                  {"cer": 0.30, "wer": 0.40, "len_ratio": 0.5}]
+        summary = self.bench.summarise(Path("ckpt.pt"), self.torch.device("cpu"), 0.35,
+                                       seconds, lines, scores)
+        expected_keys = {
+            "checkpoint", "device", "pages", "lines", "lines_per_page", "total_seconds",
+            "s_per_page", "s_per_line", "pages_per_hour", "dollars_per_hour",
+            "dollars_per_1000_pages", "scored_pages", "macro_cer", "macro_wer", "len_ratio",
+        }
+        self.assertEqual(set(summary), expected_keys)
+        self.assertEqual(summary["pages"], 2)
+        self.assertEqual(summary["lines"], 16)
+        self.assertAlmostEqual(summary["lines_per_page"], 8.0)
+        self.assertAlmostEqual(summary["s_per_page"], 3.0)
+        self.assertAlmostEqual(summary["s_per_line"], 0.375)
+        self.assertAlmostEqual(summary["pages_per_hour"], 1200.0)
+        self.assertAlmostEqual(summary["dollars_per_1000_pages"], 3.0 * 1000 / 3600 * 0.35)
+        self.assertAlmostEqual(summary["macro_cer"], 20.0)
+        self.assertAlmostEqual(summary["macro_wer"], 30.0)
+        self.assertAlmostEqual(summary["len_ratio"], 0.75)
+
+    def test_summary_without_references_leaves_scores_empty(self):
+        summary = self.bench.summarise(Path("ckpt.pt"), self.torch.device("cpu"), 0.35,
+                                       [1.0], [3], [])
+        self.assertIsNone(summary["macro_cer"])
+        self.assertIsNone(summary["macro_wer"])
+        self.assertIsNone(summary["len_ratio"])
+        self.assertEqual(summary["scored_pages"], 0)
+
+    def test_compare_ratios_are_second_over_first(self):
+        base = {"macro_cer": 10.0, "s_per_page": 2.0}
+        other = {"macro_cer": 25.0, "s_per_page": 0.5}
+        ratios = self.bench.compare_ratios(base, other)
+        self.assertAlmostEqual(ratios["cer_ratio_B_over_A"], 2.5)
+        self.assertAlmostEqual(ratios["s_per_page_ratio_B_over_A"], 0.25)
+
+
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
