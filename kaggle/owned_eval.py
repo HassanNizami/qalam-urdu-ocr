@@ -15,6 +15,10 @@ Outputs:
 
 Usage (repo src/ on PYTHONPATH):
   python kaggle/owned_eval.py --checkpoint owned_finetune.pt --out logs/eval/owned-829.json
+Segmented mode (--segment): each block is cut with layout_rtl.detect_layout(page) (its own
+defaults), each line region is decoded, and the lines are joined with single spaces. A block
+with no usable regions is decoded as one whole-page line. Default (page mode) is unchanged.
+  python kaggle/owned_eval.py --checkpoint owned_finetune.pt --segment --out logs/eval/owned-829-seg.json
 Smoke test (8 random lines, 3 fake blocks; no data, no files written):
   python kaggle/owned_eval.py --smoke
 """
@@ -39,7 +43,7 @@ from qalam_ocr.bench.stitch import block_cer, stitch_lines
 from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset, decode_greedy
 from qalam_ocr.metrics import word_error_rate
 from qalam_ocr.normalization import JIWER_COMPAT
-from qalam_ocr.preprocess.layout_rtl import crop, detect_layout
+from qalam_ocr.preprocess.layout_rtl import TextRegion, crop, detect_layout
 
 LINE_GAP_RATIO = 0.08
 LINE_THRESHOLD_RATIO = 0.15
@@ -48,6 +52,7 @@ CROP_PAD = 4
 BLOCK_CAP = 800           # widest padded line per block, as in utrnet_eval.block_width
 PAD_MULTIPLE = 32         # HRNet downsamples by 32; widths must divide evenly
 JOURNAL_NAME = "journal-829-owned.jsonl"
+JOURNAL_SEGMENTED_NAME = "journal-829-owned-segmented.jsonl"  # never mixed with page mode
 DEFAULT_REFERENCES = Path("data/eval/unb-829/references.jsonl")
 SMOKE_TEXTS = ("ہمارے دفاتر اور حجرے", "عوام کیلئے ہر وقت کھلے", "پشاور این این آئی")
 SMOKE_BLOCK_SIZES = (3, 3, 2)
@@ -80,6 +85,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=Path("logs/eval/owned-829.json"),
                         help="summary JSON path; the journal is written beside it")
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
+    parser.add_argument("--segment", action="store_true",
+                        help="decode detect_layout line regions and join them with spaces")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, one decode and score")
     return parser.parse_args(argv)
@@ -107,12 +114,29 @@ def fit_line(piece: Image.Image, width: int) -> torch.Tensor:
     return tensor
 
 
-def decode_block(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                 device: torch.device, batch: int) -> list[str]:
+def _usable(regions: Sequence[TextRegion]) -> list[TextRegion]:
+    return [r for r in regions if r.height > 0 and r.width / r.height <= MAX_ASPECT]
+
+
+def line_regions(page: Image.Image) -> list[TextRegion]:
+    """Page-mode line regions: detect_layout with the eval's tuned gap and threshold."""
     layout = detect_layout(page, line_gap_ratio=LINE_GAP_RATIO,
                            line_threshold_ratio=LINE_THRESHOLD_RATIO)
-    pieces = [crop(page, region, pad=CROP_PAD) for region in layout.regions
-              if region.height > 0 and region.width / region.height <= MAX_ASPECT]
+    return _usable(layout.regions)
+
+
+def segment_regions(page: Image.Image) -> list[TextRegion]:
+    """Segmented-mode line regions: detect_layout with its own defaults, reading order kept."""
+    return _usable(detect_layout(page).regions)
+
+
+def segment_lines(page: Image.Image) -> list[Image.Image]:
+    """Padded crops of the segmented line regions, in the order detect_layout returns them."""
+    return [crop(page, region, pad=CROP_PAD) for region in segment_regions(page)]
+
+
+def decode_pieces(pieces: Sequence[Image.Image], model: torch.nn.Module, charset: list[str],
+                  device: torch.device, batch: int) -> list[str]:
     if not pieces:
         return []
     width = block_width(pieces)
@@ -123,6 +147,28 @@ def decode_block(page: Image.Image, model: torch.nn.Module, charset: list[str],
             images = torch.stack([fit_line(p, width) for p in chunk]).to(device)
             lines.extend(decode_greedy(model(images), charset))
     return lines
+
+
+def decode_block(page: Image.Image, model: torch.nn.Module, charset: list[str],
+                 device: torch.device, batch: int) -> list[str]:
+    pieces = [crop(page, region, pad=CROP_PAD) for region in line_regions(page)]
+    return decode_pieces(pieces, model, charset, device, batch)
+
+
+def join_segments(texts: Sequence[str]) -> str:
+    """Segmented transcript: each line normalised to single spaces, lines joined by one space."""
+    return " ".join(word for text in texts for word in text.split())
+
+
+def decode_segmented(page: Image.Image, model: torch.nn.Module, charset: list[str],
+                     device: torch.device, batch: int) -> tuple[str, int, bool]:
+    """Return (text, lines decoded, fell_back). No usable regions: decode the whole page as one line."""
+    pieces = segment_lines(page)
+    fell_back = not pieces
+    if fell_back:
+        pieces = [page]
+    lines = decode_pieces(pieces, model, charset, device, batch)
+    return join_segments(lines), len(pieces), fell_back
 
 
 def score_block(reference: str, text: str) -> dict[str, float]:
@@ -158,28 +204,41 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
             args.references.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
         rows = rows[: args.limit]
-    journal = args.out.with_name(JOURNAL_NAME)
+    journal = args.out.with_name(JOURNAL_SEGMENTED_NAME if args.segment else JOURNAL_NAME)
     done = load_journal(journal)
     journal.parent.mkdir(parents=True, exist_ok=True)
     print(f"blocks={len(rows)} resumed={sum(r['uid'] in done for r in rows)} device={device}",
           flush=True)
 
     scores: list[dict[str, float]] = []
+    line_counts: list[int] = []
+    fallback_blocks = 0
     started = time.perf_counter()
     for index, row in enumerate(rows, 1):
         uid = row["uid"]
         if uid in done:
-            text = done[uid]["text"]
+            record = done[uid]
+            text = record["text"]
             scores.append(score_block(row["reference"], text))
+            if "lines" in record:  # journals written before --segment carry no line count
+                line_counts.append(int(record["lines"]))
+            fallback_blocks += int(bool(record.get("fallback", False)))
         else:
             with Image.open(root / row["image"]) as handle:
                 page = handle.convert("RGB")
             t0 = time.perf_counter()
-            text = stitch_lines(decode_block(page, model, charset, device, args.batch))
+            if args.segment:
+                text, lines, fallback = decode_segmented(page, model, charset, device, args.batch)
+            else:
+                line_texts = decode_block(page, model, charset, device, args.batch)
+                text, lines, fallback = stitch_lines(line_texts), len(line_texts), False
             seconds = time.perf_counter() - t0
             score = score_block(row["reference"], text)
             scores.append(score)
-            record = {"uid": uid, "text": text, "cer": score["cer"], "seconds": round(seconds, 3)}
+            line_counts.append(lines)
+            fallback_blocks += int(fallback)
+            record = {"uid": uid, "text": text, "cer": score["cer"], "seconds": round(seconds, 3),
+                      "lines": lines, "fallback": fallback}
             with journal.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(record, ensure_ascii=False) + "\n")
         if index % 10 == 0:
@@ -194,6 +253,9 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
         "macro_wer": round(100 * _mean(s["wer"] for s in scores), 2),
         "len_ratio": round(_mean(s["len_ratio"] for s in scores), 3),
         "s_per_block": round(elapsed / max(1, len(scores)), 2),
+        "mode": "segmented" if args.segment else "page",
+        "mean_lines": round(_mean(line_counts), 2),
+        "fallback_blocks": fallback_blocks,
         "journal": str(journal),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
