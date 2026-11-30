@@ -26,6 +26,11 @@ Single-line mode (--no-segment): each block image is one text line. detect_layou
 whole image goes through the same fit_line + model path; each block records lines=1 and mode "single".
 Its journal is separate from page and segmented runs. --segment and --no-segment cannot be combined.
   python kaggle/owned_eval.py --checkpoint hand.pt --references nust-val.jsonl --no-segment --out logs/eval/nust-single.json
+Decoder (--decoder greedy|beam|beam_lm, default greedy): beam and beam_lm run ctc_beam.prefix_beam_search over
+each line's logits. Settings (alpha, beta, beam) come from --beam-params (default data/lm/beam_params.json);
+beam_lm also loads the char LM from --lm (default data/lm/charlm6-clean.json) once. Plain beam has no LM, so
+its alpha is 0. Beam journals are named -beam-<hash> / -beam_lm-<hash>, the hash covering the settings and LM files.
+  python kaggle/owned_eval.py --checkpoint owned_finetune.pt --no-segment --decoder beam_lm --out logs/eval/owned-beamlm.json
 Smoke test (8 random lines, 3 fake blocks; no data, no files written):
   python kaggle/owned_eval.py --smoke
 """
@@ -41,15 +46,18 @@ import re
 import sys
 import time
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 import numpy as np
 import torch
 from PIL import Image
 
 from qalam_ocr.bench.stitch import block_cer, stitch_lines
+from qalam_ocr.ctc_beam import prefix_beam_search
 from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset, decode_greedy
+from qalam_ocr.lm import CharLM
 from qalam_ocr.metrics import word_error_rate
 from qalam_ocr.normalization import JIWER_COMPAT
 from qalam_ocr.preprocess.layout_rtl import TextRegion, crop, detect_layout
@@ -64,6 +72,9 @@ JOURNAL_HASH_CHARS = 12  # hex digits of the checkpoint sha256 in the journal na
 DEFAULT_REFERENCES = Path("data/eval/unb-829/references.jsonl")
 SMOKE_TEXTS = ("ہمارے دفاتر اور حجرے", "عوام کیلئے ہر وقت کھلے", "پشاور این این آئی")
 SMOKE_BLOCK_SIZES = (3, 3, 2)
+DECODERS = ("greedy", "beam", "beam_lm")
+DEFAULT_BEAM_PARAMS = Path("data/lm/beam_params.json")
+DEFAULT_LM = Path("data/lm/charlm6-clean.json")
 
 
 def _sibling(name: str) -> Any:
@@ -99,6 +110,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="decode detect_layout line regions and join them with spaces")
     parser.add_argument("--no-segment", action="store_true",
                         help="treat each block image as exactly one line (no layout detection)")
+    parser.add_argument("--decoder", choices=DECODERS, default="greedy",
+                        help="greedy (default), beam (CTC prefix beam search) or beam_lm (beam + char LM)")
+    parser.add_argument("--beam-params", type=Path, default=DEFAULT_BEAM_PARAMS,
+                        help="beam settings JSON with alpha, beta, beam (beam and beam_lm)")
+    parser.add_argument("--lm", type=Path, default=DEFAULT_LM,
+                        help="char LM JSON (beam_lm only)")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, one decode and score")
     args = parser.parse_args(argv)
@@ -157,8 +174,73 @@ def block_line_images(page: Image.Image, no_segment: bool) -> list[Image.Image]:
     return segment_lines(page)
 
 
+def _fail(message: str) -> NoReturn:
+    print(f"owned_eval: error: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
+@dataclass(frozen=True)
+class Decoder:
+    """How per-line logits become text. kind: greedy, beam (prefix search, no LM) or beam_lm."""
+
+    kind: str = "greedy"
+    alpha: float = 0.0          # char LM weight; 0 for beam (no LM)
+    beta: float = 0.0           # per-character insertion bonus
+    beam: int = 0
+    params: Path | None = None  # beam params JSON the values came from
+    lm_path: Path | None = None
+    lm: Any = None              # loaded CharLM, beam_lm only
+
+    def describe(self) -> dict[str, Any]:
+        if self.kind == "greedy":
+            return {"type": "greedy"}
+        return {"type": self.kind, "alpha": self.alpha, "beta": self.beta, "beam": self.beam,
+                "lm": None if self.lm_path is None else str(self.lm_path),
+                "params": None if self.params is None else str(self.params)}
+
+
+GREEDY = Decoder()
+
+
+def build_decoder(args: argparse.Namespace) -> Decoder:
+    """Resolve --decoder once per run: beam settings from --beam-params; for beam_lm, the char LM from --lm.
+
+    Missing files exit 2 with a message, before any checkpoint is loaded.
+    """
+    if args.decoder == "greedy":
+        return GREEDY
+    if not args.beam_params.exists():
+        _fail(f"--decoder {args.decoder} needs beam settings, but --beam-params {args.beam_params} does not exist")
+    params = json.loads(args.beam_params.read_text(encoding="utf-8"))
+    missing = [key for key in ("alpha", "beta", "beam") if key not in params]
+    if missing:
+        _fail(f"--beam-params {args.beam_params} lacks {', '.join(missing)}")
+    beam = int(params["beam"])
+    if beam < 1:
+        _fail(f"--beam-params {args.beam_params}: beam must be >= 1")
+    if args.decoder == "beam":
+        return Decoder("beam", alpha=0.0, beta=float(params["beta"]), beam=beam, params=args.beam_params)
+    if not args.lm.exists():
+        _fail(f"--decoder beam_lm needs the char LM, but --lm {args.lm} does not exist")
+    return Decoder("beam_lm", alpha=float(params["alpha"]), beta=float(params["beta"]), beam=beam,
+                   params=args.beam_params, lm_path=args.lm, lm=CharLM.load(args.lm))
+
+
+def decode_logits(logits: torch.Tensor, charset: Sequence[str], decoder: Decoder = GREEDY) -> list[str]:
+    """[B, T, C] logits to one string per item: greedy via decode_greedy, else prefix_beam_search per item."""
+    if decoder.kind == "greedy":
+        return decode_greedy(logits, charset)
+    lm = decoder.lm if decoder.kind == "beam_lm" else None
+    texts: list[str] = []
+    for row in logits.detach().float().cpu().numpy():
+        prefix, _score = prefix_beam_search(row, blank=0, lm=lm, alpha=decoder.alpha, beta=decoder.beta,
+                                            beam=decoder.beam, chars=charset)
+        texts.append("".join(charset[idx] for idx in prefix))
+    return texts
+
+
 def decode_pieces(pieces: Sequence[Image.Image], model: torch.nn.Module, charset: list[str],
-                  device: torch.device, batch: int) -> list[str]:
+                  device: torch.device, batch: int, decoder: Decoder = GREEDY) -> list[str]:
     if not pieces:
         return []
     width = block_width(pieces)
@@ -167,14 +249,14 @@ def decode_pieces(pieces: Sequence[Image.Image], model: torch.nn.Module, charset
         for start in range(0, len(pieces), batch):
             chunk = pieces[start:start + batch]
             images = torch.stack([fit_line(p, width) for p in chunk]).to(device)
-            lines.extend(decode_greedy(model(images), charset))
+            lines.extend(decode_logits(model(images), charset, decoder))
     return lines
 
 
 def decode_block(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                 device: torch.device, batch: int) -> list[str]:
+                 device: torch.device, batch: int, decoder: Decoder = GREEDY) -> list[str]:
     pieces = [crop(page, region, pad=CROP_PAD) for region in line_regions(page)]
-    return decode_pieces(pieces, model, charset, device, batch)
+    return decode_pieces(pieces, model, charset, device, batch, decoder)
 
 
 def join_segments(texts: Sequence[str]) -> str:
@@ -183,20 +265,20 @@ def join_segments(texts: Sequence[str]) -> str:
 
 
 def decode_segmented(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                     device: torch.device, batch: int) -> tuple[str, int, bool]:
+                     device: torch.device, batch: int, decoder: Decoder = GREEDY) -> tuple[str, int, bool]:
     """Return (text, lines decoded, fell_back). No usable regions: decode the whole page as one line."""
     pieces = segment_lines(page)
     fell_back = not pieces
     if fell_back:
         pieces = [page]
-    lines = decode_pieces(pieces, model, charset, device, batch)
+    lines = decode_pieces(pieces, model, charset, device, batch, decoder)
     return join_segments(lines), len(pieces), fell_back
 
 
 def decode_single(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                  device: torch.device, batch: int) -> tuple[str, int, bool]:
+                  device: torch.device, batch: int, decoder: Decoder = GREEDY) -> tuple[str, int, bool]:
     """--no-segment: the whole block image is one line. Returns (text, lines decoded, fell_back=False)."""
-    lines = decode_pieces(block_line_images(page, no_segment=True), model, charset, device, batch)
+    lines = decode_pieces(block_line_images(page, no_segment=True), model, charset, device, batch, decoder)
     return stitch_lines(lines), len(lines), False
 
 
@@ -222,10 +304,23 @@ def checkpoint_digest(path: Path) -> str:
     return digest.hexdigest()[:JOURNAL_HASH_CHARS]
 
 
+def decoder_digest(args: argparse.Namespace) -> str:
+    """Digest of the beam settings: params bytes, plus LM bytes for beam_lm (JOURNAL_HASH_CHARS hex digits).
+
+    Changing --beam-params or --lm, or editing either file, gives a new journal, so old hypotheses never resume.
+    """
+    paths = [args.beam_params] + ([args.lm] if args.decoder == "beam_lm" else [])
+    digest = hashlib.sha256()
+    for path in paths:
+        digest.update(path.read_bytes() if path.exists() else b"")
+    return digest.hexdigest()[:JOURNAL_HASH_CHARS]
+
+
 def journal_mode(args: argparse.Namespace) -> str:
-    if args.no_segment:
-        return "single"
-    return "segmented" if args.segment else "page"
+    mode = "single" if args.no_segment else ("segmented" if args.segment else "page")
+    if args.decoder == "greedy":
+        return mode
+    return f"{mode}-{args.decoder}-{decoder_digest(args)}"
 
 
 def resolve_journal(args: argparse.Namespace) -> Path | None:
@@ -256,6 +351,7 @@ def load_journal(path: Path) -> dict[str, dict[str, Any]]:
 def run_eval(args: argparse.Namespace) -> dict[str, Any]:
     if args.checkpoint is None:
         raise SystemExit("--checkpoint is required (or pass --smoke)")
+    decoder = build_decoder(args)
     device = op.resolve_device(args.device)
     model, charset = load_model(args.checkpoint, device)
     root = args.references.parent
@@ -287,11 +383,11 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
                 page = handle.convert("RGB")
             t0 = time.perf_counter()
             if args.no_segment:
-                text, lines, fallback = decode_single(page, model, charset, device, args.batch)
+                text, lines, fallback = decode_single(page, model, charset, device, args.batch, decoder)
             elif args.segment:
-                text, lines, fallback = decode_segmented(page, model, charset, device, args.batch)
+                text, lines, fallback = decode_segmented(page, model, charset, device, args.batch, decoder)
             else:
-                line_texts = decode_block(page, model, charset, device, args.batch)
+                line_texts = decode_block(page, model, charset, device, args.batch, decoder)
                 text, lines, fallback = stitch_lines(line_texts), len(line_texts), False
             seconds = time.perf_counter() - t0
             score = score_block(row["reference"], text)
@@ -317,6 +413,7 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
         "mode": "single" if args.no_segment else ("segmented" if args.segment else "page"),
         "mean_lines": round(_mean(line_counts), 2),
         "fallback_blocks": fallback_blocks,
+        "decoder": decoder.describe(),
         "journal": str(journal),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
