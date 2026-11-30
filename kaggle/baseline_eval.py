@@ -38,7 +38,20 @@ def _rate(ref: list, hyp: list) -> float:
     return edit_distance(ref, hyp) / len(ref)
 
 
-def _load_easyocr(threads: int):
+def load_rgb_array(path: str | Path):
+    """Decode any PIL-readable image (palette, 1-bit, RGBA, ...) to an HxWx3 uint8 array.
+
+    EasyOCR's paragraph grouping crashes OpenCV on some inputs when given a path, so the
+    engine always receives a clean RGB array.
+    """
+    import numpy as np
+    from PIL import Image
+
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"))
+
+
+def _load_easyocr(threads: int, paragraph: bool = False):
     import easyocr
     import torch
 
@@ -48,7 +61,7 @@ def _load_easyocr(threads: int):
     reader = easyocr.Reader(["ur"], gpu=False, verbose=False)
 
     def run(path: str) -> str:
-        return " ".join(reader.readtext(path, detail=0, paragraph=True))
+        return " ".join(reader.readtext(load_rgb_array(path), detail=0, paragraph=paragraph))
 
     return run
 
@@ -74,6 +87,8 @@ def main() -> int:
     parser.add_argument("--engine", required=True, choices=["easyocr", "tesseract"])
     parser.add_argument("--limit", type=int, default=0, help="first N rows; 0 = all")
     parser.add_argument("--threads", type=int, default=4, help="torch threads (EasyOCR)")
+    parser.add_argument("--easyocr-paragraph", action="store_true",
+                        help="EasyOCR paragraph grouping (off: it can crash OpenCV)")
     parser.add_argument("--jsonl", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
@@ -89,7 +104,8 @@ def main() -> int:
         _fail(f"no rows in {args.jsonl}")
 
     load_start = time.perf_counter()
-    run = _load_easyocr(args.threads) if args.engine == "easyocr" else _load_tesseract()
+    run = (_load_easyocr(args.threads, args.easyocr_paragraph) if args.engine == "easyocr"
+           else _load_tesseract())
     load_seconds = time.perf_counter() - load_start
 
     cers: list[float] = []
