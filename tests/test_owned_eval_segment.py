@@ -6,6 +6,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
 from PIL import Image, ImageDraw
 
 SCRIPT = Path(__file__).resolve().parents[1] / "kaggle" / "owned_eval.py"
@@ -56,3 +57,35 @@ def test_segment_flag_defaults_off():
     module = _load_script()
     assert module.parse_args([]).segment is False
     assert module.parse_args(["--segment"]).segment is True
+
+
+def test_no_segment_flag_defaults_off():
+    module = _load_script()
+    assert module.parse_args([]).no_segment is False
+    assert module.parse_args(["--no-segment"]).no_segment is True
+
+
+def test_block_line_images_no_segment_is_the_whole_page():
+    module = _load_script()
+    page = _synthetic_page()
+
+    images = module.block_line_images(page, no_segment=True)
+    assert len(images) == 1
+    assert images[0] is page
+
+
+def test_block_line_images_segmented_yields_several_lines():
+    module = _load_script()
+    page = _synthetic_page()
+
+    images = module.block_line_images(page, no_segment=False)
+    assert len(images) > 1
+    assert images == module.segment_lines(page)
+
+
+def test_cli_rejects_segment_with_no_segment(capsys):
+    module = _load_script()
+    with pytest.raises(SystemExit) as raised:
+        module.main(["--checkpoint", "unused.pt", "--segment", "--no-segment"])
+    assert raised.value.code == 2
+    assert "mutually exclusive" in capsys.readouterr().err

@@ -19,6 +19,10 @@ Segmented mode (--segment): each block is cut with layout_rtl.detect_layout(page
 defaults), each line region is decoded, and the lines are joined with single spaces. A block
 with no usable regions is decoded as one whole-page line. Default (page mode) is unchanged.
   python kaggle/owned_eval.py --checkpoint owned_finetune.pt --segment --out logs/eval/owned-829-seg.json
+Single-line mode (--no-segment): each block image is one text line. detect_layout is skipped and the
+whole image goes through the same fit_line + model path; each block records lines=1 and mode "single".
+Its journal is separate from page and segmented runs. --segment and --no-segment cannot be combined.
+  python kaggle/owned_eval.py --checkpoint hand.pt --references nust-val.jsonl --no-segment --out logs/eval/nust-single.json
 Smoke test (8 random lines, 3 fake blocks; no data, no files written):
   python kaggle/owned_eval.py --smoke
 """
@@ -53,6 +57,7 @@ BLOCK_CAP = 800           # widest padded line per block, as in utrnet_eval.bloc
 PAD_MULTIPLE = 32         # HRNet downsamples by 32; widths must divide evenly
 JOURNAL_NAME = "journal-829-owned.jsonl"
 JOURNAL_SEGMENTED_NAME = "journal-829-owned-segmented.jsonl"  # never mixed with page mode
+JOURNAL_SINGLE_NAME = "journal-owned-single.jsonl"  # --no-segment; never mixed with the others
 DEFAULT_REFERENCES = Path("data/eval/unb-829/references.jsonl")
 SMOKE_TEXTS = ("ہمارے دفاتر اور حجرے", "عوام کیلئے ہر وقت کھلے", "پشاور این این آئی")
 SMOKE_BLOCK_SIZES = (3, 3, 2)
@@ -87,9 +92,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
     parser.add_argument("--segment", action="store_true",
                         help="decode detect_layout line regions and join them with spaces")
+    parser.add_argument("--no-segment", action="store_true",
+                        help="treat each block image as exactly one line (no layout detection)")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, one decode and score")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.segment and args.no_segment:
+        parser.error("--segment and --no-segment are mutually exclusive; pass only one")
+    return args
 
 
 def block_width(pieces: Sequence[Image.Image]) -> int:
@@ -135,6 +145,13 @@ def segment_lines(page: Image.Image) -> list[Image.Image]:
     return [crop(page, region, pad=CROP_PAD) for region in segment_regions(page)]
 
 
+def block_line_images(page: Image.Image, no_segment: bool) -> list[Image.Image]:
+    """Line images for one block: the whole page as one line when no_segment, else the segmented crops."""
+    if no_segment:
+        return [page]
+    return segment_lines(page)
+
+
 def decode_pieces(pieces: Sequence[Image.Image], model: torch.nn.Module, charset: list[str],
                   device: torch.device, batch: int) -> list[str]:
     if not pieces:
@@ -171,6 +188,13 @@ def decode_segmented(page: Image.Image, model: torch.nn.Module, charset: list[st
     return join_segments(lines), len(pieces), fell_back
 
 
+def decode_single(page: Image.Image, model: torch.nn.Module, charset: list[str],
+                  device: torch.device, batch: int) -> tuple[str, int, bool]:
+    """--no-segment: the whole block image is one line. Returns (text, lines decoded, fell_back=False)."""
+    lines = decode_pieces(block_line_images(page, no_segment=True), model, charset, device, batch)
+    return stitch_lines(lines), len(lines), False
+
+
 def score_block(reference: str, text: str) -> dict[str, float]:
     score = block_cer(reference, [text])
     return {"cer": score["cer"], "wer": word_error_rate(reference, text, config=JIWER_COMPAT),
@@ -204,7 +228,13 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
             args.references.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
         rows = rows[: args.limit]
-    journal = args.out.with_name(JOURNAL_SEGMENTED_NAME if args.segment else JOURNAL_NAME)
+    if args.no_segment:
+        journal_name = JOURNAL_SINGLE_NAME
+    elif args.segment:
+        journal_name = JOURNAL_SEGMENTED_NAME
+    else:
+        journal_name = JOURNAL_NAME
+    journal = args.out.with_name(journal_name)
     done = load_journal(journal)
     journal.parent.mkdir(parents=True, exist_ok=True)
     print(f"blocks={len(rows)} resumed={sum(r['uid'] in done for r in rows)} device={device}",
@@ -227,7 +257,9 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
             with Image.open(root / row["image"]) as handle:
                 page = handle.convert("RGB")
             t0 = time.perf_counter()
-            if args.segment:
+            if args.no_segment:
+                text, lines, fallback = decode_single(page, model, charset, device, args.batch)
+            elif args.segment:
                 text, lines, fallback = decode_segmented(page, model, charset, device, args.batch)
             else:
                 line_texts = decode_block(page, model, charset, device, args.batch)
@@ -253,7 +285,7 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
         "macro_wer": round(100 * _mean(s["wer"] for s in scores), 2),
         "len_ratio": round(_mean(s["len_ratio"] for s in scores), 3),
         "s_per_block": round(elapsed / max(1, len(scores)), 2),
-        "mode": "segmented" if args.segment else "page",
+        "mode": "single" if args.no_segment else ("segmented" if args.segment else "page"),
         "mean_lines": round(_mean(line_counts), 2),
         "fallback_blocks": fallback_blocks,
         "journal": str(journal),
