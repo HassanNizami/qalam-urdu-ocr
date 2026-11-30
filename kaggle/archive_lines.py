@@ -9,6 +9,9 @@ Output: <out>/<id>/<page>_L<nnn>.png + <page>_L<nnn>.txt, where <page> is the
         lines not written. A LINE split at a column gutter is written as one crop per
         segment, <page>_L<nnn>_C<k>.png (k 1-based); unsplit lines keep <page>_L<nnn>.png.
         Crops whose grayscale stddev is below --min-std are dropped (near_blank).
+        --save-format jpg writes <page>_L<nnn>.jpg instead of .png (same stem, same ledger keys).
+        --save-height N downscales a saved crop to N px tall (aspect kept, never upscaled).
+        Ledger rows also carry stored_w / stored_h, the saved image size; w / h stay the canvas.
         <out>/ledger.jsonl: one row per written crop.
 
 Text is archive.org's own OCR: a draft label (ocr_origin "djvu"), never human-verified.
@@ -39,6 +42,8 @@ from PIL import Image, ImageStat
 MARGIN_PX = 2  # padding in px on each side of a line crop
 MIN_STD_DEFAULT = 8.0  # grayscale stddev below this is near-blank (CLI --min-std)
 COLUMN_GAP_RATIO_DEFAULT = 0.06  # gap / page width that splits a line (CLI --column-gap-ratio)
+SAVE_FORMATS = {"png": ".png", "jpg": ".jpg"}  # CLI --save-format -> file extension
+JPG_QUALITY = 92  # PIL quality for --save-format jpg, with 4:4:4 subsampling
 USER_AGENT = "qalam-ocr/0.1"
 TIMEOUT_S = 60
 ATTEMPTS = 2
@@ -216,6 +221,17 @@ def crop_line(
     return page_image.crop(crop)
 
 
+def _fit_height(image: Image.Image, height: int) -> Image.Image:
+    """Downscale to height px with LANCZOS, keeping the aspect ratio.
+
+    height 0, or an image already that short or shorter, is returned unchanged.
+    """
+    if height <= 0 or image.height <= height:
+        return image
+    width = max(1, round(image.width * height / image.height))
+    return image.resize((width, height), Image.Resampling.LANCZOS)
+
+
 def line_skip_reason(words: list[Word], width: int, height: int) -> str | None:
     if not line_text(words):
         return "no_usable_words"
@@ -314,11 +330,14 @@ def ledger_row(
     crop_std: float,
     segment: int,
     segments: int,
+    ext: str,
+    stored_w: int,
+    stored_h: int,
 ) -> dict:
     x1, y1, x2, y2 = crop
     confs = [w.conf for w in words if w.conf is not None]
     return {
-        "image": f"{item}/{stem}.png",
+        "image": f"{item}/{stem}{ext}",
         "text": text,
         "item": item,
         "page": page.page_number,
@@ -338,6 +357,8 @@ def ledger_row(
         "crop_std": crop_std,
         "segment": segment,
         "segments": segments,
+        "stored_w": stored_w,
+        "stored_h": stored_h,
     }
 
 
@@ -354,10 +375,11 @@ class PageOutcome:
 
 def _convert_page(
     item: str, page: Page, pending: list[Segment], rights: str, item_dir: Path, min_std: float,
+    save_height: int, save_format: str,
 ) -> PageOutcome:
     """Fetch one page image, then crop and save its pending segments. Runs in a worker thread.
 
-    Writes PNG/TXT files only; ledger rows are returned for the calling thread to write.
+    Writes image/TXT files only; ledger rows are returned for the calling thread to write.
     The image is opened here, inside the worker, so PIL objects never cross threads.
     """
     outcome = PageOutcome()
@@ -373,6 +395,7 @@ def _convert_page(
         outcome.size_mismatch = True
         return outcome
     item_dir.mkdir(parents=True, exist_ok=True)
+    ext = SAVE_FORMATS[save_format]
     for seg in pending:
         text = line_text(seg.words)
         box = line_box(seg.words)
@@ -384,12 +407,18 @@ def _convert_page(
         if min_std > 0 and crop_std < min_std:
             outcome.near_blank += 1
             continue
-        piece.save(item_dir / f"{seg.stem}.png")
+        piece = _fit_height(piece, save_height)  # after the stddev test: it sees native pixels
+        path = item_dir / f"{seg.stem}{ext}"
+        if save_format == "jpg":
+            piece.convert("RGB").save(path, format="JPEG", quality=JPG_QUALITY, subsampling=0)
+        else:
+            piece.save(path)
         (item_dir / f"{seg.stem}.txt").write_text(text, encoding="utf-8")
         outcome.rows.append(ledger_row(
             item=item, rights=rights, page=page, stem=seg.stem, text=text,
             line_index=seg.line_index, words=seg.words, crop=crop,
             crop_std=crop_std, segment=seg.segment, segments=seg.segments,
+            ext=ext, stored_w=piece.width, stored_h=piece.height,
         ))
     return outcome
 
@@ -414,6 +443,8 @@ def convert_book(
     min_std: float = 0.0,
     column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
     workers: int = 1,
+    save_height: int = 0,
+    save_format: str = "png",
 ) -> BookStats:
     """Write crops and ledger rows for the first max_pages pages.
 
@@ -425,6 +456,7 @@ def convert_book(
     threads. Either way the calling thread alone writes the ledger, in page order.
     """
     stats = BookStats(item, pages_parsed=len(pages))
+    ext = SAVE_FORMATS[save_format]
     scope = pages[:max_pages]
     stats.pages_used = len(scope)
     item_dir = out_root / item
@@ -443,7 +475,7 @@ def convert_book(
                 stats.split_counts[len(segments)] += 1
             for segment, seg_words in enumerate(segments):
                 stem = segment_stem(page.page_number, index, segment, len(segments))
-                if (item_dir / f"{stem}.png").exists():
+                if (item_dir / f"{stem}{ext}").exists():
                     stats.already_present += 1
                     continue
                 pending.append(Segment(index, stem, seg_words, segment, len(segments)))
@@ -454,7 +486,8 @@ def convert_book(
 
     def work(job: tuple[Page, list[Segment]]) -> PageOutcome:
         page, pending = job
-        return _convert_page(item, page, pending, rights, item_dir, min_std)
+        return _convert_page(item, page, pending, rights, item_dir, min_std,
+                             save_height, save_format)
 
     for (page, _), outcome in zip(jobs, _outcomes(work, jobs, workers), strict=True):
         if outcome.error is not None:
@@ -494,6 +527,7 @@ def run(
     ids: list[str], out: Path, rights: str, max_pages: int, dry_run: bool, resume: bool,
     *, min_std: float = 0.0, column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
     workers: int = 1, shard: tuple[int, int] = (1, 1),
+    save_height: int = 0, save_format: str = "png",
 ) -> int:
     failed = 0
     shard_index, shard_count = shard
@@ -519,6 +553,7 @@ def run(
             stats = convert_book(
                 item, pages, rights, out, ledger, max_pages,
                 min_std=min_std, column_gap_ratio=column_gap_ratio, workers=workers,
+                save_height=save_height, save_format=save_format,
             )
             print(stats.summary())
     finally:
@@ -542,6 +577,13 @@ def _shard(value: str) -> tuple[int, int]:
     if count < 1 or not 1 <= index <= count:
         raise argparse.ArgumentTypeError(f"need 1 <= K <= N, got {index}/{count}")
     return (index, count)
+
+
+def _non_negative_int(value: str) -> int:
+    n = int(value)
+    if n < 0:
+        raise argparse.ArgumentTypeError("must be >= 0")
+    return n
 
 
 def _non_negative_float(value: str) -> float:
@@ -586,6 +628,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=_positive, default=1,
                         help="pages fetched and cropped concurrently (default 1 = sequential); "
                              "the main thread alone writes the ledger, in page order")
+    parser.add_argument("--save-height", type=_non_negative_int, default=0, metavar="N",
+                        help="downscale each saved crop to N px tall, aspect kept, never upscaled "
+                             "(default 0 = native size)")
+    parser.add_argument("--save-format", choices=tuple(SAVE_FORMATS), default="png",
+                        help="image format for crops: png (default) or jpg (quality 92, 4:4:4)")
     parser.add_argument("--shard", type=_shard, default=(1, 1), metavar="K/N",
                         help="process only ids whose index in the id list has index %% N == K-1 "
                              "(default 1/1 = all); with N > 1 the ledger is ledger-shard<K>.jsonl")
@@ -601,6 +648,7 @@ def main(argv: list[str] | None = None) -> int:
             ids, args.out, args.rights, args.max_pages, args.dry_run, args.resume,
             min_std=args.min_std, column_gap_ratio=args.column_gap_ratio,
             workers=args.workers, shard=args.shard,
+            save_height=args.save_height, save_format=args.save_format,
         )
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)

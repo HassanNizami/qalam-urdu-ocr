@@ -16,7 +16,7 @@ SCRIPT = Path(__file__).resolve().parents[1] / "kaggle" / "archive_lines.py"
 LEDGER_KEYS = {
     "image", "text", "item", "page", "line_index", "x", "y", "w", "h", "word_count",
     "min_conf", "mean_conf", "image_w", "image_h", "source", "rights", "ocr_origin",
-    "crop_std", "segment", "segments",
+    "crop_std", "segment", "segments", "stored_w", "stored_h",
 }
 
 # Page 2: two real lines. Page 3: an empty-text line, a line whose box is
@@ -353,3 +353,103 @@ def test_shard_splits_ids_and_writes_shard_ledgers(tmp_path, monkeypatch, capsys
 def test_shard_argument_rejects_bad_values(bad):
     with pytest.raises(argparse.ArgumentTypeError):
         archive_lines._shard(bad)
+
+
+def _half_black_page(width: int, height: int) -> Image.Image:
+    """Left half black, right half white: a line crop over it has a large grayscale stddev."""
+    img = Image.new("RGB", (width, height), "white")
+    ImageDraw.Draw(img).rectangle((0, 0, width // 2, height), fill="black")
+    return img
+
+
+def _cli_book(tmp_path, monkeypatch, xml: bytes, page_image: Image.Image, extra: list[str]) -> Path:
+    monkeypatch.setattr(archive_lines, "fetch_djvu_xml", lambda item: xml)
+    monkeypatch.setattr(archive_lines, "fetch_page_image", lambda item, n: page_image)
+    out = tmp_path / "out"
+    argv = ["--id", "fixture", "--out", str(out), "--rights", "NOT_IN_COPYRIGHT",
+            "--min-std", "8", *extra]
+    assert archive_lines.main(argv) == 0
+    return out
+
+
+# Word boxes (12,22)-(308,138) grow by MARGIN_PX=2 to a 300 x 120 crop at (10,20)-(310,140).
+TALL_XML = _page_xml(400, [[("متن", 12, 22, 308, 138)]])
+# Word boxes (12,22)-(108,58) give a 100 x 40 crop, shorter than the target height.
+SHORT_XML = _page_xml(200, [[("چھوٹا", 12, 22, 108, 58)]])
+
+
+def test_save_height_downscales_keeps_aspect(tmp_path, monkeypatch):
+    out = _cli_book(tmp_path, monkeypatch, TALL_XML, _half_black_page(400, 300),
+                    ["--save-height", "64"])
+    (row,) = _ledger_rows(out / "ledger.jsonl")
+    stored = Image.open(out / row["image"])
+    assert stored.size == (160, 64)
+    assert (stored.width, stored.height) == (row["stored_w"], row["stored_h"]) == (160, 64)
+    # The canvas fields keep the native crop size; only the stored image shrinks.
+    assert (row["w"], row["h"]) == (300, 120)
+    assert row["image"] == "fixture/0005_L001.png"
+    assert row["crop_std"] > 8.0
+
+
+def test_save_height_never_upscales(tmp_path, monkeypatch):
+    out = _cli_book(tmp_path, monkeypatch, SHORT_XML, _half_black_page(200, 300),
+                    ["--save-height", "64"])
+    (row,) = _ledger_rows(out / "ledger.jsonl")
+    assert (row["w"], row["h"]) == (100, 40)
+    assert Image.open(out / row["image"]).size == (100, 40)
+    assert (row["stored_w"], row["stored_h"]) == (100, 40)
+
+
+def test_default_save_height_keeps_native_size(tmp_path, monkeypatch):
+    out = _cli_book(tmp_path, monkeypatch, TALL_XML, _half_black_page(400, 300), [])
+    (row,) = _ledger_rows(out / "ledger.jsonl")
+    assert Image.open(out / row["image"]).size == (300, 120)
+    assert (row["stored_w"], row["stored_h"]) == (300, 120)
+    assert row["image"].endswith(".png")
+
+
+def test_save_format_jpg_writes_readable_rgb_jpeg(tmp_path, monkeypatch):
+    out = _cli_book(tmp_path, monkeypatch, TALL_XML, _half_black_page(400, 300),
+                    ["--save-height", "64", "--save-format", "jpg"])
+    (row,) = _ledger_rows(out / "ledger.jsonl")
+    assert row["image"] == "fixture/0005_L001.jpg"
+    assert sorted(p.name for p in (out / "fixture").iterdir()) == ["0005_L001.jpg", "0005_L001.txt"]
+    with Image.open(out / row["image"]) as img:
+        assert img.format == "JPEG"
+        assert img.mode == "RGB"
+        assert img.size == (160, 64)
+        img.load()
+    assert (row["stored_w"], row["stored_h"]) == (160, 64)
+
+
+def test_save_format_jpg_ignores_existing_png(tmp_path, monkeypatch):
+    out = _cli_book(tmp_path, monkeypatch, TALL_XML, _half_black_page(400, 300), [])
+    assert [p.name for p in (out / "fixture").glob("*.png")] == ["0005_L001.png"]
+    # A jpg run keys "already present" on .jpg files, so the PNG does not stop it.
+    argv = ["--id", "fixture", "--out", str(out), "--rights", "NOT_IN_COPYRIGHT",
+            "--min-std", "8", "--save-format", "jpg"]
+    assert archive_lines.main(argv) == 0
+    assert (out / "fixture" / "0005_L001.jpg").is_file()
+    assert len(_ledger_rows(out / "ledger.jsonl")) == 2
+
+
+def test_save_height_rejects_negative(capsys):
+    with pytest.raises(SystemExit):
+        archive_lines.main(["--id", "fixture", "--out", "x", "--rights", "X", "--save-height", "-1"])
+    assert "must be >= 0" in capsys.readouterr().err
+
+
+def test_save_height_keeps_near_blank_test_on_native_pixels(tmp_path, monkeypatch):
+    # Uniform white crop: dropped as near_blank at native size, with or without --save-height.
+    xml = _page_xml(200, [[("گھ", 10, 20, 60, 40), ("ک", 70, 20, 100, 40)]])
+    pages = archive_lines.parse_djvu(xml)
+    monkeypatch.setattr(archive_lines, "fetch_page_image",
+                        lambda item, n: Image.new("RGB", (200, 300), "white"))
+    for height in (0, 16):
+        out = tmp_path / f"h{height}"
+        out.mkdir()
+        with (out / "ledger.jsonl").open("a", encoding="utf-8") as ledger:
+            stats = archive_lines.convert_book("blank", pages, "NOT_IN_COPYRIGHT", out, ledger, 10,
+                                               min_std=8.0, save_height=height)
+        assert stats.line_skips["near_blank"] == 1
+        assert list(out.glob("**/*.png")) == []
