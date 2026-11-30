@@ -9,6 +9,8 @@ import statistics
 import sys
 from pathlib import Path
 
+from PIL import Image
+
 SCRIPT = Path(__file__).resolve().parents[1] / "kaggle" / "newspaper_pool.py"
 
 GOOD_A = "یہ بات تو تقریبا سب ہی کے علم ہے کہ معروف سوئیڈش گلوکارہ"
@@ -18,6 +20,16 @@ LONG = "کیا " * 80
 LATIN = "this is a latin only label line for the test"
 SINGLE_WORD = "ایکبہتلمبالفظیہاںصرفایکہے"
 DUPLICATE = "ایکبہتلمبالفظیہہےیہاںدوبارہ"
+VAL_TEXT = "یہ ایک اور مختلف جملہ ہے جو توثیق کے لیے رکھا گیا ہے"
+DENSE_WIDE = "اس نے کہا کہ وہ کل صبح لاہور روانہ ہو گا"       # 40 chars
+DENSE_NARROW = "معروف گلوکارہ نے نیا البم جاری کیا ہے کہ"     # 40 chars
+DENSE_UNREADABLE = "یہ بات تو تقریبا سب ہی کے علم میں ہے کہہ"  # 40 chars
+
+
+def _write_png(path: Path, width: int, height: int = 100) -> None:
+    """Write a blank grayscale PNG so PIL can read its width."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("L", (width, height), 255).save(path, format="PNG")
 
 
 def _load_script():
@@ -51,7 +63,7 @@ def _make_pool(tmp_path: Path) -> tuple[Path, Path]:
     lines = []
     for image, text in rows:
         if image != _stem("pageC", 0):
-            (root / image).write_bytes(b"png")
+            _write_png(root / image, 1000)
         lines.append(json.dumps({"image": image, "text": text}, ensure_ascii=False))
     pool = tmp_path / "pool.jsonl"
     pool.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -74,11 +86,13 @@ def test_each_filter_drops_its_synthetic_rows(tmp_path):
     assert report["input_rows"] == 10
     assert report["survivors"] == 2
     assert report["dropped"] == {
+        "split_filter": 0,
         "missing_image": 1,
         "label_length": 2,
         "script_purity": 1,
         "repeated_label": 1,
         "word_count": 3,
+        "label_density": 0,
     }
     assert sum(report["dropped"].values()) + report["survivors"] == report["input_rows"]
 
@@ -152,3 +166,89 @@ def test_cli_exit_codes(tmp_path, capsys):
     missing = tmp_path / "no-such-pool.jsonl"
     assert module.main(["--pool", str(missing), "--root", str(root),
                         "--out-dir", str(out)]) == 2
+
+
+def test_split_filter_keeps_one_split(tmp_path, capsys):
+    module = _load_script()
+    root = tmp_path / "train-lines"
+    (root / "qaari-lines" / "train").mkdir(parents=True)
+    (root / "qaari-lines" / "val").mkdir(parents=True)
+    rows = [
+        (_stem("pageA", 0), GOOD_A),
+        (_stem("pageB", 0), GOOD_B),
+        ("qaari-lines/val/pageV-L000.png", VAL_TEXT),
+    ]
+    for image, _ in rows:
+        _write_png(root / image, 1000)
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("\n".join(json.dumps({"image": image, "text": text}, ensure_ascii=False)
+                             for image, text in rows) + "\n", encoding="utf-8")
+
+    out_train = tmp_path / "out-train"
+    out_train.mkdir()
+    report = module.run(pool, root, out_train, split="train")["report"]
+    assert report["survivors"] == 2
+    assert report["dropped"]["split_filter"] == 1
+    assert [row["image"] for row in _read_jsonl(out_train / "news-train.jsonl")] == [
+        _stem("pageA", 0), _stem("pageB", 0)]
+
+    out_any = tmp_path / "out-any"
+    out_any.mkdir()
+    report = module.run(pool, root, out_any)["report"]
+    assert report["survivors"] == 3
+    assert report["dropped"]["split_filter"] == 0
+
+    out_cli = tmp_path / "out-cli"
+    assert module.main(["--pool", str(pool), "--root", str(root), "--out-dir", str(out_cli),
+                        "--split", "val", "--out-name", "news-val.jsonl",
+                        "--audit-name", "news-audit-val.jsonl",
+                        "--report-name", "news-report-val.json"]) == 0
+    printed = capsys.readouterr().out
+    assert "split_filter: dropped 2" in printed
+    assert [row["image"] for row in _read_jsonl(out_cli / "news-val.jsonl")] == [
+        "qaari-lines/val/pageV-L000.png"]
+    assert json.loads((out_cli / "news-report-val.json").read_text(encoding="utf-8"))[
+        "audit"]["file"] == "news-audit-val.jsonl"
+
+
+def test_label_density_uses_image_width_and_counts_unreadable(tmp_path, capsys):
+    module = _load_script()
+    root = tmp_path / "train-lines"
+    wide, narrow, broken = _stem("pageW", 0), _stem("pageN", 0), _stem("pageU", 0)
+    _write_png(root / wide, 1000)     # 40 chars / 1000 px -> 4.0, kept
+    _write_png(root / narrow, 200)    # 40 chars / 200 px -> 20.0, dropped at 8.0
+    (root / broken).parent.mkdir(parents=True, exist_ok=True)
+    (root / broken).write_bytes(b"not an image")  # exists, but PIL cannot open it
+    texts = [DENSE_WIDE, DENSE_NARROW, DENSE_UNREADABLE]
+    assert [len(text) for text in texts] == [40, 40, 40]
+    rows = [(wide, DENSE_WIDE), (narrow, DENSE_NARROW), (broken, DENSE_UNREADABLE)]
+    pool = tmp_path / "pool.jsonl"
+    pool.write_text("\n".join(json.dumps({"image": image, "text": text}, ensure_ascii=False)
+                             for image, text in rows) + "\n", encoding="utf-8")
+
+    out = tmp_path / "out"
+    out.mkdir()
+    report = module.run(pool, root, out)["report"]
+    assert report["dropped"]["label_density"] == 2
+    assert report["survivors"] == 1
+    assert report["label_density"] == {
+        "max_chars_per_100px": 8.0,
+        "dropped": 2,
+        "unreadable_image": 1,
+        "chars_per_100px": {"p50": 4.0, "p99": 4.0},
+    }
+    assert _read_jsonl(out / "news-train.jsonl") == [{"image": wide, "text": DENSE_WIDE}]
+
+    out_loose = tmp_path / "out-loose"
+    out_loose.mkdir()
+    loose = module.run(pool, root, out_loose, max_chars_per_100px=25.0)["report"]
+    assert loose["dropped"]["label_density"] == 1
+    assert loose["label_density"]["unreadable_image"] == 1
+    assert loose["label_density"]["chars_per_100px"] == {"p50": 4.0, "p99": 20.0}
+
+    out_cli = tmp_path / "out-cli"
+    assert module.main(["--pool", str(pool), "--root", str(root), "--out-dir", str(out_cli),
+                        "--max-chars-per-100px", "25"]) == 0
+    printed = capsys.readouterr().out
+    assert "label_density: dropped 1" in printed
+    assert "unreadable_image: 1" in printed
