@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import sys
 from pathlib import Path
@@ -89,3 +90,72 @@ def test_cli_rejects_segment_with_no_segment(capsys):
         module.main(["--checkpoint", "unused.pt", "--segment", "--no-segment"])
     assert raised.value.code == 2
     assert "mutually exclusive" in capsys.readouterr().err
+
+
+def _resolve(module, *argv):
+    return module.resolve_journal(module.parse_args(list(argv)))
+
+
+def test_journal_differs_between_two_checkpoint_files(tmp_path):
+    module = _load_script()
+    first = tmp_path / "v1" / "owned_finetune.pt"
+    second = tmp_path / "v2" / "owned_finetune.pt"
+    first.parent.mkdir()
+    second.parent.mkdir()
+    first.write_bytes(b"weights-v1")
+    second.write_bytes(b"weights-v2")
+    out = tmp_path / "eval" / "owned-829.json"
+
+    one = _resolve(module, "--checkpoint", str(first), "--out", str(out))
+    two = _resolve(module, "--checkpoint", str(second), "--out", str(out))
+    assert one != two
+    assert one.parent == two.parent == out.parent
+
+
+def test_journal_changes_when_checkpoint_is_overwritten_in_place(tmp_path):
+    module = _load_script()
+    ckpt = tmp_path / "owned_finetune.pt"
+    out = tmp_path / "owned-829.json"
+    ckpt.write_bytes(b"weights-v1")
+    before = _resolve(module, "--checkpoint", str(ckpt), "--out", str(out))
+    ckpt.write_bytes(b"weights-v2")
+    after = _resolve(module, "--checkpoint", str(ckpt), "--out", str(out))
+    assert before != after
+
+
+def test_journal_is_stable_for_the_same_checkpoint(tmp_path):
+    module = _load_script()
+    ckpt = tmp_path / "owned_finetune.pt"
+    out = tmp_path / "owned-829.json"
+    ckpt.write_bytes(b"weights")
+    first = _resolve(module, "--checkpoint", str(ckpt), "--out", str(out))
+    second = _resolve(module, "--checkpoint", str(ckpt), "--out", str(out))
+    assert first == second
+    assert first.name == f"journal-owned_finetune-{hashlib.sha256(b'weights').hexdigest()[:12]}-page.jsonl"
+
+
+def test_journal_flag_overrides_derived_path(tmp_path):
+    module = _load_script()
+    ckpt = tmp_path / "owned_finetune.pt"
+    ckpt.write_bytes(b"weights")
+    custom = tmp_path / "custom.jsonl"
+    assert module.parse_args(["--checkpoint", str(ckpt)]).journal is None
+    assert _resolve(module, "--checkpoint", str(ckpt), "--journal", str(custom)) == custom
+
+
+def test_journal_mode_suffix_differs_between_single_and_page(tmp_path):
+    module = _load_script()
+    ckpt = tmp_path / "owned_finetune.pt"
+    ckpt.write_bytes(b"weights")
+    single = _resolve(module, "--checkpoint", str(ckpt), "--no-segment")
+    page = _resolve(module, "--checkpoint", str(ckpt))
+    segmented = _resolve(module, "--checkpoint", str(ckpt), "--segment")
+    assert single.name.endswith("-single.jsonl")
+    assert page.name.endswith("-page.jsonl")
+    assert segmented.name.endswith("-segmented.jsonl")
+    assert len({single, page, segmented}) == 3
+
+
+def test_journal_is_none_without_checkpoint_or_flag():
+    module = _load_script()
+    assert _resolve(module, "--smoke") is None

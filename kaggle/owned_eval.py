@@ -10,8 +10,11 @@ number here) and word_error_rate (JIWER_COMPAT).
 Outputs:
   --out                       summary JSON: macro_cer and macro_wer (percent), len_ratio
                               (macro mean of hyp/ref length), blocks, s_per_block.
-  journal-829-owned.jsonl     one {"uid", "text", "cer", "seconds"} line per block, written
-                              beside --out. Rerunning skips uids already in the journal.
+  journal-<ckpt>-<sha12>-<mode>.jsonl  one {"uid", "text", "cer", "seconds"} line per block,
+                              written beside --out. <ckpt> is the checkpoint stem, <sha12> the first 12 hex
+                              digits of its sha256, <mode> is single, segmented or page. A new checkpoint
+                              gets a new journal. Rerunning skips uids already in the journal; --journal PATH
+                              overrides the derived name.
 
 Usage (repo src/ on PYTHONPATH):
   python kaggle/owned_eval.py --checkpoint owned_finetune.pt --out logs/eval/owned-829.json
@@ -30,9 +33,11 @@ Smoke test (8 random lines, 3 fake blocks; no data, no files written):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import math
+import re
 import sys
 import time
 from collections.abc import Sequence
@@ -55,9 +60,7 @@ MAX_ASPECT = 150          # wider boxes are rule lines, not text
 CROP_PAD = 4
 BLOCK_CAP = 800           # widest padded line per block, as in utrnet_eval.block_width
 PAD_MULTIPLE = 32         # HRNet downsamples by 32; widths must divide evenly
-JOURNAL_NAME = "journal-829-owned.jsonl"
-JOURNAL_SEGMENTED_NAME = "journal-829-owned-segmented.jsonl"  # never mixed with page mode
-JOURNAL_SINGLE_NAME = "journal-owned-single.jsonl"  # --no-segment; never mixed with the others
+JOURNAL_HASH_CHARS = 12  # hex digits of the checkpoint sha256 in the journal name
 DEFAULT_REFERENCES = Path("data/eval/unb-829/references.jsonl")
 SMOKE_TEXTS = ("ہمارے دفاتر اور حجرے", "عوام کیلئے ہر وقت کھلے", "پشاور این این آئی")
 SMOKE_BLOCK_SIZES = (3, 3, 2)
@@ -89,6 +92,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--batch", type=int, default=16, help="lines per forward pass")
     parser.add_argument("--out", type=Path, default=Path("logs/eval/owned-829.json"),
                         help="summary JSON path; the journal is written beside it")
+    parser.add_argument("--journal", type=Path, default=None,
+                        help="resume journal path (default: journal-<ckpt>-<sha12>-<mode>.jsonl beside --out)")
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
     parser.add_argument("--segment", action="store_true",
                         help="decode detect_layout line regions and join them with spaces")
@@ -208,6 +213,36 @@ def load_model(path: Path, device: torch.device) -> tuple[torch.nn.Module, list[
     return model, charset
 
 
+def checkpoint_digest(path: Path) -> str:
+    """First JOURNAL_HASH_CHARS hex digits of the sha256 of the checkpoint bytes (streamed)."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()[:JOURNAL_HASH_CHARS]
+
+
+def journal_mode(args: argparse.Namespace) -> str:
+    if args.no_segment:
+        return "single"
+    return "segmented" if args.segment else "page"
+
+
+def resolve_journal(args: argparse.Namespace) -> Path | None:
+    """Journal path: --journal if given, else journal-<ckpt stem>-<sha12>-<mode>.jsonl beside --out.
+
+    Keyed on the checkpoint bytes, so evaluating a new checkpoint never resumes an old one's hypotheses.
+    None when there is neither --journal nor --checkpoint (smoke).
+    """
+    if args.journal is not None:
+        return args.journal
+    if args.checkpoint is None:
+        return None
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", args.checkpoint.stem) or "checkpoint"
+    name = f"journal-{stem}-{checkpoint_digest(args.checkpoint)}-{journal_mode(args)}.jsonl"
+    return args.out.with_name(name)
+
+
 def load_journal(path: Path) -> dict[str, dict[str, Any]]:
     done: dict[str, dict[str, Any]] = {}
     if path.exists():
@@ -228,17 +263,11 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
             args.references.read_text(encoding="utf-8").splitlines() if line.strip()]
     if args.limit:
         rows = rows[: args.limit]
-    if args.no_segment:
-        journal_name = JOURNAL_SINGLE_NAME
-    elif args.segment:
-        journal_name = JOURNAL_SEGMENTED_NAME
-    else:
-        journal_name = JOURNAL_NAME
-    journal = args.out.with_name(journal_name)
+    journal = resolve_journal(args)
     done = load_journal(journal)
     journal.parent.mkdir(parents=True, exist_ok=True)
-    print(f"blocks={len(rows)} resumed={sum(r['uid'] in done for r in rows)} device={device}",
-          flush=True)
+    print(f"blocks={len(rows)} resumed={sum(r['uid'] in done for r in rows)} device={device} "
+          f"journal={journal}", flush=True)
 
     scores: list[dict[str, float]] = []
     line_counts: list[int] = []
@@ -301,8 +330,11 @@ def _mean(values: Any) -> float:
     return sum(items) / max(1, len(items))
 
 
-def run_smoke() -> None:
+def run_smoke(args: argparse.Namespace) -> None:
     started = time.perf_counter()
+    journal = resolve_journal(args)
+    print(f"journal={journal if journal is not None else 'none (smoke has no checkpoint; pass --checkpoint or --journal)'}",
+          flush=True)
     torch.manual_seed(0)
     device = torch.device("cpu")
     charset = build_charset()
@@ -342,7 +374,7 @@ def run_smoke() -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     if args.smoke:
-        run_smoke()
+        run_smoke(args)
         return 0
     run_eval(args)
     return 0
