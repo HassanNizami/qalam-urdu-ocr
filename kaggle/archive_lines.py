@@ -6,8 +6,10 @@ Input:  https://archive.org/download/<id>/<id>_djvu.xml (word boxes and text) an
 Output: <out>/<id>/<page>_L<nnn>.png + <page>_L<nnn>.txt, where <page> is the
         4-digit page number from the XML (0002) and nnn is the 1-based document-order
         index of the LINE within its page. Skipped lines still count, so gaps mark
-        lines not written.
-        <out>/ledger.jsonl: one row per written line.
+        lines not written. A LINE split at a column gutter is written as one crop per
+        segment, <page>_L<nnn>_C<k>.png (k 1-based); unsplit lines keep <page>_L<nnn>.png.
+        Crops whose grayscale stddev is below --min-std are dropped (near_blank).
+        <out>/ledger.jsonl: one row per written crop.
 
 Text is archive.org's own OCR: a draft label (ocr_origin "djvu"), never human-verified.
 Licence: rights is the --rights value passed by the caller (the item's copyright_status).
@@ -31,9 +33,11 @@ from pathlib import Path
 from typing import NamedTuple, TextIO
 from urllib.error import HTTPError, URLError
 
-from PIL import Image
+from PIL import Image, ImageStat
 
 MARGIN_PX = 2  # padding in px on each side of a line crop
+MIN_STD_DEFAULT = 8.0  # grayscale stddev below this is near-blank (CLI --min-std)
+COLUMN_GAP_RATIO_DEFAULT = 0.06  # gap / page width that splits a line (CLI --column-gap-ratio)
 USER_AGENT = "qalam-ocr/0.1"
 TIMEOUT_S = 60
 ATTEMPTS = 2
@@ -80,6 +84,7 @@ class BookStats:
     already_present: int = 0
     line_skips: Counter = field(default_factory=Counter)
     page_skips: Counter = field(default_factory=Counter)
+    split_counts: Counter = field(default_factory=Counter)  # segments per split line
 
     def summary(self) -> str:
         return (
@@ -88,6 +93,8 @@ class BookStats:
             f"404s={len(self.not_found)} {self.not_found} fetch_errors={self.fetch_errors} "
             f"pngs_written={self.pngs_written} already_present={self.already_present} "
             f"line_skips={dict(sorted(self.line_skips.items()))} "
+            f"near_blank={self.line_skips['near_blank']} "
+            f"split_counts={dict(sorted(self.split_counts.items()))} "
             f"page_skips={dict(sorted(self.page_skips.items()))}"
         )
 
@@ -216,6 +223,44 @@ def line_skip_reason(words: list[Word], width: int, height: int) -> str | None:
     return None
 
 
+class Segment(NamedTuple):
+    line_index: int
+    stem: str
+    words: list[Word]
+    segment: int  # 0-based
+    segments: int
+
+
+def split_columns(words: list[Word], page_width: int, gap_ratio: float) -> list[list[Word]]:
+    """Split a line's words (at least one) into column segments.
+
+    Words are taken in x1 order. The gap before a word is its x1 minus the furthest
+    right edge seen so far, so one wide word cannot hide a gutter. A split needs a gap
+    wider than gap_ratio * page_width, at least 2 words already in the current segment,
+    and at least 2 words from the gap onward.
+    """
+    ordered = sorted(words, key=lambda w: w.x1)
+    threshold = gap_ratio * page_width
+    segments: list[list[Word]] = [[ordered[0]]]
+    right = ordered[0].x2
+    for i in range(1, len(ordered)):
+        word = ordered[i]
+        if (
+            word.x1 - right > threshold
+            and len(segments[-1]) >= 2
+            and len(ordered) - i >= 2
+        ):
+            segments.append([])
+        segments[-1].append(word)
+        right = max(right, word.x2)
+    return segments
+
+
+def segment_stem(page_number: int, line_index: int, segment: int, segments: int) -> str:
+    stem = f"{page_number:04d}_L{line_index:03d}"
+    return stem if segments == 1 else f"{stem}_C{segment + 1}"
+
+
 def _get(url: str) -> bytes | None:
     """Return the body, None on HTTP 404, or raise FetchError after ATTEMPTS tries."""
     last: Exception | None = None
@@ -265,6 +310,9 @@ def ledger_row(
     line_index: int,
     words: list[Word],
     crop: tuple[int, int, int, int],
+    crop_std: float,
+    segment: int,
+    segments: int,
 ) -> dict:
     x1, y1, x2, y2 = crop
     confs = [w.conf for w in words if w.conf is not None]
@@ -286,6 +334,9 @@ def ledger_row(
         "source": SOURCE,
         "rights": rights,
         "ocr_origin": OCR_ORIGIN,
+        "crop_std": crop_std,
+        "segment": segment,
+        "segments": segments,
     }
 
 
@@ -296,18 +347,23 @@ def convert_book(
     out_root: Path,
     ledger: TextIO | None,
     max_pages: int,
+    *,
+    min_std: float = 0.0,
+    column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
 ) -> BookStats:
     """Write crops and ledger rows for the first max_pages pages.
 
-    ledger None means dry run: nothing is fetched or written.
-    A line whose PNG already exists is counted as already_present and not rewritten.
+    ledger None means dry run: nothing is fetched or written, so the near_blank
+    test (which needs pixels) is not applied; column splits are still counted.
+    min_std 0 disables the near_blank test; the CLI default is MIN_STD_DEFAULT.
+    A segment whose PNG already exists is counted as already_present and not rewritten.
     """
     stats = BookStats(item, pages_parsed=len(pages))
     scope = pages[:max_pages]
     stats.pages_used = len(scope)
     item_dir = out_root / item
     for page in scope:
-        pending: list[tuple[int, str, list[Word]]] = []
+        pending: list[Segment] = []
         for index, words in enumerate(page.lines, start=1):
             stats.lines_seen += 1
             reason = line_skip_reason(words, page.width, page.height)
@@ -315,11 +371,15 @@ def convert_book(
                 stats.line_skips[reason] += 1
                 continue
             stats.lines_kept += 1
-            stem = f"{page.page_number:04d}_L{index:03d}"
-            if (item_dir / f"{stem}.png").exists():
-                stats.already_present += 1
-                continue
-            pending.append((index, stem, words))
+            segments = split_columns(words, page.width, column_gap_ratio)
+            if len(segments) > 1:
+                stats.split_counts[len(segments)] += 1
+            for segment, seg_words in enumerate(segments):
+                stem = segment_stem(page.page_number, index, segment, len(segments))
+                if (item_dir / f"{stem}.png").exists():
+                    stats.already_present += 1
+                    continue
+                pending.append(Segment(index, stem, seg_words, segment, len(segments)))
         if ledger is None or not pending:
             continue
         try:
@@ -336,17 +396,23 @@ def convert_book(
             stats.page_skips["size_mismatch"] += 1
             continue
         item_dir.mkdir(parents=True, exist_ok=True)
-        for index, stem, words in pending:
-            text = line_text(words)
-            box = line_box(words)
+        for seg in pending:
+            text = line_text(seg.words)
+            box = line_box(seg.words)
             crop = clamped_box(box, page.width, page.height)
             if crop is None:  # cannot happen: checked by line_skip_reason
-                raise AssertionError(f"{item} {stem}: empty crop after filtering")
-            crop_line(image, box).save(item_dir / f"{stem}.png")
-            (item_dir / f"{stem}.txt").write_text(text, encoding="utf-8")
+                raise AssertionError(f"{item} {seg.stem}: empty crop after filtering")
+            piece = crop_line(image, box)
+            crop_std = round(float(ImageStat.Stat(piece.convert("L")).stddev[0]), 1)
+            if min_std > 0 and crop_std < min_std:
+                stats.line_skips["near_blank"] += 1
+                continue
+            piece.save(item_dir / f"{seg.stem}.png")
+            (item_dir / f"{seg.stem}.txt").write_text(text, encoding="utf-8")
             row = ledger_row(
-                item=item, rights=rights, page=page, stem=stem, text=text,
-                line_index=index, words=words, crop=crop,
+                item=item, rights=rights, page=page, stem=seg.stem, text=text,
+                line_index=seg.line_index, words=seg.words, crop=crop,
+                crop_std=crop_std, segment=seg.segment, segments=seg.segments,
             )
             ledger.write(json.dumps(row, ensure_ascii=False) + "\n")
             ledger.flush()
@@ -368,7 +434,8 @@ def load_ids(ids_file: Path | None, ids: list[str]) -> list[str]:
 
 
 def run(
-    ids: list[str], out: Path, rights: str, max_pages: int, dry_run: bool, resume: bool
+    ids: list[str], out: Path, rights: str, max_pages: int, dry_run: bool, resume: bool,
+    *, min_std: float = 0.0, column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
 ) -> int:
     failed = 0
     ledger: TextIO | None = None
@@ -386,7 +453,10 @@ def run(
                 failed += 1
                 print(f"{item}: failed: {exc}", file=sys.stderr)
                 continue
-            stats = convert_book(item, pages, rights, out, ledger, max_pages)
+            stats = convert_book(
+                item, pages, rights, out, ledger, max_pages,
+                min_std=min_std, column_gap_ratio=column_gap_ratio,
+            )
             print(stats.summary())
     finally:
         if ledger is not None:
@@ -399,6 +469,20 @@ def _positive(value: str) -> int:
     if n < 1:
         raise argparse.ArgumentTypeError("must be >= 1")
     return n
+
+
+def _non_negative_float(value: str) -> float:
+    number = float(value)
+    if not number >= 0:
+        raise argparse.ArgumentTypeError("must be >= 0")
+    return number
+
+
+def _positive_float(value: str) -> float:
+    number = float(value)
+    if not number > 0:
+        raise argparse.ArgumentTypeError("must be > 0")
+    return number
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -415,6 +499,17 @@ def main(argv: list[str] | None = None) -> int:
                         help="parse the XML and count lines; fetch no page images")
     parser.add_argument("--resume", action="store_true",
                         help="skip books whose output directory already exists")
+    parser.add_argument("--min-std", type=_non_negative_float, default=MIN_STD_DEFAULT,
+                        help="drop a line crop whose grayscale stddev is below this "
+                             f"(default {MIN_STD_DEFAULT}; 0 disables); counted as "
+                             "line_skips near_blank")
+    parser.add_argument("--column-gap-ratio", type=_positive_float,
+                        default=COLUMN_GAP_RATIO_DEFAULT,
+                        help="split a LINE where the gap between consecutive words (by x) "
+                             "exceeds this fraction of the page width, with at least 2 words "
+                             "on each side (default "
+                             f"{COLUMN_GAP_RATIO_DEFAULT}); each segment becomes its own "
+                             "crop <page>_L<nnn>_C<k>.png; unsplit lines keep <page>_L<nnn>.png")
     args = parser.parse_args(argv)
     ids = load_ids(args.ids, args.id)
     if not ids:
@@ -423,7 +518,10 @@ def main(argv: list[str] | None = None) -> int:
         if not ID_RE.fullmatch(item):
             parser.error(f"invalid identifier: {item!r}")
     try:
-        return run(ids, args.out, args.rights, args.max_pages, args.dry_run, args.resume)
+        return run(
+            ids, args.out, args.rights, args.max_pages, args.dry_run, args.resume,
+            min_std=args.min_std, column_gap_ratio=args.column_gap_ratio,
+        )
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
