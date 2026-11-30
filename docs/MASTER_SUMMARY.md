@@ -185,3 +185,33 @@ Explicitly deferred until the three 70M checkpoints exist and meet their data ta
 ruling stands: a 3B VLM (standalone or as a hybrid tail) overflows kernel disk, stalls on 30 T4-h/week,
 hallucinates on low-resource scans and forces GPU-only hosting. Revisit only after:
 three shipped checkpoints, 25k/30k/40k clean real lines, and a permissive LM in place.
+
+## 13. Session 2026-11-30 (b) — PD harvest, line pipeline, run 3
+
+Measured in this session; every number below came from a command whose output is quoted in the
+session log.
+
+**Harvest (scrape skill, gate passed).** `scrape/urdu-pd-items`: 101 pages, 0 errors,
+`DONE.json` dataset_sha `c55ebe24c52085ce6cde21aeffc6905d1e6125db`, verified_at
+2026-11-30T03:16:31Z. Query: `mediatype:texts AND language:urd AND
+possible-copyright-status:NOT_IN_COPYRIGHT`. All 101 items carry `_djvu.xml`. Script detection:
+Arabic 61 (20,638 pages, median conf 0.91), null 29, Japanese 7, Latin 3, Cyrillic 1 — so only the
+61 are Urdu candidates. Note for the record: a 6,072-item PD claim from an earlier session could
+not be reproduced with this query; the honest figure here is 101.
+
+**Ledger and converter.** `kaggle/archive_items.py` (pages.jsonl -> items.jsonl, 17 fields) and
+`kaggle/archive_lines.py` (DjVu word boxes -> line crops + ledger row). Coordinates were verified
+1:1 against `page/n<N>.jpg` (page 31 of `divanisaib00saibuoft`, 1950x4048). Pilot, 15 pages: 169
+crops, 59 near-blank drops, 38 split lines. Known defect: the column split fires on ruled table
+pages (e.g. 0010_L002), so split output is not yet training-grade.
+
+**Label reality (blocks training use).** archive.org's OCR of Nastaliq lithographs is noise
+(`0 ا`, `ں 1 اوا را` for visible poetry). These books are therefore *scan* sources; their text
+labels need human transcription (factory step 5) before they can train anything. The converter's
+value now is fast, licensed line cropping, not labels.
+
+**Training run 3.** `qalam-w48-ft` v3: `--steps 20000 --save-every 2000 --max-hours 8.5`, ALTO
+book split unchanged, init `w48_4k.pt`, from commit `f275e1a`. `owned_finetune.py` now has
+`--save-every` (writes `<out>.last.pt` only; `--keep-steps` for per-step files) and `--resume`.
+The 47.04 % held-out figure from run 2 has no on-disk eval JSON and its checkpoint was never
+exported; run 3 re-measures it.
