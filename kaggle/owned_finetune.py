@@ -100,7 +100,8 @@ def make_fit_sample(image: Any, text: str, img_w: int, index: dict[str, int]) ->
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--init", type=Path, default=None,
-                        help="owned_pretrain checkpoint to start from (required unless --smoke)")
+                        help="owned_pretrain checkpoint to start from "
+                             "(required unless --smoke or --resume)")
     parser.add_argument("--pool-jsonl", dest="pool_jsonl", type=Path, default=None,
                         help="filtered mined line pool: one {image, text} json object per line")
     parser.add_argument("--utrset-dir", dest="utrset_dir", type=Path, default=None,
@@ -126,6 +127,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="wall-clock budget; 0 = no limit")
     parser.add_argument("--out", type=Path, default=Path("owned_finetune.pt"),
                         help="best checkpoint path")
+    parser.add_argument("--save-every", dest="save_every", type=int, default=0,
+                        help="every N optimizer steps overwrite the <out>.last.pt resume checkpoint; "
+                             "0 = off")
+    parser.add_argument("--keep-steps", dest="keep_steps", action="store_true",
+                        help="with --save-every also keep <out>.step<N>.pt at each save "
+                             "(one full payload per save)")
+    parser.add_argument("--resume", type=Path, default=None,
+                        help="resume checkpoint written by --save-every; continues at its step")
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, 1 optimizer step; no data")
@@ -421,21 +430,87 @@ def model_from_payload(payload: dict[str, Any], device: torch.device
 
 # ---- training ---------------------------------------------------------------
 
+RESUME_KEYS = ("model", "charset", "step", "best", "best_step", "optimizer", "scheduler")
+
+
+def save_resume(path: Path, model: nn.Module, charset: list[str], step: int, best: float,
+                best_step: int, opt: torch.optim.Optimizer, sched: Any) -> None:
+    """Write a resume payload atomically: <path>.tmp first, then os.replace onto path."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
+    payload = {"model": state, "charset": charset, "step": step, "val_cer": best,
+               "best": best, "best_step": best_step,
+               "backbone": getattr(model, "backbone_name", op.DEFAULT_BACKBONE),
+               "optimizer": opt.state_dict(), "scheduler": sched.state_dict()}
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(payload, tmp)
+    os.replace(tmp, path)
+
+
+def write_resume_files(out: Path, at: int, keep_steps: bool, model: nn.Module, charset: list[str],
+                       best: float, best_step: int, opt: torch.optim.Optimizer, sched: Any
+                       ) -> list[Path]:
+    """Write <out>.last.pt; with keep_steps also <out>.step<at>.pt. Returns the paths written."""
+    paths = [out.with_name(out.name + ".last.pt")]
+    if keep_steps:
+        paths.append(out.with_name(f"{out.name}.step{at}.pt"))
+    for path in paths:
+        save_resume(path, model, charset, at, best, best_step, opt, sched)
+    return paths
+
+
+def load_resume(path: Path) -> dict[str, Any]:
+    """Load a save_resume payload; a checkpoint without optimizer/scheduler is refused."""
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(payload, dict):
+        raise SystemExit(f"{path} is not a resume checkpoint")
+    missing = [key for key in RESUME_KEYS if key not in payload]
+    if missing:
+        raise SystemExit(f"{path} is not a resume checkpoint (missing {', '.join(missing)}); "
+                         "--init takes an owned_pretrain checkpoint")
+    return payload
+
+
 def train(args: argparse.Namespace) -> None:
     device = op.resolve_device(args.device)
     use_amp = device.type == "cuda"
-    if args.init is None:
-        raise SystemExit("--init <owned_pretrain checkpoint> is required")
-    payload = torch.load(args.init, map_location="cpu", weights_only=True)
-    model, charset = model_from_payload(payload, device)
+    if args.init is None and args.resume is None:
+        raise SystemExit("--init <owned_pretrain checkpoint> is required unless --resume is given")
+    if args.resume is not None:
+        payload = load_resume(args.resume)
+        if args.init is not None:  # charset check only: the weights come from --resume
+            init_charset = torch.load(args.init, map_location="cpu", weights_only=True)["charset"]
+            if list(init_charset) != build_charset():
+                raise SystemExit("--init checkpoint charset differs from build_charset()")
+    else:
+        payload = torch.load(args.init, map_location="cpu", weights_only=True)
+    try:
+        model, charset = model_from_payload(payload, device)
+    except ValueError as exc:
+        if args.resume is None:
+            raise
+        raise SystemExit(f"--resume {args.resume}: {exc}") from None
     if args.backbone is not None and args.backbone != model.backbone_name:
         raise SystemExit(f"--backbone {args.backbone} differs from the --init checkpoint "
                          f"({model.backbone_name}); the architecture comes from --init")
     args.batch = op.resolve_batch(args.batch, model.backbone_name)
     index = {ch: i for i, ch in enumerate(charset) if i > 0}
-    log(f"init={args.init} backbone={model.backbone_name} step={payload.get('step')} "
-        f"device={device} steps={args.steps} batch={args.batch} lr={args.lr} "
-        f"imgW={args.imgW} amp={use_amp}")
+    best, best_step, step = math.inf, -1, 0
+    if args.resume is not None:
+        best, best_step = float(payload["best"]), int(payload["best_step"])
+        step = int(payload["step"])
+        log(f"resumed step={step} best={best:.4f} from {args.resume}")
+        if step >= args.steps:
+            log(f"resumed step={step} already reaches --steps {args.steps}; nothing to do")
+            return
+    else:
+        log(f"init={args.init} backbone={model.backbone_name} step={payload.get('step')} "
+            f"device={device} steps={args.steps} batch={args.batch} lr={args.lr} "
+            f"imgW={args.imgW} amp={use_amp}")
+
+    if args.save_every > 0:
+        suffix = " (keeping per-step files)" if args.keep_steps else ""
+        log(f"checkpointing every {args.save_every} steps -> {args.out}.last.pt{suffix}")
 
     sources, val = prepare_data(args, index)
     mix = parse_mix(args.mix, sources)
@@ -445,14 +520,17 @@ def train(args: argparse.Namespace) -> None:
     ctc = nn.CTCLoss(blank=0, zero_infinity=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: op.lr_factor(s, args.steps))
+    if args.resume is not None:
+        opt.load_state_dict(payload["optimizer"])
+        sched.load_state_dict(payload["scheduler"])
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     mixer = BatchMixer(sources, mix, args.batch)
     rng = random.Random(SEED)
     stats: dict[str, int] = {"drawn": 0, "wide_fit": 0}
     out = args.out
     started = time.monotonic()
-    best, best_step, last_eval = math.inf, -1, -1
-    step, skipped = 0, 0
+    last_eval = -1
+    skipped = 0
     window: list[float] = []
 
     def evaluate(at: int) -> None:
@@ -465,6 +543,10 @@ def train(args: argparse.Namespace) -> None:
             op.save_checkpoint(out, model, charset, at, cer)
         log(f"val step={at} line_cer={cer:.4f} best={best:.4f}@{best_step}"
             f"{' saved' if improved else ''}")
+
+    def save_resumable(at: int) -> None:
+        write_resume_files(out, at, args.keep_steps, model, charset, best, best_step, opt, sched)
+        log(f"saved resume step={at} best={best:.4f}")
 
     while step < args.steps:
         if args.max_hours > 0 and time.monotonic() - started > args.max_hours * 3600:
@@ -501,6 +583,8 @@ def train(args: argparse.Namespace) -> None:
                 f"skipped={skipped}")
         if step % args.val_every == 0:
             evaluate(step)
+        if args.save_every > 0 and step % args.save_every == 0:
+            save_resumable(step)
 
     if last_eval != step:
         evaluate(step)
@@ -558,6 +642,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.steps < 1 or (args.batch is not None and args.batch < 1):
         raise SystemExit("--steps and --batch must be >= 1")
+    if args.save_every < 0:
+        raise SystemExit("--save-every must be >= 0")
     if args.imgW % 32:
         raise SystemExit("--imgW must be a multiple of 32 (HRNet downsampling)")
     train(args)

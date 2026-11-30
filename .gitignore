@@ -21,3 +21,6 @@ qalam_ocr_output.jsonl
 # Datasets, weights and run artefacts — never committed (regenerable)
 /data/
 /logs/
+
+# Scrape crawl state and harvested page text (regenerable, large)
+/scrape/
