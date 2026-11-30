@@ -28,6 +28,7 @@ import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple, TextIO
@@ -340,6 +341,68 @@ def ledger_row(
     }
 
 
+@dataclass
+class PageOutcome:
+    """What one page worker produced. Only the calling thread merges it into BookStats and the ledger."""
+
+    rows: list[dict] = field(default_factory=list)
+    error: str | None = None  # FetchError text
+    not_found: bool = False
+    size_mismatch: bool = False
+    near_blank: int = 0
+
+
+def _convert_page(
+    item: str, page: Page, pending: list[Segment], rights: str, item_dir: Path, min_std: float,
+) -> PageOutcome:
+    """Fetch one page image, then crop and save its pending segments. Runs in a worker thread.
+
+    Writes PNG/TXT files only; ledger rows are returned for the calling thread to write.
+    The image is opened here, inside the worker, so PIL objects never cross threads.
+    """
+    outcome = PageOutcome()
+    try:
+        image = fetch_page_image(item, page.page_number)
+    except FetchError as exc:
+        outcome.error = str(exc)
+        return outcome
+    if image is None:
+        outcome.not_found = True
+        return outcome
+    if image.size != (page.width, page.height):
+        outcome.size_mismatch = True
+        return outcome
+    item_dir.mkdir(parents=True, exist_ok=True)
+    for seg in pending:
+        text = line_text(seg.words)
+        box = line_box(seg.words)
+        crop = clamped_box(box, page.width, page.height)
+        if crop is None:  # cannot happen: checked by line_skip_reason
+            raise AssertionError(f"{item} {seg.stem}: empty crop after filtering")
+        piece = crop_line(image, box)
+        crop_std = round(float(ImageStat.Stat(piece.convert("L")).stddev[0]), 1)
+        if min_std > 0 and crop_std < min_std:
+            outcome.near_blank += 1
+            continue
+        piece.save(item_dir / f"{seg.stem}.png")
+        (item_dir / f"{seg.stem}.txt").write_text(text, encoding="utf-8")
+        outcome.rows.append(ledger_row(
+            item=item, rights=rights, page=page, stem=seg.stem, text=text,
+            line_index=seg.line_index, words=seg.words, crop=crop,
+            crop_std=crop_std, segment=seg.segment, segments=seg.segments,
+        ))
+    return outcome
+
+
+def _outcomes(work, jobs: list, workers: int):
+    """Yield work(job) for each job, in job order. workers 1 runs inline; more uses a thread pool."""
+    if workers == 1:
+        yield from map(work, jobs)
+        return
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        yield from pool.map(work, jobs)
+
+
 def convert_book(
     item: str,
     pages: list[Page],
@@ -350,6 +413,7 @@ def convert_book(
     *,
     min_std: float = 0.0,
     column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
+    workers: int = 1,
 ) -> BookStats:
     """Write crops and ledger rows for the first max_pages pages.
 
@@ -357,11 +421,14 @@ def convert_book(
     test (which needs pixels) is not applied; column splits are still counted.
     min_std 0 disables the near_blank test; the CLI default is MIN_STD_DEFAULT.
     A segment whose PNG already exists is counted as already_present and not rewritten.
+    workers 1 fetches pages one at a time; more fetches and crops that many pages in
+    threads. Either way the calling thread alone writes the ledger, in page order.
     """
     stats = BookStats(item, pages_parsed=len(pages))
     scope = pages[:max_pages]
     stats.pages_used = len(scope)
     item_dir = out_root / item
+    jobs: list[tuple[Page, list[Segment]]] = []
     for page in scope:
         pending: list[Segment] = []
         for index, words in enumerate(page.lines, start=1):
@@ -380,40 +447,30 @@ def convert_book(
                     stats.already_present += 1
                     continue
                 pending.append(Segment(index, stem, seg_words, segment, len(segments)))
-        if ledger is None or not pending:
-            continue
-        try:
-            image = fetch_page_image(item, page.page_number)
-        except FetchError as exc:
+        if ledger is not None and pending:
+            jobs.append((page, pending))
+    if ledger is None:
+        return stats
+
+    def work(job: tuple[Page, list[Segment]]) -> PageOutcome:
+        page, pending = job
+        return _convert_page(item, page, pending, rights, item_dir, min_std)
+
+    for (page, _), outcome in zip(jobs, _outcomes(work, jobs, workers), strict=True):
+        if outcome.error is not None:
             stats.fetch_errors += 1
-            print(f"warning: {exc}", file=sys.stderr)
+            print(f"warning: {outcome.error}", file=sys.stderr)
             continue
-        if image is None:
+        if outcome.not_found:
             stats.not_found.append(page.page_number)
             continue
         stats.images_fetched += 1
-        if image.size != (page.width, page.height):
+        if outcome.size_mismatch:
             stats.page_skips["size_mismatch"] += 1
             continue
-        item_dir.mkdir(parents=True, exist_ok=True)
-        for seg in pending:
-            text = line_text(seg.words)
-            box = line_box(seg.words)
-            crop = clamped_box(box, page.width, page.height)
-            if crop is None:  # cannot happen: checked by line_skip_reason
-                raise AssertionError(f"{item} {seg.stem}: empty crop after filtering")
-            piece = crop_line(image, box)
-            crop_std = round(float(ImageStat.Stat(piece.convert("L")).stddev[0]), 1)
-            if min_std > 0 and crop_std < min_std:
-                stats.line_skips["near_blank"] += 1
-                continue
-            piece.save(item_dir / f"{seg.stem}.png")
-            (item_dir / f"{seg.stem}.txt").write_text(text, encoding="utf-8")
-            row = ledger_row(
-                item=item, rights=rights, page=page, stem=seg.stem, text=text,
-                line_index=seg.line_index, words=seg.words, crop=crop,
-                crop_std=crop_std, segment=seg.segment, segments=seg.segments,
-            )
+        if outcome.near_blank:
+            stats.line_skips["near_blank"] += outcome.near_blank
+        for row in outcome.rows:
             ledger.write(json.dumps(row, ensure_ascii=False) + "\n")
             ledger.flush()
             stats.pngs_written += 1
@@ -436,12 +493,18 @@ def load_ids(ids_file: Path | None, ids: list[str]) -> list[str]:
 def run(
     ids: list[str], out: Path, rights: str, max_pages: int, dry_run: bool, resume: bool,
     *, min_std: float = 0.0, column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
+    workers: int = 1, shard: tuple[int, int] = (1, 1),
 ) -> int:
     failed = 0
+    shard_index, shard_count = shard
+    if shard_count > 1:
+        ids = [item for i, item in enumerate(ids) if i % shard_count == shard_index - 1]
+        print(f"shard {shard_index}/{shard_count}: {len(ids)} ids")
+    ledger_name = "ledger.jsonl" if shard_count == 1 else f"ledger-shard{shard_index}.jsonl"
     ledger: TextIO | None = None
     if not dry_run:
         out.mkdir(parents=True, exist_ok=True)
-        ledger = (out / "ledger.jsonl").open("a", encoding="utf-8")
+        ledger = (out / ledger_name).open("a", encoding="utf-8")
     try:
         for item in ids:
             if resume and (out / item).is_dir():
@@ -455,7 +518,7 @@ def run(
                 continue
             stats = convert_book(
                 item, pages, rights, out, ledger, max_pages,
-                min_std=min_std, column_gap_ratio=column_gap_ratio,
+                min_std=min_std, column_gap_ratio=column_gap_ratio, workers=workers,
             )
             print(stats.summary())
     finally:
@@ -469,6 +532,16 @@ def _positive(value: str) -> int:
     if n < 1:
         raise argparse.ArgumentTypeError("must be >= 1")
     return n
+
+
+def _shard(value: str) -> tuple[int, int]:
+    match = re.fullmatch(r"(\d+)/(\d+)", value.strip())
+    if match is None:
+        raise argparse.ArgumentTypeError("expected K/N, e.g. 1/2")
+    index, count = int(match.group(1)), int(match.group(2))
+    if count < 1 or not 1 <= index <= count:
+        raise argparse.ArgumentTypeError(f"need 1 <= K <= N, got {index}/{count}")
+    return (index, count)
 
 
 def _non_negative_float(value: str) -> float:
@@ -510,6 +583,12 @@ def main(argv: list[str] | None = None) -> int:
                              "on each side (default "
                              f"{COLUMN_GAP_RATIO_DEFAULT}); each segment becomes its own "
                              "crop <page>_L<nnn>_C<k>.png; unsplit lines keep <page>_L<nnn>.png")
+    parser.add_argument("--workers", type=_positive, default=1,
+                        help="pages fetched and cropped concurrently (default 1 = sequential); "
+                             "the main thread alone writes the ledger, in page order")
+    parser.add_argument("--shard", type=_shard, default=(1, 1), metavar="K/N",
+                        help="process only ids whose index in the id list has index %% N == K-1 "
+                             "(default 1/1 = all); with N > 1 the ledger is ledger-shard<K>.jsonl")
     args = parser.parse_args(argv)
     ids = load_ids(args.ids, args.id)
     if not ids:
@@ -521,6 +600,7 @@ def main(argv: list[str] | None = None) -> int:
         return run(
             ids, args.out, args.rights, args.max_pages, args.dry_run, args.resume,
             min_std=args.min_std, column_gap_ratio=args.column_gap_ratio,
+            workers=args.workers, shard=args.shard,
         )
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)

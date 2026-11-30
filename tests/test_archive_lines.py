@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import sys
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 SCRIPT = Path(__file__).resolve().parents[1] / "kaggle" / "archive_lines.py"
 
@@ -163,21 +164,31 @@ def test_main_writes_ledger_then_resume_skips(tmp_path, monkeypatch, capsys):
     assert "skipped (resume" in capsys.readouterr().out
 
 
+def _book_xml(pages: list[tuple[int, list[list[tuple]]]], width: int = 200, height: int = 300) -> bytes:
+    """DjVu XML with one OBJECT per (page_number, lines); each line is a list of
+    (text, x1, y1, x2, y2) word boxes."""
+    objects = ""
+    for page_number, lines in pages:
+        body = "".join(
+            "<LINE>" + "".join(
+                f'<WORD coords="{x1},{y1},{x2},{y2}" x-confidence="90">{text}</WORD>'
+                for text, x1, y1, x2, y2 in words
+            ) + "</LINE>"
+            for words in lines
+        )
+        objects += (
+            f'<OBJECT data="x" type="image/x.djvu" width="{width}" height="{height}">'
+            f'<PARAM name="PAGE" value="fixture_{page_number:04d}.djvu"/>'
+            f"<HIDDENTEXT>{body}</HIDDENTEXT></OBJECT>"
+        )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n<DjVuXML><BODY>' + objects + "</BODY></DjVuXML>"
+    ).encode()
+
+
 def _page_xml(width: int, lines: list[list[tuple]], page_number: int = 5, height: int = 300) -> bytes:
     """One DjVu page; each line is a list of (text, x1, y1, x2, y2) word boxes."""
-    body = "".join(
-        "<LINE>" + "".join(
-            f'<WORD coords="{x1},{y1},{x2},{y2}" x-confidence="90">{text}</WORD>'
-            for text, x1, y1, x2, y2 in words
-        ) + "</LINE>"
-        for words in lines
-    )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n<DjVuXML><BODY>'
-        f'<OBJECT data="x" type="image/x.djvu" width="{width}" height="{height}">'
-        f'<PARAM name="PAGE" value="fixture_{page_number:04d}.djvu"/>'
-        f"<HIDDENTEXT>{body}</HIDDENTEXT></OBJECT></BODY></DjVuXML>"
-    ).encode()
+    return _book_xml([(page_number, lines)], width, height)
 
 
 def _ledger_rows(path: Path) -> list[dict]:
@@ -269,3 +280,76 @@ def test_main_returns_1_when_xml_fetch_fails(tmp_path, monkeypatch):
     monkeypatch.setattr(archive_lines, "fetch_djvu_xml", fail)
     code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X"])
     assert code == 1
+
+
+def _ink_fetch(item, page_number):
+    """Page image with one black block at the top left; page 4 is a 404."""
+    if page_number == 4:
+        return None
+    img = Image.new("RGB", (200, 300), "white")
+    ImageDraw.Draw(img).rectangle((12, 22, 40 + page_number, 38), fill="black")
+    return img
+
+
+PARITY_XML = _book_xml([
+    (2, [[("سلام", 10, 20, 50, 40), ("دنیا", 60, 20, 90, 40)],
+         [("چھوٹی", 10, 60, 60, 80)]]),  # line 2 sits on white: near_blank
+    (3, [[("ایک", 10, 20, 50, 40), ("سطر", 60, 20, 90, 40)],
+         [("خالی", 10, 200, 60, 215)]]),  # on white: near_blank
+    (4, [[("صفحہ", 10, 20, 50, 40)]]),  # 404 from _ink_fetch
+])
+
+
+def _files(root: Path, pattern: str) -> dict[str, bytes]:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob(pattern))}
+
+
+def _row_key(row: dict) -> str:
+    return json.dumps(row, sort_keys=True)
+
+
+def test_workers_4_matches_sequential_output(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(archive_lines, "fetch_djvu_xml", lambda item: PARITY_XML)
+    monkeypatch.setattr(archive_lines, "fetch_page_image", _ink_fetch)
+    runs = {}
+    for workers in (1, 4):
+        out = tmp_path / f"w{workers}"
+        assert archive_lines.run(["fixture"], out, "NOT_IN_COPYRIGHT", 10, False, False,
+                                 min_std=8.0, workers=workers) == 0
+        runs[workers] = (out, capsys.readouterr().out)
+    (seq, seq_summary), (par, par_summary) = runs[1], runs[4]
+
+    assert seq_summary == par_summary
+    assert "pngs_written=2" in seq_summary and "near_blank=2" in seq_summary
+    assert "404s=1 [4]" in seq_summary
+    assert sorted(_files(seq, "*.png")) == ["fixture/0002_L001.png", "fixture/0003_L001.png"]
+    assert _files(seq, "*.png") == _files(par, "*.png")
+    assert _files(seq, "*.txt") == _files(par, "*.txt")
+
+    seq_rows = _ledger_rows(seq / "ledger.jsonl")
+    par_rows = _ledger_rows(par / "ledger.jsonl")
+    assert len(seq_rows) == 2
+    assert sorted(seq_rows, key=_row_key) == sorted(par_rows, key=_row_key)
+    assert par_rows == seq_rows  # the calling thread writes rows in page order
+
+
+def test_shard_splits_ids_and_writes_shard_ledgers(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(archive_lines, "fetch_djvu_xml", lambda item: PARITY_XML)
+    monkeypatch.setattr(archive_lines, "fetch_page_image", _ink_fetch)
+    ids = ["fx-a", "fx-b", "fx-c", "fx-d", "fx-e"]
+    id_args = [arg for item in ids for arg in ("--id", item)]
+    out = tmp_path / "out"
+    shard_items = {}
+    for k, expected_count in ((1, 3), (2, 2)):
+        argv = id_args + ["--out", str(out), "--rights", "NOT_IN_COPYRIGHT", "--shard", f"{k}/2"]
+        assert archive_lines.main(argv) == 0
+        assert f"shard {k}/2: {expected_count} ids" in capsys.readouterr().out
+        shard_items[k] = {r["item"] for r in _ledger_rows(out / f"ledger-shard{k}.jsonl")}
+    assert shard_items == {1: {"fx-a", "fx-c", "fx-e"}, 2: {"fx-b", "fx-d"}}
+    assert not (out / "ledger.jsonl").exists()
+
+
+@pytest.mark.parametrize("bad", ["0/2", "3/2", "1", "a/b", "1/0"])
+def test_shard_argument_rejects_bad_values(bad):
+    with pytest.raises(argparse.ArgumentTypeError):
+        archive_lines._shard(bad)
