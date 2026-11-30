@@ -152,3 +152,36 @@ Execute top to bottom. Each item has a pass/fail gate; do not proceed past a fai
 Three checkpoints in the MCP server, each with a model card that states the licence class, the
 test split, n, the bootstrap CI, the permissive baseline rerun on the same lines, and the stronger
 non-permissive number beside it — plus a frozen manifest that lets anyone reproduce every number.
+
+## 11. The data factory — how to turn scraped sources into training data (user directive, 2026-11-30)
+
+Someone built the datasets we use by hand; we do the same, deliberately, one source at a time.
+The scraper only collects; conversion is a painstaking pipeline and it is the main work of the
+next phase. Order of work, per source:
+
+1. **Collect** with `~/.agents/skills/scrape/scripts/scrape` (crawl4ai) for HTML sources, or the
+   archive.org JSON APIs for bulk metadata (`services/search/v1/scrape`, `advancedsearch.php`).
+2. **Fetch the artifacts**: for archive.org items, the `_djvu.xml` (word boxes + text), `_djvu.txt`,
+   and page images (`*_jp2.zip` or the `page/n.jpg` endpoints). Record the item identifier and the
+   rights field (`possible-copyright-status`, `licenseurl`).
+3. **Build line boxes** from `_djvu.xml` word coordinates (group words by baseline, merge into lines),
+   crop at 2 px margin, write one PNG + one TXT per line. This is the same shape as `kaggle/alto_lines.py`.
+4. **Score the labels**: Tesseract's Urdu is weak (258 % CER on UNB), so treat `_djvu` text as a draft.
+   Measure agreement between the draft and a small human sample; if character error is above ~10 %,
+   the source needs human correction before it can be training data.
+5. **Human correction**: transcribe or verify a sample (the gold-dev protocol in this project used two
+   independent readers plus the stored label, majority-adjudicated). Budget ~150-250 verified lines/hour.
+6. **Ledger**: every line records source id, rights field, label origin (draft vs human), and the
+   conversion script version. Nothing enters training without a ledger row.
+7. **Only then** add to the Stage-2 shard and retrain.
+
+Templates already in the repo: `kaggle/alto_lines.py` (XML boxes -> line crops), `kaggle/clean_labels.py`
+(label repair), `kaggle/make_synth_lines.py` + `kaggle/augment_synth_lines.py` (renders),
+`kaggle/owned_finetune.py` (training), `kaggle/owned_eval.py` (evaluation).
+
+## 12. Deferred: the 3B all-in-one model ("Qalam Pro")
+
+Explicitly deferred until the three 70M checkpoints exist and meet their data targets. Carbon's
+ruling stands: a 3B VLM (standalone or as a hybrid tail) overflows kernel disk, stalls on 30 T4-h/week,
+hallucinates on low-resource scans and forces GPU-only hosting. Revisit only after:
+three shipped checkpoints, 25k/30k/40k clean real lines, and a permissive LM in place.
