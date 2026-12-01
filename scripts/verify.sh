@@ -229,9 +229,12 @@ elif [[ -n "$RUFF" ]]; then
 fi
 
 # 5c. tests
+# pytest scratch lives in the verify artefacts dir, not /tmp (tmpfs); wipe stale copy each run.
+PYTEST_BASE="$ART/pytest"
+rm -rf -- "$PYTEST_BASE"
 if [[ -x "${PYTEST:-}" ]]; then
   say "==> pytest -q"
-  if CI=1 "$PYTEST" -q >"$ART/pytest.log" 2>&1; then
+  if CI=1 "$PYTEST" -q --basetemp="$PYTEST_BASE" >"$ART/pytest.log" 2>&1; then
     say "PASS  pytest"
   else
     say "FAIL  pytest"
@@ -240,7 +243,7 @@ if [[ -x "${PYTEST:-}" ]]; then
   fi
 elif "$PY" -c 'import pytest' >/dev/null 2>&1; then
   say "==> $PY -m pytest -q"
-  if CI=1 "$PY" -m pytest -q >"$ART/pytest.log" 2>&1; then
+  if CI=1 "$PY" -m pytest -q --basetemp="$PYTEST_BASE" >"$ART/pytest.log" 2>&1; then
     say "PASS  pytest"
   else
     say "FAIL  pytest"
