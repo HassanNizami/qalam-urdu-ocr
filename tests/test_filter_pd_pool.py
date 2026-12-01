@@ -226,3 +226,157 @@ def test_classify_reports_first_failing_check() -> None:
     assert fpp.classify(300, 64, 50.0, 0.01, t) == "ink_low"
     assert fpp.classify(300, 64, 50.0, 0.9, t) == "ink_high"
     assert fpp.classify(300, 64, 50.0, 0.38, t) is None
+
+
+LATIN_TEXT = "The quick brown fox jumps"
+URDU_TEXT = "اردو زبان کا جملہ"
+
+
+def _text_ledger(tmp_path: Path, rows: dict[str, str]) -> Path:
+    path = tmp_path / "text_ledger.jsonl"
+    path.write_text(
+        "".join(json.dumps({"image": image, "text": text}, ensure_ascii=False) + "\n" for image, text in rows.items()),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_latin_line_dropped_urdu_kept_and_geometry_first(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_latin.png")
+    _bars(root / "bookT" / "0002_urdu.png")
+    _bars(root / "bookT" / "0003_sliver.png", width=300, height=18)
+    ledger = _text_ledger(tmp_path, {
+        "bookT/0001_latin.png": LATIN_TEXT,
+        "bookT/0002_urdu.png": URDU_TEXT,
+        "bookT/0003_sliver.png": LATIN_TEXT,
+    })
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger))
+
+    assert rc == 0
+    assert [row["image"] for row in rows] == ["bookT/0002_urdu.png"]
+    assert report["drops"]["latin_line"] == 1
+    assert report["drops"]["too_short"] == 1
+    assert report["latin_gate"]["dropped_latin"] == 1
+
+
+def test_two_latin_letters_below_min_letters_kept(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_ab.png")
+    ledger = _text_ledger(tmp_path, {"bookT/0001_ab.png": "ab"})
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger))
+
+    assert [row["image"] for row in rows] == ["bookT/0001_ab.png"]
+    assert report["drops"]["latin_line"] == 0
+    assert report["latin_gate"]["dropped_latin"] == 0
+
+
+def test_crop_missing_from_text_ledger_kept(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_unlisted.png")
+    ledger = _text_ledger(tmp_path, {"bookT/0009_other.png": LATIN_TEXT})
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger))
+
+    assert [row["image"] for row in rows] == ["bookT/0001_unlisted.png"]
+    assert report["latin_gate"]["crops_with_ledger"] == 0
+    assert report["latin_gate"]["ledger_rows"] == 1
+
+
+def test_latin_max_0_9_keeps_mostly_latin(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_mixed.png")
+    # 8 ASCII letters out of 12 letters: fraction 0.67
+    ledger = _text_ledger(tmp_path, {"bookT/0001_mixed.png": "abcdefgh " + "اردو"})
+
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger))
+    assert rows == []
+    assert report["drops"]["latin_line"] == 1
+
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger), "--latin-max", "0.9")
+    assert [row["image"] for row in rows] == ["bookT/0001_mixed.png"]
+    assert report["drops"]["latin_line"] == 0
+    assert report["latin_gate"]["latin_max"] == 0.9
+
+
+def test_latin_gate_report_block_counts(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_latin.png")
+    _bars(root / "bookT" / "0002_urdu.png")
+    _bars(root / "bookT" / "0003_unlisted.png")
+    _bars(root / "bookT" / "0004_ab.png")
+    ledger = _text_ledger(tmp_path, {
+        "bookT/0001_latin.png": LATIN_TEXT,
+        "bookT/0002_urdu.png": URDU_TEXT,
+        "bookT/0004_ab.png": "ab",
+    })
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger))
+
+    assert rc == 0
+    assert report["drops"] == {
+        "too_short": 0,
+        "too_thin": 0,
+        "low_contrast": 0,
+        "ink_low": 0,
+        "ink_high": 0,
+        "latin_book": 0,
+        "unreadable": 0,
+        "latin_line": 1,
+    }
+    assert report["latin_gate"] == {
+        "ledger_rows": 3,
+        "crops_with_ledger": 3,
+        "dropped_latin": 1,
+        "latin_max": 0.5,
+        "latin_min_letters": 3,
+    }
+    assert report["kept"] == 3
+    assert report["dropped"] == 1
+
+    rc, rows, report = _run(tmp_path, root, "--text-ledger", str(ledger), "--latin-min-letters", "2")
+    assert report["latin_gate"]["dropped_latin"] == 2
+    assert report["latin_gate"]["latin_min_letters"] == 2
+    assert [row["image"] for row in rows] == ["bookT/0002_urdu.png", "bookT/0003_unlisted.png"]
+
+
+def test_without_text_ledger_no_gate_and_same_keeps(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_latin.png")
+    _bars(root / "bookT" / "0002_urdu.png")
+    ledger = _text_ledger(tmp_path, {
+        "bookT/0001_latin.png": LATIN_TEXT,
+        "bookT/0002_urdu.png": URDU_TEXT,
+    })
+    rc, plain_rows, plain = _run(tmp_path, root)
+    assert rc == 0
+    assert "latin_gate" not in plain
+    assert "latin_line" not in plain["drops"]
+    assert [row["image"] for row in plain_rows] == ["bookT/0001_latin.png", "bookT/0002_urdu.png"]
+
+    rc, gated_rows, gated = _run(tmp_path, root, "--text-ledger", str(ledger))
+    assert [row["image"] for row in gated_rows] == ["bookT/0002_urdu.png"]
+    assert gated["kept"] + gated["drops"]["latin_line"] == plain["kept"]
+
+
+def test_latin_book_takes_precedence_over_latin_line(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookL" / "0001_latin.png")
+    items = tmp_path / "items.jsonl"
+    items.write_text(json.dumps({"identifier": "bookL", "ocr_scripts": {"Latin": 5, "Arabic": 0}}) + "\n", encoding="utf-8")
+    ledger = _text_ledger(tmp_path, {"bookL/0001_latin.png": LATIN_TEXT})
+    rc, rows, report = _run(tmp_path, root, "--ledger", str(items), "--text-ledger", str(ledger))
+
+    assert rows == []
+    assert report["drops"]["latin_book"] == 1
+    assert report["drops"]["latin_line"] == 0
+    assert report["latin_gate"]["crops_with_ledger"] == 0
+
+
+def test_latin_gate_bad_arguments_exit_2(tmp_path: Path) -> None:
+    root = tmp_path / "pool"
+    _bars(root / "bookT" / "0001_good.png")
+    base = ["--root", str(root), "--out", str(tmp_path / "o.jsonl"), "--report", str(tmp_path / "r.json")]
+    assert _exit_code([*base, "--latin-max", "1.5"]) == 2
+    assert _exit_code([*base, "--latin-min-letters", "-1"]) == 2
+    bad = _text_ledger(tmp_path, {})
+    bad.write_text("{\"image\": \"bookT/0001_good.png\"}\n", encoding="utf-8")
+    assert _exit_code([*base, "--text-ledger", str(bad)]) == 2

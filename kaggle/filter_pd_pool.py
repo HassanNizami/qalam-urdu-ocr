@@ -20,6 +20,14 @@ low_contrast (std), ink_low, ink_high, unreadable (the file does not open as an 
 Book gate: a book whose ledger row has zero Arabic entries and at least one Latin entry is
 dropped whole with reason latin_book. Its crops are not opened.
 
+Text gate (only with --text-ledger): a JSONL of {"image": "<book>/<file>.png", "text": <OCR text>}
+rows, read once before the worker pool. For a crop that passed the geometry checks, latin fraction =
+ASCII letters / all letters in its ledger text. The crop is dropped with reason latin_line when the
+fraction is > --latin-max and the text has >= --latin-min-letters letters. A crop with no ledger row,
+or with fewer letters, is not dropped by this rule. The report then gains latin_line in drops and a
+latin_gate block (ledger_rows, crops_with_ledger = text-gate crops with a ledger row, dropped_latin,
+latin_max, latin_min_letters). Without --text-ledger neither appears.
+
 Nothing is deleted or moved. --limit N keeps the first N crops in sorted image order.
 Exit status: 0 on success; 2 on bad arguments, a missing root or ledger, or a malformed ledger;
 1 when the root has no book directories.
@@ -40,6 +48,7 @@ from PIL import Image
 
 DEFAULT_ROOT = Path("data/pd-lines3")
 REASONS = ("too_short", "too_thin", "low_contrast", "ink_low", "ink_high", "latin_book", "unreadable")
+TEXT_REASON = "latin_line"  # added to the reasons only when --text-ledger is given
 INK_LEVEL = 128        # a pixel counts as ink when its grey value is below this
 FEWEST_BOOKS = 10      # books listed in the report, lowest kept count first
 CHUNK = 64             # crops per pool task
@@ -55,11 +64,25 @@ class Thresholds:
 
 
 @dataclass(frozen=True)
+class LatinGate:
+    max_fraction: float
+    min_letters: int
+
+
+@dataclass(frozen=True)
+class LatinCount:
+    latin: int    # ASCII letters in the ledger text
+    letters: int  # all letters in the ledger text
+
+
+@dataclass(frozen=True)
 class Task:
     path: str
     image: str
     book: str
     thresholds: Thresholds
+    latin: LatinCount | None = None
+    latin_gate: LatinGate | None = None
 
 
 @dataclass(frozen=True)
@@ -106,6 +129,18 @@ def classify(width: int, height: int, std: float, ink: float, t: Thresholds) -> 
     return None
 
 
+def count_letters(text: str) -> LatinCount:
+    letters = [ch for ch in text if ch.isalpha()]
+    return LatinCount(sum(1 for ch in letters if ch.isascii()), len(letters))
+
+
+def is_latin_line(count: LatinCount, gate: LatinGate) -> bool:
+    """True when the ledger text has enough letters and more ASCII letters than the gate allows."""
+    if count.letters == 0 or count.letters < gate.min_letters:
+        return False
+    return count.latin / count.letters > gate.max_fraction
+
+
 def check_crop(task: Task) -> Verdict:
     try:
         with Image.open(task.path) as src:
@@ -114,6 +149,9 @@ def check_crop(task: Task) -> Verdict:
     except (OSError, ValueError, SyntaxError):
         return Verdict(task.image, task.book, None, None, None, None, "unreadable")
     reason = classify(width, height, std, ink, task.thresholds)
+    if reason is None and task.latin is not None and task.latin_gate is not None:
+        if is_latin_line(task.latin, task.latin_gate):
+            reason = TEXT_REASON
     return Verdict(task.image, task.book, width, height, std, ink, reason)
 
 
@@ -150,6 +188,30 @@ def load_ledger(path: Path) -> dict[str, dict[str, int]]:
         for name, count in _row_scripts(row, line_no).items():
             bucket[name] = bucket.get(name, 0) + count
     return found
+
+
+def load_text_ledger(path: Path) -> tuple[dict[str, LatinCount], int]:
+    """image -> letter counts of its ledger text, and the number of ledger rows read."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as exc:
+        _fail(f"cannot read text ledger {path}: {exc.strerror or exc}")
+    found: dict[str, LatinCount] = {}
+    rows = 0
+    for line_no, raw in enumerate(lines, start=1):
+        if not raw.strip():
+            continue
+        try:
+            row = json.loads(raw)
+        except json.JSONDecodeError as exc:
+            _fail(f"text ledger line {line_no}: invalid JSON ({exc.msg})")
+        if not isinstance(row, dict) or not isinstance(row.get("image"), str):
+            _fail(f"text ledger line {line_no}: needs a string image")
+        if not isinstance(row.get("text"), str):
+            _fail(f"text ledger line {line_no}: needs a string text")
+        found[row["image"]] = count_letters(row["text"])
+        rows += 1
+    return found, rows
 
 
 def is_latin_book(scripts: dict[str, int]) -> bool:
@@ -191,6 +253,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-ink", type=float, default=0.60)
     parser.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--limit", type=int, default=None, help="process only the first N crops (smoke runs)")
+    parser.add_argument("--text-ledger", type=Path, default=None,
+                        help="optional JSONL {image, text} enabling the latin_line gate")
+    parser.add_argument("--latin-max", type=float, default=0.5,
+                        help="latin_line: drop when ASCII letters / letters is above this")
+    parser.add_argument("--latin-min-letters", type=int, default=3,
+                        help="latin_line: the ledger text needs at least this many letters")
     return parser
 
 
@@ -204,6 +272,8 @@ def main(argv: list[str] | None = None) -> int:
         _fail("--workers must be >= 1")
     if args.limit is not None and args.limit < 1:
         _fail("--limit must be >= 1")
+    if not 0.0 <= args.latin_max <= 1.0 or args.latin_min_letters < 0:
+        _fail("need 0 <= --latin-max <= 1 and --latin-min-letters >= 0")
     if not args.root.is_dir():
         _fail(f"root is not a directory: {args.root}")
 
@@ -212,6 +282,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"filter_pd_pool: no book directories under {args.root}", file=sys.stderr)
         return 1
     ledger = load_ledger(args.ledger) if args.ledger is not None else {}
+    text_ledger: dict[str, LatinCount] = {}
+    text_rows = 0
+    gate: LatinGate | None = None
+    if args.text_ledger is not None:
+        text_ledger, text_rows = load_text_ledger(args.text_ledger)
+        gate = LatinGate(args.latin_max, args.latin_min_letters)
 
     entries = list_crops(books)
     if args.limit is not None:
@@ -229,11 +305,12 @@ def main(argv: list[str] | None = None) -> int:
         if book in latin:
             verdicts.append(Verdict(image, book, None, None, None, None, "latin_book"))
         else:
-            tasks.append(Task(str(path), image, book, thresholds))
+            tasks.append(Task(str(path), image, book, thresholds, text_ledger.get(image), gate))
     verdicts.extend(run_checks(tasks, args.workers))
     verdicts.sort(key=lambda verdict: verdict.image)
 
-    drops = {reason: 0 for reason in REASONS}
+    reasons = (*REASONS, TEXT_REASON) if gate is not None else REASONS
+    drops = {reason: 0 for reason in reasons}
     per_book: dict[str, list[int]] = {}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     kept = 0
@@ -269,6 +346,14 @@ def main(argv: list[str] | None = None) -> int:
         ],
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)
+    if gate is not None:
+        report["latin_gate"] = {
+            "ledger_rows": text_rows,
+            "crops_with_ledger": sum(1 for task in tasks if task.latin is not None),
+            "dropped_latin": drops[TEXT_REASON],
+            "latin_max": args.latin_max,
+            "latin_min_letters": args.latin_min_letters,
+        }
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
     print(f"filter_pd_pool: input={len(verdicts)} kept={kept} dropped={len(verdicts) - kept} -> {args.out}")
