@@ -7,6 +7,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from urllib.parse import quote, unquote
 
 import pytest
 from PIL import Image, ImageDraw
@@ -453,3 +454,85 @@ def test_save_height_keeps_near_blank_test_on_native_pixels(tmp_path, monkeypatc
                                                min_std=8.0, save_height=height)
         assert stats.line_skips["near_blank"] == 1
         assert list(out.glob("**/*.png")) == []
+
+
+DJVU_NAME = "10=Begmaat e Bhopal.Urdu،، بھوپال کی دس بیگمات ،، اردو, 1860_djvu.xml"
+
+
+def _record_djvu_gets(monkeypatch, missing: bool = False) -> list[str]:
+    """Record every XML URL requested; serve DJVU_XML, or None (404) when missing."""
+    urls: list[str] = []
+
+    def fake_get(url):
+        urls.append(url)
+        return None if missing else DJVU_XML.encode("utf-8")
+
+    monkeypatch.setattr(archive_lines, "_get", fake_get)
+    return urls
+
+
+def test_default_djvu_url_is_id_named(tmp_path, monkeypatch):
+    urls = _record_djvu_gets(monkeypatch)
+    code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X", "--dry-run"])
+    assert code == 0
+    assert urls == [f"{archive_lines.ARCHIVE_BASE}/fixture/fixture_djvu.xml"]
+
+
+def test_djvu_url_is_used_verbatim(tmp_path, monkeypatch):
+    urls = _record_djvu_gets(monkeypatch)
+    url = "https://example.org/some dir/a%20b.xml?x=1&y=2"
+    code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X",
+                               "--dry-run", "--djvu-url", url])
+    assert code == 0
+    assert urls == [url]
+
+
+def test_djvu_name_is_url_quoted_into_download_url(tmp_path, monkeypatch):
+    urls = _record_djvu_gets(monkeypatch)
+    code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X",
+                               "--dry-run", "--djvu-name", DJVU_NAME])
+    assert code == 0
+    (url,) = urls
+    assert url == f"{archive_lines.ARCHIVE_BASE}/fixture/{quote(DJVU_NAME, safe='')}"
+    assert unquote(url) == f"{archive_lines.ARCHIVE_BASE}/fixture/{DJVU_NAME}"
+    assert " " not in url and "%3D" in url and "%2C" in url and "%20" in url
+
+
+def test_djvu_url_and_name_together_exit_2(tmp_path, monkeypatch, capsys):
+    urls = _record_djvu_gets(monkeypatch)
+    with pytest.raises(SystemExit) as excinfo:
+        archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X",
+                            "--dry-run", "--djvu-url", "https://example.org/a.xml",
+                            "--djvu-name", "a.xml"])
+    assert excinfo.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
+    assert urls == []
+
+
+def test_djvu_flag_with_two_ids_exit_2(tmp_path, monkeypatch, capsys):
+    urls = _record_djvu_gets(monkeypatch)
+    with pytest.raises(SystemExit) as excinfo:
+        archive_lines.main(["--id", "fx-a", "--id", "fx-b", "--out", str(tmp_path), "--rights", "X",
+                            "--dry-run", "--djvu-name", "a.xml"])
+    assert excinfo.value.code == 2
+    assert "exactly one --id" in capsys.readouterr().err
+    assert urls == []
+
+
+def test_resolved_djvu_url_is_logged_in_summary(tmp_path, monkeypatch, capsys):
+    urls = _record_djvu_gets(monkeypatch)
+    _fake_fetch(monkeypatch, missing_pages=())
+    code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X",
+                               "--max-pages", "1", "--min-std", "0", "--djvu-name", DJVU_NAME])
+    assert code == 0
+    (url,) = urls
+    assert f"fixture: djvu_xml={url} " in capsys.readouterr().out
+
+
+def test_missing_djvu_xml_failure_names_the_url(tmp_path, monkeypatch, capsys):
+    urls = _record_djvu_gets(monkeypatch, missing=True)
+    code = archive_lines.main(["--id", "fixture", "--out", str(tmp_path), "--rights", "X",
+                               "--dry-run", "--djvu-url", "https://example.org/missing.xml"])
+    assert code == 1
+    assert urls == ["https://example.org/missing.xml"]
+    assert "404) at https://example.org/missing.xml" in capsys.readouterr().err

@@ -13,6 +13,7 @@ Output: <out>/<id>/<page>_L<nnn>.png + <page>_L<nnn>.txt, where <page> is the
         --save-height N downscales a saved crop to N px tall (aspect kept, never upscaled).
         Ledger rows also carry stored_w / stored_h, the saved image size; w / h stay the canvas.
         <out>/ledger.jsonl: one row per written crop.
+        --djvu-url URL or --djvu-name NAME (one --id only) replace the default <id>_djvu.xml.
 
 Text is archive.org's own OCR: a draft label (ocr_origin "djvu"), never human-verified.
 Licence: rights is the --rights value passed by the caller (the item's copyright_status).
@@ -36,6 +37,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple, TextIO
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 
 from PIL import Image, ImageStat
 
@@ -79,6 +81,7 @@ class Page:
 @dataclass
 class BookStats:
     item: str
+    djvu_url: str = ""  # the XML URL fetched, logged so a 404 is attributable
     pages_parsed: int = 0
     pages_used: int = 0
     lines_seen: int = 0
@@ -94,7 +97,8 @@ class BookStats:
 
     def summary(self) -> str:
         return (
-            f"{self.item}: pages={self.pages_used} pages_parsed={self.pages_parsed} "
+            f"{self.item}: djvu_xml={self.djvu_url} pages={self.pages_used} "
+            f"pages_parsed={self.pages_parsed} "
             f"lines_kept={self.lines_kept} images_fetched={self.images_fetched} "
             f"404s={len(self.not_found)} {self.not_found} fetch_errors={self.fetch_errors} "
             f"pngs_written={self.pngs_written} already_present={self.already_present} "
@@ -297,10 +301,16 @@ def _get(url: str) -> bytes | None:
     raise FetchError(f"{url}: {last}")
 
 
-def fetch_djvu_xml(item: str) -> bytes:
-    body = _get(f"{ARCHIVE_BASE}/{item}/{item}_djvu.xml")
+def djvu_xml_url(item: str, djvu_url: str | None = None) -> str:
+    """djvu_url verbatim when given, else <id>/<id>_djvu.xml."""
+    return djvu_url if djvu_url is not None else f"{ARCHIVE_BASE}/{item}/{item}_djvu.xml"
+
+
+def fetch_djvu_xml(item: str, djvu_url: str | None = None) -> bytes:
+    url = djvu_xml_url(item, djvu_url)
+    body = _get(url)
     if body is None:
-        raise FetchError(f"{item}: djvu xml not found (404)")
+        raise FetchError(f"{item}: djvu xml not found (404) at {url}")
     return body
 
 
@@ -527,7 +537,7 @@ def run(
     ids: list[str], out: Path, rights: str, max_pages: int, dry_run: bool, resume: bool,
     *, min_std: float = 0.0, column_gap_ratio: float = COLUMN_GAP_RATIO_DEFAULT,
     workers: int = 1, shard: tuple[int, int] = (1, 1),
-    save_height: int = 0, save_format: str = "png",
+    save_height: int = 0, save_format: str = "png", djvu_url: str | None = None,
 ) -> int:
     failed = 0
     shard_index, shard_count = shard
@@ -544,8 +554,10 @@ def run(
             if resume and (out / item).is_dir():
                 print(f"{item}: skipped (resume: directory exists)")
                 continue
+            xml_url = djvu_xml_url(item, djvu_url)
             try:
-                pages = parse_djvu(fetch_djvu_xml(item))
+                body = fetch_djvu_xml(item) if djvu_url is None else fetch_djvu_xml(item, djvu_url)
+                pages = parse_djvu(body)
             except (FetchError, ET.ParseError) as exc:
                 failed += 1
                 print(f"{item}: failed: {exc}", file=sys.stderr)
@@ -555,6 +567,7 @@ def run(
                 min_std=min_std, column_gap_ratio=column_gap_ratio, workers=workers,
                 save_height=save_height, save_format=save_format,
             )
+            stats.djvu_url = xml_url
             print(stats.summary())
     finally:
         if ledger is not None:
@@ -636,6 +649,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--shard", type=_shard, default=(1, 1), metavar="K/N",
                         help="process only ids whose index in the id list has index %% N == K-1 "
                              "(default 1/1 = all); with N > 1 the ledger is ledger-shard<K>.jsonl")
+    djvu = parser.add_mutually_exclusive_group()
+    djvu.add_argument("--djvu-url", metavar="URL",
+                      help="fetch the DjVu XML from this URL verbatim (one --id only)")
+    djvu.add_argument("--djvu-name", metavar="NAME",
+                      help="DjVu XML file name in the item, fetched as "
+                           "<archive>/download/<id>/NAME with NAME url-quoted (one --id only)")
     args = parser.parse_args(argv)
     ids = load_ids(args.ids, args.id)
     if not ids:
@@ -643,12 +662,17 @@ def main(argv: list[str] | None = None) -> int:
     for item in ids:
         if not ID_RE.fullmatch(item):
             parser.error(f"invalid identifier: {item!r}")
+    djvu_url = args.djvu_url
+    if args.djvu_name is not None:
+        djvu_url = f"{ARCHIVE_BASE}/{ids[0]}/{quote(args.djvu_name, safe='')}"
+    if djvu_url is not None and len(ids) != 1:
+        parser.error("--djvu-url and --djvu-name need exactly one --id")
     try:
         return run(
             ids, args.out, args.rights, args.max_pages, args.dry_run, args.resume,
             min_std=args.min_std, column_gap_ratio=args.column_gap_ratio,
             workers=args.workers, shard=args.shard,
-            save_height=args.save_height, save_format=args.save_format,
+            save_height=args.save_height, save_format=args.save_format, djvu_url=djvu_url,
         )
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)
