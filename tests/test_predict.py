@@ -17,7 +17,7 @@ from PIL import Image
 
 from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset
 from qalam_ocr.engine.owned_recogniser import IMG_H, load_owned_checkpoint, preprocess_line
-from qalam_ocr.predict import main
+from qalam_ocr.predict import main, prepare_line, round_up_width
 
 KAGGLE_PRETRAIN = Path(__file__).resolve().parents[1] / "kaggle" / "owned_pretrain.py"
 
@@ -87,6 +87,32 @@ def test_preprocess_line_shape_and_shrink_for_wide_lines():
     wide = preprocess_line(_random_line(3000, 40, seed=2), 200)  # 2400 px at height 32: shrunk
     assert wide.shape == (1, IMG_H, 200)
     assert float(wide.min()) >= 0.0 and float(wide.max()) <= 1.0
+
+
+@pytest.mark.parametrize("imgw,expected", [(345, 352), (348, 352), (690, 704), (800, 800)])
+def test_round_up_width_to_model_multiple(imgw, expected):
+    assert round_up_width(imgw) == expected
+
+
+def test_prepare_line_non_multiple_width_runs_through_model(tmp_path):
+    path = tmp_path / "tiny.pt"
+    _save_checkpoint(path, build_charset())
+    model, _ = load_owned_checkpoint(path, torch.device("cpu"))
+    tensor = prepare_line(_random_line(300, 40, seed=7), 345)
+    assert tensor.shape == (1, IMG_H, 352)
+    with torch.inference_mode():
+        logits = model(tensor.unsqueeze(0))  # raised a size mismatch at 345 before the rounding
+    assert logits.shape[1] == 176
+
+
+def test_cli_non_multiple_imgw_runs_and_reports_width(tmp_path, capsys):
+    checkpoint = tmp_path / "tiny.pt"
+    _save_checkpoint(checkpoint, build_charset())
+    image = tmp_path / "line.png"
+    _random_line(300, 40, seed=8).save(image)
+    assert main(["--checkpoint", str(checkpoint), "--image", str(image), "--device", "cpu",
+                 "--imgw", "345"]) == 0
+    assert "imgw 345 rounded up to 352" in capsys.readouterr().err
 
 
 def test_cli_missing_checkpoint_exits_2(tmp_path, capsys):

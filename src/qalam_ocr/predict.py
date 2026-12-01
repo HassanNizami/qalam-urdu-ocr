@@ -5,7 +5,7 @@
   qalam-predict --checkpoint ... --image lines/ --decoder beam_lm --out preds.jsonl
 
 --image is one file or a directory; a directory is read as its *.png and *.jpg files, sorted.
-Each line is preprocessed by preprocess_line (width --imgw, default 800).
+Each line is preprocessed by preprocess_line (width --imgw rounded up to a multiple of 32, default 800).
 
 Decoders: greedy (default); beam (CTC prefix beam search, no LM); beam_lm (beam plus the char LM).
 beam and beam_lm take alpha, beta and beam from --beam-params (default data/lm/beam_params.json).
@@ -41,6 +41,12 @@ DECODERS = ("greedy", "beam", "beam_lm")
 IMAGE_SUFFIXES = (".png", ".jpg")
 DEFAULT_BEAM_PARAMS = Path("data/lm/beam_params.json")
 DEFAULT_LM = Path("data/lm/charlm6-clean.json")
+# The timm HRNet backbone keeps a branch at stride 32 and fuses it with the stride-4 branch. A
+# padded width that is not a multiple of 32 makes the fused maps disagree by one frame and the
+# forward pass raises "size of tensor a (87) must match ... (88)". Measured on
+# qalam-2-handwriting-v2-70m.pt: widths 317-320, 349-352, 381-384, 413-416, 480, 512, ... pass;
+# 321-348 and 690-692 fail. Rounding up to 32 always lands on a passing width.
+WIDTH_MULTIPLE = 32
 
 
 @dataclass(frozen=True)
@@ -73,6 +79,16 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, default=None,
                         help="optional JSONL output: one {image, text} object per line")
     return parser.parse_args(argv)
+
+
+def round_up_width(imgw: int) -> int:
+    """The smallest multiple of WIDTH_MULTIPLE that is >= imgw (345 -> 352, 800 -> 800)."""
+    return -(-imgw // WIDTH_MULTIPLE) * WIDTH_MULTIPLE
+
+
+def prepare_line(image: Image.Image, imgw: int) -> torch.Tensor:
+    """preprocess_line at the model-compatible width round_up_width(imgw). owned_eval is unchanged."""
+    return preprocess_line(image, round_up_width(imgw))
 
 
 def resolve_device(name: str) -> torch.device:
@@ -132,6 +148,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         _fail(f"--checkpoint {args.checkpoint} does not exist")
     if args.imgw < 1:
         _fail("--imgw must be >= 1")
+    effective_w = round_up_width(args.imgw)
+    if effective_w != args.imgw:
+        print(f"imgw {args.imgw} rounded up to {effective_w}", file=sys.stderr)
     images = list_images(args.image)
     settings = load_beam_settings(args)
 
@@ -146,7 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         for path in images:
             with Image.open(path) as image:
-                tensor = preprocess_line(image, args.imgw)
+                tensor = prepare_line(image, args.imgw)
             with torch.inference_mode():
                 logits = model(tensor.unsqueeze(0).to(device))
             text = decode_one(logits, charset, settings)
