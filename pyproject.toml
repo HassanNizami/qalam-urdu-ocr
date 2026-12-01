@@ -68,6 +68,7 @@ qalam-urdu-ocr = "qalam_ocr.mcp_server.server:main"
 qalam-data = "qalam_ocr.data.cli:main"
 qalam-bench = "qalam_ocr.bench.cli:main"
 qalam-train = "qalam_ocr.train.cli:main"
+qalam-predict = "qalam_ocr.predict:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
