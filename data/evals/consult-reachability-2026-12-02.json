@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-02",
+  "consultant": "deepai/claude-fable-5-2",
+  "theos_cost": 20,
+  "question": "is the 5k pilot gate reachable by 12-22 at the measured 61 labels/hour, and what should the 12-05 GPU hours be",
+  "verdict": {
+    "reachability": "5k is reachable on throughput but not on pool",
+    "honest_target": 4800,
+    "arithmetic": "398 banked + ~4,500 remaining = ~4,900 print-only; ~5,340 including the 444 clean lines",
+    "time": "4,600 more lines is 75 h at 61/h or 40 h at 115/h; ~6 h/day from 12-05 with labels freezing 12-18",
+    "re_cut_review": "61 vs 52 is only +17 %, so the correction alone does NOT reverse the 2,500 re-cut. Keep 2,500 as the 12-12 checkpoint, not the gate."
+  },
+  "gpu_2026_12_05": {
+    "newspaper_30k": "26 h",
+    "print_zero_shot_baseline": "2 h on a frozen held-out set",
+    "reserve": "2 h",
+    "print_finetune": "none at 398 lines",
+    "assumption": "the 30k newspaper run cost is unknown; 26 h is an assumption"
+  },
+  "labelling_priority": {
+    "rule": "follow sharpness, max 7 lines per item, cap any single book at 15 %",
+    "measurement_gate": "re-measure admission on the first 200 sharp crops; below 38 % the 5k target is unreachable even with the clean lines"
+  },
+  "traps": [
+    "without a print baseline the 3-point gate is unmeasurable",
+    "sharp-only training against a sharp-only eval inflates the drop; draw eval from the frontier distribution, split by book",
+    "the 115/h rate needs both reader slots running continuously"
+  ]
+}

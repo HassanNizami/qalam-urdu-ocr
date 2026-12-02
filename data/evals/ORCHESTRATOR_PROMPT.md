@@ -29,9 +29,11 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Target 2,500 total admitted lines by 12-22** (Fable, re-cut 2026-12-02 at the measured rate). 6,000 is dead: the pool caps at ~4,800. Floor is ~2,260 at 38 reader-hours.
+- **Target ~4,800 admitted lines by 12-22** (Fable 2026-12-02). 5k is reachable on throughput but NOT on pool: 398 banked + ~4,500 remaining = ~4,900 print-only, ~5,340 with the 444 clean lines.
+  2,500 stays as the 12-12 CHECKPOINT, not the gate. 4,600 more lines = 75 h at 61/h or 40 h at 115/h.
+- Labelling priority follows SHARPNESS: max 7 lines per item, any single book capped at 15 %. Re-measure admission on the first 200 sharp crops; below 38 % the target is unreachable.
 - Reader split: **100 % print, 0 % newspaper** - the newspaper gain consumes no reader hours.
-- GPU order: 12-05 armed 30k newspaper run (step-limited, zero reader hours); print pilot only once >=1,000 lines exist (~14 more reader-hours).
+- GPU order for 12-05: 26 h newspaper 30k, 2 h print ZERO-SHOT baseline on a frozen held-out set, 2 h reserve. No print fine-tune at 398 lines - without a baseline the 3-point gate is unmeasurable.
 - **Keep the two-reader rule.** Median inter-reader CER 9.4 % implies ~5 % per-reader error; A-only admits that as label noise. Recover throughput instead: 5-sheet briefs (readers stall at 3-7 of 10), auto-redispatch, keep both slots busy.
 - Labelling gate PASSED: 400 crops stratified over 210 items, 358 pairs scored, 143 admitted (39.9 %), lower 95 % bound 34.9 %.
 - First production round: 100 crops -> 45 admitted (45 %). Gate 143 admitted; p2 144 admitted (41.9 % of 344 pairs). data/private-corpus.jsonl holds 288 lines across 154 items, max 5 per item.

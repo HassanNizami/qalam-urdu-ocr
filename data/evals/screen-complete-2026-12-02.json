@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-02",
+  "what": "the full-frontier sharpness screen completed, and what it changed",
+  "scope": "all 11,888 pre-1930 Urdu archive.org items",
+  "result": {
+    "screened": 11888,
+    "ok": 10716,
+    "with_ink": 10518,
+    "median_lap_var": 3451,
+    "p90_lap_var": 6113,
+    "pages_1100px_at_w800": 9872
+  },
+  "action": {
+    "ranked_queue": "10,285 unharvested items with ink, sorted by lap_var; top 400 written to data/harvest/next-400.jsonl (lap_var 7,999 to 24,655)",
+    "harvest_driver": "now reads next-400.jsonl with TARGET_TOTAL 460, so the next 240 items are the sharpest unscanned pages on the frontier instead of an arbitrary slice",
+    "previous_driver": "read items-scrapeapi.jsonl in API order with TARGET_TOTAL 260"
+  },
+  "why": "readability, not item count, is the binding constraint (3 of 164 books transcribed at native size; the ones that did have the tallest lines). Sharpness is the one signal already measured for every item."
+}
