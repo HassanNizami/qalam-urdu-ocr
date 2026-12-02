@@ -62,6 +62,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **`kaggle datasets version` defaults `--dir-mode` to skip**, which silently drops every subdirectory. Any dataset whose payload is in folders must be versioned with `-r zip`. This shipped a 1,190-row corpus with zero images and would have failed the 12-05 corpus arm at merge.
 - **`kaggle kernels push` starts a run.** Use `--no-run` to arm a kernel without spending quota. I burned the last 0.10 h ignoring that.
 - **Reader briefs: 5 sheets, not 10.** 10-sheet briefs increasingly report running and never write; 5-sheet briefs complete. Re-dispatch is cheaper than a stalled 10.
+- **One malformed JSON line from a reader kills both score_batch and build_corpus.** The scorer exits with no output and the builder aborts mid-rebuild, so a batch silently contributes zero lines. Both now skip bad lines and the scorer prints WARN with the count. Reader briefs also say: escape quotes and backslashes.
 - **Never score a batch while a reader is still writing it.** A partial B file misaligns the sheet join and produced a false 58.7 % median CER on label-p8 that settled to 12.5 %.
 - **A delegated task can report `running` while `list_agents` shows zero working.** Those are zombies: cancel and re-dispatch with a shorter brief.
 - **The WSL VM reboots** and kills detached jobs; `/tmp` is wiped. Scripts live in `data/run/`, and `data/run/boot_start.sh` is on cron `@reboot`.
