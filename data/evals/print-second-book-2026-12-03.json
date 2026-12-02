@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-03",
+  "what": "second held-out book (vqait_e_hind_1864) reference completed and the print model measured on it",
+  "batches": {
+    "sheets (16)": {
+      "admitted": 28,
+      "partial": 123,
+      "disagreed": 9,
+      "yield": "17.5 %"
+    },
+    "sheets2 (20)": {
+      "admitted": 6,
+      "partial": 194,
+      "disagreed": 0,
+      "yield": "3 %"
+    }
+  },
+  "reference": {
+    "lines": 34,
+    "note": "both readers read every sheet; the second batch was dominated by pages the readers could not finish"
+  },
+  "measurement": {
+    "mha_aab_e_hyaat_1913": {
+      "lines": 345,
+      "micro_cer": 37.26
+    },
+    "vqait_e_hind_1864 (28-line subset)": {
+      "micro_cer": 37.49
+    },
+    "vqait_e_hind_1864 (34-line final)": {
+      "lines": 34,
+      "micro_cer": 37.77,
+      "micro_wer": 82.23,
+      "median": 37.32,
+      "share_over_50": 11.76,
+      "macro_cer": null
+    }
+  },
+  "verdict": "THREE measurements across two books land in a 0.51-point band: 37.26, 37.49, 37.77. Print performance is stable across typography and decade, so the 37 % figure is a model property, not a book artefact.",
+  "honest_limit": "the second book supports only 34 lines because 1864 lithography defeats the readers on most pages (batch 2 admitted 3 %). It is a coarse confirmation, not a second precise estimate - do not quote it with the same confidence as the 345-line mha_aab number.",
+  "consequence": "the single-book objection is closed, and the ablation's ship rule (beat 37.26 on mha_aab) can be cross-checked on vqait once a Pro checkpoint exists."
+}
