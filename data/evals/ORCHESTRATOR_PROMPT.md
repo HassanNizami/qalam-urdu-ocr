@@ -29,13 +29,13 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Target 6,000 admitted lines by 12-22** (Fable 2026-12-02), not 30,000. 30k would need ~170 reader-hours and ~3x the crops.
+- **Target 2,500 total admitted lines by 12-22** (Fable, re-cut 2026-12-02 at the measured rate). 6,000 is dead: the pool caps at ~4,800. Floor is ~2,260 at 38 reader-hours.
 - Reader split: **100 % print, 0 % newspaper** - the newspaper gain consumes no reader hours.
-- GPU order: 12-05 armed 30k newspaper run; 12-12 print pilot on >=5,000 lines; 12-19 scale only if it gains >=2.0 points.
-- **Read sequentially**: reader A reads everything; reader B reads ONLY crops whose A transcript is >=15 characters. Pre-drop crops whose geometry predicts <15 characters.
+- GPU order: 12-05 armed 30k newspaper run (step-limited, zero reader hours); print pilot only once >=1,000 lines exist (~14 more reader-hours).
+- **Keep the two-reader rule.** Median inter-reader CER 9.4 % implies ~5 % per-reader error; A-only admits that as label noise. Recover throughput instead: 5-sheet briefs (readers stall at 3-7 of 10), auto-redispatch, keep both slots busy.
 - Labelling gate PASSED: 400 crops stratified over 210 items, 358 pairs scored, 143 admitted (39.9 %), lower 95 % bound 34.9 %.
-- First production round: 100 crops → 45 admitted (45 %), median inter-reader CER 6.8 %.
-- Pool 11,365 crops → ~5,100 lines. Throughput ~180 lines/h with two readers → ~28 h for 5k.
+- First production round: 100 crops -> 45 admitted (45 %). Gate 143 admitted; p2 144 admitted (41.9 % of 344 pairs). data/private-corpus.jsonl holds 288 lines across 154 items, max 5 per item.
+- Pool 11,365 crops -> ~5,100 lines. MEASURED throughput ~50-58 admitted lines/hour (the 2-subagent cap usually grants ONE slot), so 6,000 lines needs ~100-120 h, not the 38 h assumed.
 - Admission rule: inter-reader CER <=10 %, >=15 characters, one pre-named reader's text, <=40 lines per item.
 - Traps: exclude the evaluation books AND other editions of the held-out title; split by ITEM not line; never label 64 px crops; two same-family readers can agree on the same error, so agreement is not correctness.
 

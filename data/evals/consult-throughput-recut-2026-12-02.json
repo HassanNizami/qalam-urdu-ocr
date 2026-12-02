@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-02",
+  "consultant": "deepai/claude-fable-5-2",
+  "theos_cost": 20,
+  "question": "measured 52 admitted lines/hour vs a plan assuming 180; how to re-cut the 6,000-line target and reader hours",
+  "verdict": {
+    "target_lines_by_2026_12_22": 2500,
+    "new_lines_needed": 2212,
+    "reader_hours": 43,
+    "floor": "the original 38 h, about 2,260 lines",
+    "why_6000_is_dead": "the pool caps at about 4,800 lines (288 banked + ~4,500 remaining)"
+  },
+  "two_reader_rule": {
+    "decision": "keep",
+    "reasoning": "median inter-reader CER 9.4 % implies roughly 5 % per-reader error; A-only would admit that as label noise with an unbounded tail in the 60 % currently rejected",
+    "rejected_alternative": "a model-based filter would select lines the model already reads",
+    "throughput_recovery": [
+      "5-sheet briefs (readers stall at 3-7 of 10)",
+      "auto-redispatch on partial completion",
+      "get the second subagent actually running"
+    ]
+  },
+  "gpu_2026_12_05": {
+    "decision": "newspaper 30k steps",
+    "reasoning": "step-limited, 15.67 % vs 20.64 %, zero reader hours",
+    "print_pilot_gate": "run the pilot at >=1,000 lines, about 14 more reader-hours"
+  },
+  "traps": [
+    "split print by item, not line",
+    "the <=10 % gate biases the corpus toward easy lines so print CER will look optimistic",
+    "cap any single source well below the existing 48 % one-book share",
+    "52/hour rests on 5.5 hours of data; re-measure after the next 10"
+  ]
+}
