@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-03",
+  "what": "why 161 of 164 harvest books produce no corpus, and whether upscaling fixes it",
+  "native_size": {
+    "book": "AlHisasUlHiseen (and the five others in deep-hi1)",
+    "crops": "160 px tall, 21-31 % ink, std ~100 - geometrically normal",
+    "reader_behaviour": "175 of 176 non-empty lines flagged partial",
+    "agreement_test": "ignoring the partial flag entirely, 0 of 7 overlapping lines agreed even at 20 % CER - two readers produced completely different text",
+    "verdict": "at 160 px these books are genuinely unreadable, not merely over-flagged"
+  },
+  "upscaled": {
+    "method": "same 20 crops from the same failing book, LANCZOS 2x to 320 px, two independent readers",
+    "agreement": {
+      "10 % CER": "4 of 17",
+      "20 % CER": "9 of 17",
+      "35 % CER": "11 of 17"
+    },
+    "examples": [
+      "A 'دعا ہے مومن کا ہے اور ستون دین کاتے ہیں' vs B 'دعا ہمارے مومن کا ہے اور ستون دین کا کہتے ہیں' - one word differs",
+      "A 'نزل و ما لمیزان تری' vs B 'نزل و مالمیزا اتری' - orthographic variance"
+    ],
+    "verdict": "upscaling turns unreadable into readable-with-errors: about half the lines agree within 20 % CER, against zero at native size"
+  },
+  "consequence": {
+    "clean corpus (<=10 % agreement)": "upscaling gives only 24 % more lines - not a scale fix",
+    "weak-label pool (<=20 % agreement)": "53 % yield across 19,748 usable crops implies roughly 10,000 lines, but every one carries 10-20 % label disagreement",
+    "therefore": "the large corpus exists, but it is WEAKLY LABELLED. It can train a noise-robust model or a pre-training stage; it cannot be presented as the clean corpus the Pro pilot was specified on."
+  },
+  "decision_needed": "whether the Pro tier trains on ~10k weak lines (label noise 10-20 %) or stays at 444 clean lines. That is a quality/quantity trade with a measurable answer: train both ways at 12-05 and compare on the two held-out books.",
+  "artifacts": [
+    "data/probe-upscale-sheets",
+    "data/train-lines/probe-upscale.jsonl",
+    "data/train-lines/probe-upscale-2.jsonl"
+  ]
+}
