@@ -40,6 +40,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## HARVEST
 - The WSL VM reboots without warning: it kills every detached process and wipes /tmp. Operational scripts live in `data/run/` (score_batch, build_corpus, make_batch, sheet_batch) and `data/run/boot_start.sh` is registered with cron @reboot.
+- **The harvest driver also dies mid-run, not only at boot** (three times on 2026-12-02, once with 314 items banked). data/run/boot_start.sh is idempotent and now runs on cron @reboot AND every 5 minutes, so a dead driver is replaced within five.
 - frontier `scrape/urdu-pre1930/items-scrapeapi.jsonl`, 11,888 items; **228 harvested, target 460**. Round-robin API order, NOT sharpness-ranked (that collapsed the rate to 1 item in 4 h).
 - `--djvu-name` is REQUIRED (DjVu files are named after the Urdu title). Arabic-letter ratio >=0.30 or drop the item.
 - **A hung `archive_lines` child blocks the whole driver** (subprocess.run). `data/run/harvest_watchdog.sh` kills children older than 25 min.
