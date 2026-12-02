@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-03",
+  "what": "why the newspaper reference is trustworthy and the print one is not - measured, not assumed",
+  "newspaper": {
+    "built": "readers C and D each transcribed all 200 lines independently, scored against each other WITHOUT filtering; rows 201-400 likewise by E and F2",
+    "builder_agreement": "1.52 % (C vs D), 1.23 % (E vs F2)",
+    "blind_audit": "reader W1 re-read 80 sampled lines blind: 0.99 % micro CER, 4.26 % WER, median 0.00, share>50 0.00, n=28 usable pairs",
+    "verdict": "The 1.5 % figure HOLDS UP under audit - the newspaper reference is accurate to about 1 %. Claims measured against it are well supported."
+  },
+  "print": {
+    "built": "each line admitted only when two readers had ALREADY agreed within 10 % CER - agreement was the admission criterion",
+    "builder_agreement": "1.2-1.8 % (circular: it is the filter)",
+    "blind_audit": "readers V1 and V3 re-read 80 sampled lines blind: 5.82 % (n=78) and 3.70 % (n=33)",
+    "verdict": "The print reference carries roughly 4-6 % error. Claims measured against it need a paired comparison."
+  },
+  "principle": "an agreement-FILTERED reference reports its own filter as its accuracy. Reference error can only be measured by an independent reader who was not part of the admission decision. Building references from unfiltered independent pairs is the only shape that yields an honest error estimate.",
+  "consequence_for_claims": [
+    "newspaper 20.64 % is measured against a ~1 % reference - a deflated Pro figure there is credible",
+    "print 37.26 % is measured against a ~5 % reference - a 2-3 point Pro gain there needs the paired bootstrap to be speakable",
+    "the two specialists should NOT be quoted with the same error bar"
+  ]
+}
