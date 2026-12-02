@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-03",
+  "what": "blind audit of the 345-line print reference, two independent third readers",
+  "method": "80 lines sampled at random from data/alto-ref-labels.jsonl, re-read blind by readers V1 (8 sheets) and V3 (4 sheets) on the same crops, scored against the stored text",
+  "results": {
+    "V1": {
+      "pairs": 78,
+      "micro_cer": 5.82,
+      "median_line_cer": 3.95
+    },
+    "V3": {
+      "pairs": 33,
+      "micro_cer": 3.7,
+      "median_line_cer": 2.2
+    }
+  },
+  "estimate": "the reference's own error is roughly 4-6 % (3.7 and 5.8 from two independent readers), not the 1.2-1.8 % the builder pairs implied.",
+  "why_the_builders_looked_accurate": "builder pairs were FILTERED for agreement, so their mutual CER is the admission criterion, not an error estimate. Only an unfiltered third reader measures the reference's noise.",
+  "not_punctuation": "EVAL 5.82 vs LENIENT 5.59 on V1: diacritics and punctuation account for 0.23 points only.",
+  "consequence": [
+    "print is 37.3 % with roughly 5 points of reference uncertainty",
+    "a 2-3 point Pro gain is SMALLER than that uncertainty, so only a paired comparison on the same lines can establish it",
+    "the paired bootstrap Fable required is now justified by measurement, not by caution"
+  ],
+  "reader_reliability_note": "V2 produced no file at all - it reported completion mid-work and had drifted into inferring page structure instead of reading digits. V3 was briefed at 4 sheets with 'do not reason about the pages' and produced 33 usable pairs. Short briefs with no structure inference are the reliable shape.",
+  "artifacts": [
+    "data/train-lines/alto-check-V1.jsonl",
+    "data/train-lines/alto-check-V3.jsonl",
+    "data/alto-check-sheets/manifest.jsonl"
+  ]
+}
