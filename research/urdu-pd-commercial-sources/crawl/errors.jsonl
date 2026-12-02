@@ -1,0 +1,4 @@
+{"at": "2026-12-02T09:53:58Z", "url": "https://commons.wikimedia.org/wiki/Commons:Licensing", "error": "Unexpected error in _crawl_web at line 799 in _crawl_web (../../../.agents/skills/scrape/.venv/lib/python3.12/site-packages/crawl4ai/async_crawler_strategy.py):\nError: Failed on navigating ACS-GOTO:\nPage.goto: net::ERR_NAME_NOT_RESOLVED at https://commons.wikimedia.org/wiki/Commons:Licensing\nCall lo"}
+{"at": "2026-12-02T09:54:05Z", "url": "https://www.hathitrust.org/the-collection/terms-conditions/acceptable-use-policy/", "error": "http 307"}
+{"at": "2026-12-02T09:55:39Z", "url": "https://www.panjabdigilib.org/policy", "error": "http 307"}
+{"at": "2026-12-02T09:55:39Z", "url": "https://www.hathitrust.org/sites/www.hathitrust.org/documents/hathitrust-data-api-v2.pdf", "error": "http 307"}
