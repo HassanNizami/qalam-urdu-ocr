@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-02",
+  "severity": "would have failed the 12-05 corpus arm",
+  "symptom": "pro-print-corpus died in stage_merge with: corpus added no rows to the repaired pool: {'corpus_lines': 1190, 'dropped_duplicate': 0, 'skipped_missing_image': 1190, 'skipped_blank_text': 0}",
+  "diagnosis": {
+    "first_guess": "wrong mount path inside the kernel",
+    "actual": "the dataset on Kaggle contained ONLY corpus.jsonl - zero crop images. `kaggle datasets files` listed one file."
+  },
+  "root_cause": "`kaggle datasets version` has `--dir-mode` defaulting to 'skip', which IGNORES directories. The entire crops/ tree (1,190 images) was silently dropped on every version upload. No error, no warning.",
+  "fix": "re-versioned with `-r zip`; the CLI uploaded crops.zip (86 MB) and Kaggle extracted it at the dataset level, so `kaggle datasets files` now lists individual crops/<item>/<file>.png entries and the kernel's path resolution will match",
+  "lesson": "any dataset whose payload lives in subdirectories must be versioned with `-r zip` or `-r tar`; the default silently ships metadata only",
+  "also": "pro-print (arm A) is still RUNNING; pro-print-corpus (arm B) ERRORED for this reason, not for a training reason",
+  "verification_pending": "the mount must be confirmed on the next GPU run; preflight resolves every input under /kaggle/input and is the cheap check"
+}

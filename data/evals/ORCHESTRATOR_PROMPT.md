@@ -58,6 +58,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 6. `./scripts/verify.sh` and wait, then commit and push.
 
 ## OPERATIONAL RULES LEARNED THE HARD WAY (2026-12-02)
+- **`kaggle datasets version` defaults `--dir-mode` to skip**, which silently drops every subdirectory. Any dataset whose payload is in folders must be versioned with `-r zip`. This shipped a 1,190-row corpus with zero images and would have failed the 12-05 corpus arm at merge.
 - **`kaggle kernels push` starts a run.** Use `--no-run` to arm a kernel without spending quota. I burned the last 0.10 h ignoring that.
 - **Reader briefs: 5 sheets, not 10.** 10-sheet briefs increasingly report running and never write; 5-sheet briefs complete. Re-dispatch is cheaper than a stalled 10.
 - **Never score a batch while a reader is still writing it.** A partial B file misaligns the sheet join and produced a false 58.7 % median CER on label-p8 that settled to 12.5 %.
