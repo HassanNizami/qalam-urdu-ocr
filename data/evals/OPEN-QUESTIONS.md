@@ -19,3 +19,17 @@ or 'against independent transcripts'. The OS tier's marketing line does not chan
 ## Not a question, a standing note
 
 GPU quota is 30 h/week and resets 2026-12-05. Two kernels are queued (zero-shot Qwen3.5-2B, w64-ft2). Nothing is blocked on you.
+
+## 2026-12-03 - written permission to use Rekhta / Panjab Digital Library holdings
+
+**Question:** do you want to send a commercial/derivative-use request to Rekhta and the Panjab Digital Library, in your name?
+
+Both sites' terms invite exactly this: Rekhta forbids commercial use 'unless you obtain Rekhta's prior written approval'; PDL requires
+custodian permission for 'Commercial or derivative use' and says it cannot grant it itself. Everything else in the Urdu digital-library
+landscape is non-commercial (urdusoftbooks CC BY-NC; the LREC 2026 Diachronic Urdu corpus CC BY-NC-SA; HathiTrust forbids bulk access),
+so a written grant is the only route to holdings beyond archive.org.
+
+I cannot send it - it needs your name, a reply address and your signature on the claim. The request is one paragraph: who we are, what we would
+use (line-image training data for an Urdu OCR model), that we would not redistribute their scans, and what attribution they want.
+
+**Meanwhile:** nothing is blocked. Harvest at 188 of 260 archive.org PD items; labelling continues with our own readers.
