@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-02",
+  "what": "the harvest collapsed after I re-pointed it at sharpness-ranked items, and what that cost",
+  "measurement": {
+    "overall": "224 items over 19.8 h = 11.3 items/h = 272/day",
+    "last_4_hours": "1 item",
+    "projection_at_that_rate": "1,426 more items would take 238 days"
+  },
+  "cause": "the sharpness ranking selected in.ernet.dli.* items, which are large and repeatedly fail extraction (log shows REJECT ... extract-failed), so the driver spent its time on a slow failing subset instead of the API-order stream that had been yielding ~11 items/h",
+  "correction": "Fable said 'drop sharpness ordering in both labelling and harvest' and I applied it only to labelling. data/run/harvest_driver.py is back on scrape/urdu-pre1930/items-scrapeapi.jsonl with TARGET_TOTAL 460.",
+  "remaining_need": "to reach the ~1,650 items the 4,800-line target needs, about 1,426 more at the healthy 272/day is ~5.2 days, which fits before 12-22",
+  "lesson": "a ranking signal that does not predict labelability also does not predict harvestability; two failures from one wrong signal"
+}
