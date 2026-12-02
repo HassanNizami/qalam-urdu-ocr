@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-02",
+  "what": "does measured page sharpness (lap_var) predict whether a line crop can be labelled",
+  "method": "748 scored reader pairs from label-p2, label-p3 and label-p4; each pair joined to its item's screen lap_var; admission = inter-reader CER <=10 % and both texts >=15 chars; pairs sorted by lap_var and split into quartiles",
+  "result": [
+    {
+      "quartile": 1,
+      "lap_var_range": "0-600",
+      "admit": "43 %",
+      "n": 187
+    },
+    {
+      "quartile": 2,
+      "lap_var_range": "600-2124",
+      "admit": "44 %",
+      "n": 187
+    },
+    {
+      "quartile": 3,
+      "lap_var_range": "2124-3842",
+      "admit": "44 %",
+      "n": 187
+    },
+    {
+      "quartile": 4,
+      "lap_var_range": "3842-17820",
+      "admit": "40 %",
+      "n": 187
+    }
+  ],
+  "conclusion": "sharpness carries no usable signal about labelability. The 7.2x range in lap_var moves admission by 4 points, and the top quartile is the WORST.",
+  "consequence": {
+    "ordering": "revert labelling order to round-robin across items; the sharpness-ordered batch produced 45.5 % admission for round-robin versus 32.5 % on its first 40 pairs, and the pooled quartile analysis shows the difference is noise, not an effect",
+    "harvest": "sharpness stays useful for choosing which unharvested BOOKS to try, because a book with no sharp page cannot work; it is not a within-pool ordering signal",
+    "earlier_error": "I reported the 32.5 % p4 figure as evidence that sharpness fails; the honest statement is weaker - sharpness simply does not predict, in either direction"
+  }
+}
