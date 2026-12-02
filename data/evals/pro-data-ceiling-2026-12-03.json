@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-03",
+  "what": "how much data the proprietary tier can actually have - measured, not assumed",
+  "measured": {
+    "items_harvested": 202,
+    "crops_extracted": 103842,
+    "crops_per_item": 514,
+    "usable_crops_h150_w250_1150": 23298,
+    "usable_per_item": 115,
+    "enumerated_corpus_items": 11888
+  },
+  "extrapolation": [
+    {
+      "share_of_corpus": "5 %",
+      "items": 594,
+      "usable_crops": 68510,
+      "weak_lines_at_53pct": 36310
+    },
+    {
+      "share_of_corpus": "25 %",
+      "items": 2972,
+      "usable_crops": 342780,
+      "weak_lines_at_53pct": 181674
+    },
+    {
+      "share_of_corpus": "100 %",
+      "items": 11888,
+      "usable_crops": 1371122,
+      "weak_lines_at_53pct": 726695
+    }
+  ],
+  "answer": "YES - the proprietary tier can have roughly 700,000 weakly-labelled lines at full harvest, about 1,600x the 444 clean lines. But the mechanism cannot be our readers: 700k lines at the measured 50 admitted lines/hour is 14,500 reader-hours. It has to be self-training on top of a clean seed.",
+  "the_three_tiers_of_data": {
+    "clean": "444 lines by two-reader agreement at <=10 % CER - the only data that can be quoted as a clean corpus",
+    "weak": "~36k lines at 5 % harvest, ~182k at 25 %, from upscaled crops admitted at <=20 % agreement - reader-dependent, so bounded by reader hours",
+    "pseudo": "up to ~727k lines from model-generated labels plus a confidence/LM filter - the only route to six figures, and it depends entirely on the seed model being good enough"
+  },
+  "the_actual_bottleneck": "harvest coverage. 202 of 11,888 items = 1.7 %. Everything else scales from that number.",
+  "implication_for_pro": "the Pro tier's data advantage is real and large, but it is a self-training pipeline, not a labelling project. The 444 clean lines plus 5,196 repaired ALTO plus 9,819 repaired newspaper rows are the seed that makes it possible."
+}
