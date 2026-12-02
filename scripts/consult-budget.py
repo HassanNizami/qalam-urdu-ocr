@@ -4,8 +4,8 @@
   python3 scripts/consult-budget.py status
   python3 scripts/consult-budget.py check
   python3 scripts/consult-budget.py theos --remaining 240
-  python3 scripts/consult-budget.py reuse carbon --topic "login race"
-  python3 scripts/consult-budget.py record carbon --topic "login race" [--reuse]
+  python3 scripts/consult-budget.py reuse neon --topic "login race"
+  python3 scripts/consult-budget.py record neon --topic "login race" [--reuse]
 
 Exit codes:
   record: 3 = daily cap or Theos balance exhausted
@@ -23,12 +23,12 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, ".consult_budget.json")
-COSTS = {"carbon": 10, "fable": 20}
+COSTS = {"neon": 10, "fable": 20}
 
 DEFAULT = {
-    "date": "", "carbon_used": 0, "carbon_max": 6, "fable_used": 0, "fable_max": 6,
-    "consecutive_fails": 0, "last_carbon_at": 0, "last_carbon_topic": "",
-    "last_carbon_turns": 0, "last_fable_at": 0, "last_fable_topic": "", "last_fable_turns": 0,
+    "date": "", "neon_used": 0, "neon_max": 6, "fable_used": 0, "fable_max": 6,
+    "consecutive_fails": 0, "last_neon_at": 0, "last_neon_topic": "",
+    "last_neon_turns": 0, "last_fable_at": 0, "last_fable_topic": "", "last_fable_turns": 0,
     "theos_remaining": -1, "theos_spent": 0, "theos_daily": -1,
 }
 
@@ -51,11 +51,11 @@ def _roll_day(data: dict) -> bool:
     if data.get("date") == today:
         return False
     data["date"] = today
-    data["carbon_used"] = 0
+    data["neon_used"] = 0
     data["fable_used"] = 0
-    data["last_carbon_at"] = 0
-    data["last_carbon_topic"] = ""
-    data["last_carbon_turns"] = 0
+    data["last_neon_at"] = 0
+    data["last_neon_topic"] = ""
+    data["last_neon_turns"] = 0
     data["last_fable_at"] = 0
     data["last_fable_topic"] = ""
     data["last_fable_turns"] = 0
@@ -87,7 +87,7 @@ def cache_check(data: dict, tool: str, topic: str) -> tuple[bool, str]:
 
 
 def remaining_cost(data: dict) -> int:
-    return (int(data["carbon_max"]) - int(data["carbon_used"])) * COSTS["carbon"] + (
+    return (int(data["neon_max"]) - int(data["neon_used"])) * COSTS["neon"] + (
         int(data["fable_max"]) - int(data["fable_used"])
     ) * COSTS["fable"]
 
@@ -102,7 +102,7 @@ def main() -> int:
     p_theos.add_argument("--daily", type=int)
     for name in ("reuse", "record"):
         p = sub.add_parser(name)
-        p.add_argument("tool", choices=["carbon", "fable"])
+        p.add_argument("tool", choices=["neon", "fable"])
         p.add_argument("--topic", default="")
         if name == "record":
             p.add_argument("--reuse", action="store_true")
@@ -112,10 +112,10 @@ def main() -> int:
     if args.cmd == "status":
         remaining = data["theos_remaining"]
         rem = "unknown" if remaining < 0 else str(remaining)
-        print(f"{data['date']} carbon {data['carbon_used']}/{data['carbon_max']} "
+        print(f"{data['date']} neon {data['neon_used']}/{data['neon_max']} "
               f"fable {data['fable_used']}/{data['fable_max']} fails {data['consecutive_fails']} "
               f"theos daily={data['theos_daily']} spent={data['theos_spent']} remaining={rem} "
-              f"last_carbon={data['last_carbon_at']}/{data['last_carbon_turns']}t "
+              f"last_neon={data['last_neon_at']}/{data['last_neon_turns']}t "
               f"last_fable={data['last_fable_at']}/{data['last_fable_turns']}t")
         return 0
 

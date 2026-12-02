@@ -90,9 +90,9 @@ fi
 python3 - "$BUDGET" "$TODAY" <<'PY' | tee -a "$LOG"
 import json, os, sys
 path, today = sys.argv[1], sys.argv[2]
-default = {"date": today, "carbon_used": 0, "carbon_max": 6, "fable_used": 0,
-           "fable_max": 6, "consecutive_fails": 0, "last_carbon_at": 0,
-           "last_carbon_topic": "", "last_carbon_turns": 0, "last_fable_at": 0,
+default = {"date": today, "neon_used": 0, "neon_max": 6, "fable_used": 0,
+           "fable_max": 6, "consecutive_fails": 0, "last_neon_at": 0,
+           "last_neon_topic": "", "last_neon_turns": 0, "last_fable_at": 0,
            "last_fable_topic": "", "last_fable_turns": 0,
            "theos_remaining": -1, "theos_spent": 0, "theos_daily": -1}
 try:
@@ -106,11 +106,11 @@ if not os.path.exists(path):
 elif data.get("date") != today:
     keep_fails = data.get("consecutive_fails", 0)
     keep = {k: data.get(k, default[k]) for k in
-            ("carbon_max", "fable_max", "theos_daily", "theos_spent")}
+            ("neon_max", "fable_max", "theos_daily", "theos_spent")}
     refill = int(keep["theos_daily"]) if int(keep["theos_daily"]) >= 0 else -1
     data = dict(default, **keep, theos_remaining=refill,
                 consecutive_fails=keep_fails, date=today,
-                last_carbon_at=0, last_carbon_topic="", last_carbon_turns=0,
+                last_neon_at=0, last_neon_topic="", last_neon_turns=0,
                 last_fable_at=0, last_fable_topic="", last_fable_turns=0)
 else:
     for k, v in default.items():
@@ -119,7 +119,7 @@ else:
 with open(path, "w") as fh:
     json.dump(data, fh, indent=2)
     fh.write("\n")
-print(f"budget {data['date']}: carbon {data['carbon_used']}/{data['carbon_max']}, "
+print(f"budget {data['date']}: neon {data['neon_used']}/{data['neon_max']}, "
       f"fable {data['fable_used']}/{data['fable_max']}, fails {data['consecutive_fails']}")
 PY
 
@@ -164,7 +164,7 @@ fi
 if [[ -f "$LOCK" ]]; then
   say "BLOCKED: .ESCALATE_LOCK exists — resolve the consult before editing."
   [[ -f "$PACKET" ]] && say "packet: $PACKET"
-  say "next: read packet -> consult-carbon / consult-fable -> apply PATCH_SPEC literally -> rm .ESCALATE_LOCK (or /unlock) -> re-run ./scripts/verify.sh"
+  say "next: read packet -> consult-neon / consult-fable -> apply PATCH_SPEC literally -> rm .ESCALATE_LOCK (or /unlock) -> re-run ./scripts/verify.sh"
   exit 2
 fi
 
@@ -287,7 +287,7 @@ PY
     : > "$LOCK"
     say "CIRCUIT BREAKER: $FAILS consecutive failures. Locked."
     say "packet: $PACKET"
-    say "next: consult-carbon (bug/logic) or consult-fable (architecture) -> apply PATCH_SPEC -> rm .ESCALATE_LOCK"
+    say "next: consult-neon (bug/logic) or consult-fable (architecture) -> apply PATCH_SPEC -> rm .ESCALATE_LOCK"
     exit 2
   fi
 

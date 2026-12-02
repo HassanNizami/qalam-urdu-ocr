@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-02",
+  "what": "can the shipping weights be released under MIT, source by source",
+  "question_from_user": "these pages for the os models u did are ok to use right since its gonna be mit",
+  "finding": "the OS tier rests on four data sources and only two have a clear grant",
+  "sources": [
+    {
+      "key": "newspaper",
+      "used_by": "OS newspaper model (20.64 % CER)",
+      "corpus": "oddadmix/qaari-0.1-ocr-urdu-news-dataset-small (HF)",
+      "rows": "28742 train + 3593 test",
+      "stated_terms": "license: mit",
+      "evidence": "dataset card front matter; the card is 644 bytes with no README body and no provenance section",
+      "verdict": "usable on the uploader's stated terms; the card does not document where the newspaper scans came from, so the grant is an assertion, not a chain"
+    },
+    {
+      "key": "print-alto",
+      "used_by": "OS print model (37.26 % held-out CER)",
+      "corpus": "github.com/jugaadcolab/TrainingData, 24K line Image-ALTO pairs",
+      "rows": "24000",
+      "stated_terms": "no licence file in the repository",
+      "evidence": "find over the 956 MB sparse clone returned no LICENCE/COPYING; README describes the data and models only",
+      "verdict": "no grant. Absent a licence the default is all rights reserved. We do not redistribute the images, which is the only reason this is not a blocker for shipping weights"
+    },
+    {
+      "key": "handwriting",
+      "used_by": "OS handwriting models (NUST 40.08 %, PUCIT 46.39 %)",
+      "corpus": "UHWR (data/handwriting/UHWR)",
+      "rows": "unknown",
+      "stated_terms": "no licence file in the shipped tree",
+      "evidence": "only chars/freq/train/val/test txt files present",
+      "verdict": "no grant, same standing as print-alto"
+    },
+    {
+      "key": "harvest",
+      "used_by": "Pro tier",
+      "corpus": "archive.org pre-1930 Urdu items",
+      "rows": "106070",
+      "stated_terms": "per-item rights metadata; PD scans of PD works",
+      "evidence": "Bridgeman v. Corel (US) and DSM Art. 14 recital 53 (EU): a faithful scan of a PD work adds no new copyright",
+      "verdict": "clean for redistribution and for training"
+    }
+  ],
+  "conclusion": "MIT on the weights is a licence over our code and weights; it is not, and cannot honestly be, a warranty that every training image was openly licensed. Ship MIT, and state the four sources and their standing in the model card. Do not write 'trained only on openly licensed data'.",
+  "caveat": "this is an engineering reading of published terms, not legal advice"
+}

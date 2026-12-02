@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-02",
+  "what": "the 400-crop legibility gate Fable specified, run to completion",
+  "design": {
+    "sample": "400 crops drawn with stratified allocation by item from the eligible pool",
+    "items": 210,
+    "rule": "inter-reader CER <= 10 % and at least 15 characters in both readings",
+    "reader": "two independent delegated readers, one pre-named, 10 crops per numbered sheet, 2x LANCZOS upscale",
+    "exclusion": "crops from the held-out print books and from the 444-line corpus removed before sampling"
+  },
+  "result": {
+    "sheets_per_reader": 40,
+    "pairs_scored": 358,
+    "median_inter_reader_cer": "11.3 %",
+    "agree_at_10": "171 of 358 (48 %)",
+    "agree_at_20": "260 of 358 (73 %)",
+    "agree_at_35": "327 of 358 (91 %)",
+    "admitted": "143 of 358 = 39.9 %",
+    "lower_95_bound_rate": "34.9 %",
+    "projected_lines_from_8612": 3440,
+    "projected_lower_bound": 3003,
+    "threshold": 1500,
+    "verdict": "PASS"
+  },
+  "correction": "an earlier 4-of-40 = 10 % figure came from the 8 books with the tallest median line height, a biased subsample, and is superseded by this stratified result",
+  "consequence": {
+    "print_pilot": "the whole 8,612-crop pool projects to roughly 3,000 admissible lines, which is below the 5k pilot target; the pilot must either run at ~3k or the pool must grow by harvesting more items",
+    "next": "label the pool in the background while the harvest grows it"
+  },
+  "artefacts": [
+    "data/label-gate/transcripts",
+    "data/label-gate/sheets"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-02",
+  "what": "is the archive.org Urdu pool limited by book count or by scan resolution, and what predicts readability",
+  "question_from_user": "didnt u find more readable books or pages from books or like a big ahh doc with a ton of readable pages",
+  "enumeration": {
+    "urdu_texts_all_years": 183491,
+    "pre_1930_urdu_texts": 12748,
+    "already_in_frontier": 11888,
+    "share_of_pre_1930_pool": "93.3 %",
+    "dli_jaigyan_urdu": 34652,
+    "dli_pre_1930": 10223,
+    "reading": "the pool was never the gap. The frontier already holds 93 % of every pre-1930 Urdu text archive.org lists. Adding collections adds almost nothing before 1930."
+  },
+  "extra_corpora_found": [
+    {
+      "name": "nubuwwat/khatme-nubuwwat-ocr-dataset",
+      "size": "215 books, ~86,557 pages with paired scans and OCR text",
+      "licence": "license: other, with no terms text in the card",
+      "verdict": "biggest single candidate found; no grant, so Pro-only at best and not clean"
+    },
+    {
+      "name": "Ali000007/Urdu-Ocr-Dataset",
+      "size": "50,000 synthetic full-page images with exact ground truth",
+      "licence": "card returned 401 (gated)",
+      "verdict": "synthetic render, useful as pretraining only"
+    },
+    {
+      "name": "oddadmix/qaari-0.1 (newspaper)",
+      "licence": "mit",
+      "verdict": "already in use by the OS newspaper model"
+    }
+  ],
+  "measured_constraint": {
+    "metric": "median DjVu line height per book, from the boxes already in the harvest ledger",
+    "distribution_over_217_books": {
+      ">=150 px": 112,
+      ">=120 px": 151,
+      ">=100 px": 168,
+      ">=85 px": 185,
+      ">=70 px": 190
+    },
+    "proven_readable": {
+      "05_20200206": 206,
+      "1885_20230401": 172,
+      "03_khamkhanajaved": "not measured here"
+    },
+    "proven_failures": "the 161 books that produced zero corpus sit near 85 px",
+    "conclusion": "readability tracks pixels per line, not contrast and not book count"
+  },
+  "selection_error_found_and_fixed": {
+    "wrong_rule": "rank unused crops by crop_std (the sharpness field already in the ledger)",
+    "why_wrong": "high std means dense black ink, which selects the most fused, least legible Nastaliq; the 20-sheet probe built that way was read as 4 non-empty lines out of 50",
+    "right_rule": "rank books by median line height, keep 150-450 px, then upscale 2x for the reader",
+    "eligible_now": {
+      "books": 103,
+      "unused_crops": 8612
+    },
+    "evidence": "data/probe-books/transcripts/A-sheets01-05.jsonl (4 of 50) versus the earlier AlHisasUlHiseen 2x probe (4 of 17 agreed within 10 % CER)"
+  },
+  "artefact": "data/label-b1 (300 upscaled crops from the 8 tallest-line books, 30 sheets)"
+}

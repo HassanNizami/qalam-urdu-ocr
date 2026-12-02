@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "what": "does choosing books by native line height and upscaling 2x produce an admissible label pool",
+  "design": "8 books with the tallest median DjVu line height (150-450 px), 300 unused crops, LANCZOS 2x, 10 crops per numbered sheet, 5 sheets read by two independent delegated readers",
+  "result": {
+    "crops": 50,
+    "both_readers_nonempty": 40,
+    "median_cer": "65.8 %",
+    "agree_at_10_pct": "4 of 40 (10 %)",
+    "agree_at_20_pct": "4 of 40 (10 %)",
+    "agree_at_35_pct": "6 of 40 (15 %)"
+  },
+  "comparison": "the earlier single-book AlHisasUlHiseen probe reported 24 % at <=10 % and 53 % at <=20 %; that does not replicate on a 40-book sample",
+  "why": "the crops are not all text lines. Sheet 1 rows 8-9 are a library accession stamp ('Allama Iqbal Library', '58013') and several crops are title-page or margin fragments. DjVu line boxes pick up anything the original OCR called a line.",
+  "consequence": {
+    "weak_pool_estimate_revised": "at 10 % admissible, 8,612 eligible unused crops give about 860 clean lines, not 10,000",
+    "reader_cost": "50 crops took one reader pass of about 10 minutes; 8,612 crops is 172 such passes per reader",
+    "verdict": "the weak-label path is real but thin; it is not a route to six figures and it must be filtered for stamps/ornament before it is a route to anything"
+  },
+  "artefacts": [
+    "data/label-b1/transcripts/A-sheets01-05.jsonl",
+    "data/label-b1/transcripts/B-sheets01-05.jsonl",
+    "data/probe-books/transcripts/A-sheets01-05.jsonl"
+  ],
+  "next": "add a non-text filter (stamp/ornament detector or ink-density + aspect test) before the reader stage, and re-measure on filtered crops",
+  "attribution_correction": "Both readers were delegated tasks that the platform silently ran on deepseek-v4.1-flash, not on the Haiku model requested. The transcripts and CER numbers are real; the independence claim is weaker than recorded, because both readers were the same model family. See docs/consult-pro-print-gate-2026-12-02.md for the evidence."
+}
