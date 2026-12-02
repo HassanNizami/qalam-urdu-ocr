@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-02",
+  "milestone": "the private print corpus crossed 1,000 lines",
+  "corpus": {
+    "lines": 1015,
+    "items": 217,
+    "top_item_share": "1.3 %",
+    "with_existing_444": 1459
+  },
+  "batches": [
+    {
+      "id": "gate",
+      "pairs": 358,
+      "admitted": 143,
+      "rate": "39.9 %"
+    },
+    {
+      "id": "p2",
+      "pairs": 344,
+      "admitted": 145,
+      "rate": "41.9 %"
+    },
+    {
+      "id": "p3",
+      "pairs": 354,
+      "admitted": 164,
+      "rate": "45.5 %"
+    },
+    {
+      "id": "p4",
+      "pairs": 220,
+      "admitted": 48,
+      "rate": "21.8 %"
+    },
+    {
+      "id": "p5",
+      "pairs": 359,
+      "admitted": 133,
+      "rate": "36.5 %"
+    },
+    {
+      "id": "p6",
+      "pairs": 332,
+      "admitted": 119,
+      "rate": "34.9 %"
+    },
+    {
+      "id": "p7",
+      "pairs": 309,
+      "admitted": 127,
+      "rate": "40.8 %"
+    },
+    {
+      "id": "p8",
+      "pairs": 315,
+      "admitted": 142,
+      "rate": "44.4 %"
+    }
+  ],
+  "note": "eight batches, admission between 21.8 % and 45.5 % with no decay; the sharpness-ranked batch p4 is the only outlier and it is the low one",
+  "comparison": "the OS print model was trained on 444 lines from 4 books where one book is 48 % of the corpus. The private corpus is 2.3x that size across 217 books with no book above 1.3 %."
+}
