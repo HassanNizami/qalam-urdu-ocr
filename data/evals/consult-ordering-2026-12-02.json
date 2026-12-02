@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02",
+  "consultant": "deepai/claude-fable-5-2",
+  "theos_cost": 20,
+  "verdict": {
+    "ordering": "no signal yet - keep round-robin with the width pre-drop (the p3 recipe); drop sharpness ordering from BOTH labelling and harvest",
+    "sharpness_effect": "uninformative rather than harmful: at ~187 pairs per quartile the SE is ~3.6 pp, so 40 % vs 44 % is noise, and p3 vs p4 (7.4 pp) is about 1.5 SE",
+    "the_binding_constraint": "the per-item cap, not the crop count: 161 items x 6 reads = 966 reads = ~406 admitted, which matches the banked 452/172 = 2.63 per item",
+    "target_math": "need 4,348 more lines = ~1,650 items at cap 6, or ~1,880 harvested at the 12 % reject rate. Uncapped the pool gives 3,360 + 452 = 3,812, still ~990 short - harvest is required either way"
+  },
+  "cheapest_test": {
+    "cost": "zero reader hours",
+    "method": "join the 748 scored pairs to mean_conf, ink density and aspect ratio, compute AUC for admission, bootstrap by item",
+    "adopt_rule": "AUC >= 0.60 with lower CI > 0.55, or a top-vs-bottom quartile gap >= 12 pp",
+    "assumption": "mean_conf exists for all 748 pairs"
+  },
+  "traps": [
+    "lines cluster within items so line-level CIs overstate; if between-item variance dominates, order items not crops",
+    "ordering by mean_conf biases the corpus toward lines the DjVu OCR already reads",
+    "admission measures reader agreement, so a flat rate may be a reader ceiling rather than a data property"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-02",
+  "what": "Fable's zero-reader-hour test of whether any cheap signal orders the labelling queue",
+  "method": "748 scored reader pairs, features joined from the harvest ledger, AUC for admission with a 200-sample item-level bootstrap; adopt only if AUC >= 0.60 and the lower 95 % CI > 0.55",
+  "result": [
+    {
+      "signal": "DjVu mean_conf",
+      "auc": 0.537,
+      "ci": [
+        0.495,
+        0.579
+      ],
+      "verdict": "reject"
+    },
+    {
+      "signal": "crop aspect ratio",
+      "auc": 0.577,
+      "ci": [
+        0.534,
+        0.621
+      ],
+      "verdict": "reject"
+    },
+    {
+      "signal": "crop_std (contrast)",
+      "auc": 0.459,
+      "ci": [
+        0.416,
+        0.503
+      ],
+      "verdict": "reject"
+    }
+  ],
+  "conclusion": "no cheap signal orders labelability. Aspect ratio is the best of the three but its lower bound sits below the 0.55 threshold. Combined with the earlier lap_var quartile test, every candidate is at chance.",
+  "consequence": {
+    "ordering": "round-robin with the 600 px width pre-drop, which is the p3 recipe (45.5 % admission)",
+    "corpus_arithmetic": "corpus size = items harvested x 6 lines per item x ~42 % admission. The pool of 161 items is nearly exhausted at that cap, so reaching 4,350 more lines needs roughly 1,650 items",
+    "action": "harvest more items; nothing else moves the number"
+  }
+}
