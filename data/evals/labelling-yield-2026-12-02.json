@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-02",
+  "what": "first production labelling round on the private print pool, and what it says about reaching the 5k pilot",
+  "batch": "data/label-p2, 400 crops from 205 items sheeted as 40 sheets; 10 sheets (100 crops) read by both readers so far",
+  "result": {
+    "pairs": 91,
+    "median_inter_reader_cer": "6.8 %",
+    "admitted": 45,
+    "admit_rate": "49.5 % of pairs, 45 % of crops"
+  },
+  "projection": {
+    "remaining_pool_crops": 11365,
+    "lines_at_45_percent": 5114,
+    "pilot_target": 5000,
+    "verdict": "the pool now covers the 5k pilot target; the constraint is reader throughput, not data"
+  },
+  "throughput": {
+    "measured": "100 crops per 10-sheet brief per reader, about 15 minutes wall time",
+    "lines_per_hour_with_two_readers": 180,
+    "hours_needed_for_5000": 28
+  },
+  "correction": "an earlier note treated a 40-sheet batch as 400 labelled crops; one brief is 10 sheets = 100 crops, so the earlier 'pool projects to 3,003 lines' undercount was mine, and the gate rate (39.9 %) and this round (45 %) agree"
+}

@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-02",
+  "consultant": "deepai/claude-fable-5-2",
+  "theos_cost": 20,
+  "question": "reader throughput, not data, limits the private print corpus; what should Pro print target by 12-22 and how split the reader hours",
+  "verdict": {
+    "target_lines": 6000,
+    "not_target": 30000,
+    "reader_hours": 38,
+    "planning_rate": "39.9 % admission",
+    "split": "100 % print reader hours, 0 % newspaper (newspaper gain costs no reader hours)"
+  },
+  "gpu_order": [
+    "2026-12-05: armed 30k-step newspaper run (measured gain, step-limited)",
+    "2026-12-12: print pilot on >=5,000 lines",
+    "2026-12-19: scale the pilot only if it gains >=2.0 points on the held-out set"
+  ],
+  "throughput_change": {
+    "rule": "read sequentially - reader A reads everything, reader B reads ONLY crops whose A transcript is at least 15 characters",
+    "also": "pre-drop crops whose geometry predicts fewer than 15 characters",
+    "note": "saving unknown until I measure what share of rejections are length rather than CER"
+  },
+  "traps": [
+    "two readers from the same model family can agree on the same error, so agreement is not correctness",
+    "admission selects easy lines and biases the corpus toward clean print",
+    "exclude other editions of the held-out title from the harvest"
+  ],
+  "arithmetic_check": "260 items x ~115 usable crops = ~29,900 crops... the consultant used ~13,200 additional crops; my ledger says 11,365 unused now plus ~5,600 already consumed, so ~13,200 remaining is consistent with its number"
+}
