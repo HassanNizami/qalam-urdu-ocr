@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-02",
+  "what": "admission rate by batch, in production order, as the crop pool is consumed",
+  "table": [
+    {
+      "batch": "gate",
+      "order": "stratified 400",
+      "pairs": 358,
+      "admitted": 143,
+      "rate": "39.9 %",
+      "median_cer": "11.3 %"
+    },
+    {
+      "batch": "p2",
+      "order": "round-robin",
+      "pairs": 344,
+      "admitted": 145,
+      "rate": "41.9 %",
+      "median_cer": "9.4 %"
+    },
+    {
+      "batch": "p3",
+      "order": "round-robin + width>=600",
+      "pairs": 354,
+      "admitted": 164,
+      "rate": "45.5 %",
+      "median_cer": "9.3 %"
+    },
+    {
+      "batch": "p4",
+      "order": "sharpness-ranked",
+      "pairs": 220,
+      "admitted": 48,
+      "rate": "21.8 %",
+      "median_cer": "14.3 %"
+    },
+    {
+      "batch": "p5",
+      "order": "round-robin",
+      "pairs": 359,
+      "admitted": 133,
+      "rate": "36.5 %",
+      "median_cer": "14.3 %"
+    },
+    {
+      "batch": "p6",
+      "order": "round-robin (complete)",
+      "pairs": 332,
+      "admitted": 116,
+      "rate": "34.9 %",
+      "median_cer": "15.0 %"
+    }
+  ],
+  "reading": "round-robin batches in production order: 41.9, 45.5, 36.5, 34.9 % (plus 39.9 % on the stratified gate). The slide is real but shallower than the 29.2 % partial reading suggested; p6 closed at 34.9 %. Mean inter-reader CER rose from 9.4 to 15.0 %.",
+  "consequence": {
+    "target_arithmetic": "if the marginal rate settles near 30 %, the remaining ~8,000 crops yield ~2,400 lines, not the ~3,400 assumed at 42 %",
+    "honest_position": "at ~35 % marginal admission the remaining ~8,000 crops are worth about 2,800 lines, so 746 + 2,800 = ~3,550 plus the 444 existing corpus = ~4,000. The 4,800 target is not reachable at this rate; ~4,000 is the defensible landing point without more items.",
+    "action": "keep the round-robin order, keep harvesting, and re-measure after p6 closes before quoting a new target"
+  }
+}
