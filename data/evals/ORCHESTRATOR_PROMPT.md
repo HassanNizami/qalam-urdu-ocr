@@ -35,7 +35,11 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **Keep the two-reader rule.** Median inter-reader CER 9.4 % implies ~5 % per-reader error; A-only admits that as label noise. Recover throughput instead: 5-sheet briefs (readers stall at 3-7 of 10), auto-redispatch, keep both slots busy.
 - Labelling gate PASSED: 400 crops stratified over 210 items, 358 pairs scored, 143 admitted (39.9 %), lower 95 % bound 34.9 %.
 - First production round: 100 crops -> 45 admitted (45 %). Gate 143 admitted; p2 144 admitted (41.9 % of 344 pairs). data/private-corpus.jsonl holds 288 lines across 154 items, max 5 per item.
-- Pool 11,365 crops -> ~5,100 lines. MEASURED throughput ~50-58 admitted lines/hour (the 2-subagent cap usually grants ONE slot), so 6,000 lines needs ~100-120 h, not the 38 h assumed.
+- Pool 11,365 crops -> ~5,100 lines.
+- THROUGHPUT, measured from the label files: label-gate + label-p2 + label-p3 span 2.97 h and produced 181 admitted lines, about 61 lines/h overall and up to 115 lines/h inside a single batch when both slots run.
+  Treat 61/h as the planning number: two readers rarely run concurrently for a full hour.
+  An earlier 52 lines/h figure included orchestrator idle time and is WRONG - it drove a re-cut to 2,500 lines that is now under review.
+- Slot hygiene: a finished-but-unacknowledged delegated task still holds a slot. Call task_status on every finished task immediately.
 - Admission rule: inter-reader CER <=10 %, >=15 characters, one pre-named reader's text, <=40 lines per item.
 - Traps: exclude the evaluation books AND other editions of the held-out title; split by ITEM not line; never label 64 px crops; two same-family readers can agree on the same error, so agreement is not correctness.
 
