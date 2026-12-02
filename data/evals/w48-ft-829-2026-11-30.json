@@ -1,0 +1,20 @@
+{
+  "checkpoint": "w48_ft.pt",
+  "checkpoint_sha256": "5afd5b36ce65710eedeb30cf5b0b89b363cee69bbe2be204b1a193a414590e2e",
+  "source": "kaggle kernel hassannizami2012/qalam-w48-ft v3, commit 347cc29, 2026-11-30",
+  "blocks": 829,
+  "macro_cer": 51.54,
+  "macro_wer": 93.17,
+  "len_ratio": 0.782,
+  "alto_heldout_line_cer": 0.3989,
+  "alto_best_step": 18000,
+  "steps": 20000,
+  "batch": 8,
+  "lr": 0.0001,
+  "baseline_previous_run": {
+    "macro_cer": 67.12,
+    "macro_wer": 98.55,
+    "len_ratio": 0.595
+  },
+  "note": "numbers copied verbatim from ft.log in the kernel; the official JSON fetch was rate-limited (429)"
+}

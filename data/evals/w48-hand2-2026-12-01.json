@@ -1,0 +1,31 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-hand2",
+  "date": "2026-12-01",
+  "init": "hand_w48.pt (cycle 1, 46.54 % combined val)",
+  "train_rows": 13731,
+  "val_rows": 2302,
+  "steps": 12000,
+  "lr": 0.00005,
+  "best_val_line_cer": 0.4186,
+  "best_step": 9600,
+  "improvement": {
+    "nust": "44.28 -> 40.08 (-4.20)",
+    "pucit": "50.59 -> 46.39 (-4.20)"
+  },
+  "curve_note": "0.4654 (cycle 1) -> 0.4186 at step 9600, then flat 0.419-0.422 to 12000",
+  "checkpoint": "hand_w48_v2.pt",
+  "checkpoint_bytes": 280595453,
+  "verdict": "improved; plateau after 9,600 steps, so cycle 3 would need more data, not more steps",
+  "per_source": {
+    "nust_macro_cer": 0.4008,
+    "nust_blocks": 1061,
+    "pucit_macro_cer": 0.4639,
+    "pucit_blocks": 1241,
+    "combined_val": 0.4186,
+    "note": "PUCIT measured on the full 1,241-line writer-disjoint val with a clean checkpoint-keyed journal; v1 was 50.59 on the same set"
+  },
+  "checkpoint_sha256": "2a7e39ce60d481c7c7e2984eefdf11c4db65fe2c5be3fddc3de9270207753f0c",
+  "vs_easyocr": {
+    "nust_relative": -0.138
+  }
+}

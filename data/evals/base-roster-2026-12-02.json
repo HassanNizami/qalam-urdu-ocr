@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-02",
+  "what": "base roster for the Phase 1-3 comparison, after the user's licence ruling",
+  "user_ruling": "\"ure choice i just care about the best quality and lowest scores\" - quality first; silence about the Pro data mix is acceptable, a false provenance claim is not",
+  "policy": {
+    "os_tier": "keeps its honest permissive-only claim; weights unchanged and never degraded",
+    "pro_tier": "proprietary; publishes no provenance claim and no permissive-data claim; 'no comment' is the answer to data questions",
+    "hard_line": "no published statement that is false. A non-disclosed mix is fine; a false claim is fraud and is never done"
+  },
+  "arms": [
+    {
+      "base": "qalam-ctc-w64 (ours, 120M)",
+      "id": "data/models/qalam-1-print-v5-replay-70m.pt lineage",
+      "licence": "own weights, permissive training data",
+      "role": "commercial candidate, OS tier backbone",
+      "enters_phase1": true
+    },
+    {
+      "base": "Qwen/Qwen3.5-2B",
+      "licence": "apache-2.0",
+      "role": "clean external arm",
+      "enters_phase1": true,
+      "note": "already has a working zero-shot kernel at data/kaggle-push/qwen35-eval"
+    },
+    {
+      "base": "Qwen/Qwen3-VL-2B-Instruct",
+      "licence": "apache-2.0",
+      "role": "clean external arm",
+      "enters_phase1": true,
+      "note": "kernel at data/kaggle-push/qwen3vl-eval"
+    },
+    {
+      "base": "deepseek-ai/DeepSeek-OCR-2",
+      "licence": "apache-2.0",
+      "role": "clean external arm, successor of DeepSeek-OCR (MIT, 2025-10-17)",
+      "enters_phase1": true
+    },
+    {
+      "base": "microsoft/trocr-large-handwritten",
+      "licence": "IAM-derived, research-only",
+      "role": "RESEARCH ARM, number reported with that label, never shipped as the OS model",
+      "enters_phase1": true
+    },
+    {
+      "base": "microsoft/trocr-large-printed",
+      "licence": "unstated",
+      "role": "RESEARCH ARM, never shipped as the OS model",
+      "enters_phase1": true
+    }
+  ],
+  "risk_register": [
+    "TrOCR / IAM weights carry a research-only restriction in practice. Using them in the proprietary tier is a legal risk the user accepted on 2026-12-02; it is recorded here, not hidden.",
+    "Decompiling or redistributing those weights would move the risk from 'used in training' to 'redistribution'; we do not redistribute any third-party weights.",
+    "If the Pro tier is ever sold with a permissive-data claim, this file is the record that such a claim would be false."
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-02",
+  "what": "manual audit of 6 newspaper training lines (contact sheet /tmp/audit6.png), comparing the crop pixels against the stored label",
+  "method": "read the six crops as one image, compared word by word with the six labels",
+  "findings": {
+    "exact": 1,
+    "boundary_shift": 4,
+    "wrong_line": 1
+  },
+  "examples": [
+    "L012: label 'سیدہ عروب ... کوچ', crop shows 'عروب ... کوچ حسین' - one word missing at the start, one extra at the end",
+    "L002: exact match",
+    "L005: label has 'پرائیویٹ' that the crop does not show, and lacks 'کمیشن کا کہنا' that it does",
+    "L021: label has 'وحید' cut off in the crop, crop carries 'دنیا' that the label omits",
+    "L007: label starts at 'ارب روپے' while the crop starts at 'مطلوبہ لاگت 486'",
+    "L004: entirely different text - the label and the crop are different lines"
+  ],
+  "verdict": "the newspaper labels are MISALIGNED with their crops: the transcript was cut at different boundaries than the crop. At most 1 of 6 is exact, 4 are shifted by a word or two, 1 is the wrong line.",
+  "consequence": "the 33.5 % newspaper CER is measured against shifted references, so it neither proves nor disproves the model's true accuracy. Training targets are noisy in the same way. This is a boundary bug in the mining pipeline, not a model problem.",
+  "fix": "re-derive crop boundaries from the same word boxes that produced the transcript (align the first/last OCR word to the crop edge), or re-cut crops to the transcript's word span; then re-audit 50 lines before any newspaper claim"
+}

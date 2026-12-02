@@ -1,0 +1,20 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-replay2",
+  "date": "2026-12-02",
+  "experiment": "replay-share A/B",
+  "mix": {
+    "alto_rows": 5196,
+    "replay_rows": 5000,
+    "total": 10196,
+    "replay_share": 0.4904
+  },
+  "best_val_line_cer": 0.3829,
+  "best_step": 8000,
+  "comparison": {
+    "no_replay": 0.3959,
+    "replay_32pct": 0.3819,
+    "replay_49pct": 0.3829
+  },
+  "verdict": "saturates: 32 % and 49 % replay land within 0.1 points (38.19 vs 38.29). More synthetic does not buy more after ~1/3 of the pool. Note replay2 was still improving at the final step while replay1 peaked at 6,000, so step count, not share, is the next lever.",
+  "next": "16k steps at 32 % replay"
+}

@@ -1,0 +1,26 @@
+{
+  "kernel": "hassannizami2012/qalam-w64-ft",
+  "date": "2026-12-02",
+  "config": "32 % render replay (2,500 rows), 16,000 steps, lr 1e-4, init w64_pretrain.pt (120M HRNet-w64, render-pretrained at 0.99 % render CER), ALTO 9 books x 120 pages",
+  "best_val_line_cer": 0.4315,
+  "best_step": 14000,
+  "val_curve": {
+    "2000": 0.6525,
+    "4000": 0.5447,
+    "6000": 0.4837,
+    "8000": 0.4683,
+    "10000": 0.4416,
+    "12000": 0.4486,
+    "14000": 0.4315,
+    "16000": 0.4318
+  },
+  "checkpoint": "w64_ft.pt",
+  "checkpoint_bytes": 483048477,
+  "checkpoint_sha256": null,
+  "gate": "beat the 70M print specialist at 37.17 % on the identical held-out ALTO split (same driver rule: last 20 % of the 9 sorted books, 120 pages per book)",
+  "gate_result": "FAILED by 5.98 points: 43.15 % vs 37.17 %",
+  "verdict": "on real ALTO data the render-pretrained 120M is WORSE than the 70M, while on synthetic renders it was 5x better (0.99 % vs 5.11 %). Render skill did not transfer.",
+  "confound_that_must_be_closed_before_Phase_3": "the 70M (w48-replay4) started from an ALTO-tuned init and ran 24,000 steps; the 120M started cold from the render checkpoint and ran 16,000. Training budget and init are not matched, so this run cannot by itself settle 'capacity or recipe'.",
+  "next": "qalam-w64-ft2: continue w64_ft.pt for 24,000 more steps at lr 3e-5 with the same 32 % replay and the same val split. If it still cannot beat 37.17 %, capacity is not the lever on real data and the money goes to labels, not parameters.",
+  "gpu_hours": 1.25
+}

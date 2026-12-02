@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-02",
+  "what": "newspaper model evaluated against HAND transcripts instead of the mined labels",
+  "gold_set": {
+    "lines": 6,
+    "source": "6 crops from data/train-lines/news-audit-300.jsonl, transcribed by the orchestrator from the pixels",
+    "file": "/tmp/gold-news-6.jsonl"
+  },
+  "results": {
+    "greedy_cer": 0.2146,
+    "beam_cer": 0.1751
+  },
+  "comparison": {
+    "mined_labels_beam_cer": 0.3353,
+    "delta": -0.16
+  },
+  "verdict": "the newspaper model is much better than the mined-label number suggested: 17.5 % with beam against 33.5 % on the misaligned labels. The gap is the label misalignment found in the audit, not model weakness.",
+  "caveat": "n=6 and the transcripts are one reader's; treat 17.5 % as a strong indication, not a publishable number. A 30-line gold set is needed before any claim.",
+  "implication": "newspaper may be the strongest of the three specialists (17.5 % vs print 37.2 %), which makes fixing its labels worth more than any further print training."
+}

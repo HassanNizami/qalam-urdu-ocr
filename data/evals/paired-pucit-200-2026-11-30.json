@@ -1,0 +1,21 @@
+{
+  "date": "2026-11-30",
+  "comparison": "paired, same 200 PUCIT-OHUL validation lines, same order",
+  "ours": {
+    "model": "qalam-2-handwriting-70m.pt",
+    "macro_cer": 0.4754,
+    "macro_wer": 0.9356,
+    "mode": "single (no segmentation)"
+  },
+  "easyocr": {
+    "macro_cer": 0.7733,
+    "macro_wer": 1.238,
+    "source": "data/evals/easyocr-pucit-200.json",
+    "normalisation": "jiwer"
+  },
+  "delta": {
+    "cer_relative": -0.385,
+    "wer_relative": -0.244
+  },
+  "caveat": "our numbers re-scored with a local Levenshtein CER/WER over the same reference strings; EasyOCR used the harness's jiwer normalisation. Both keep spaces, so the comparison is close but not bit-identical in normalisation."
+}

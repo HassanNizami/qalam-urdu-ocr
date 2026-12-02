@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-03",
+  "what": "corpus yield under the two-reader admission rule, measured on the two best harvested books",
+  "method": "100 lines from each of 05_20200206 (45 % screen agreement) and 18600 (50 %), built as 20 numbered sheets, read INDEPENDENTLY by two vision readers on the same sheets; a line enters the corpus only when neither reader flags it partial and the two readings agree within 10 % CER",
+  "result": {
+    "lines_considered": 140,
+    "admitted": 66,
+    "admit_rate": 0.47,
+    "rejected_partial_flag": 64,
+    "rejected_disagreement": 3,
+    "rejected_blank": 7
+  },
+  "reading": "the binding filter is the readers' own partial flag, not disagreement. Of the 69 lines neither reader flagged, 66 agreed (96 %). Two readers are still worth running - they catch the 3 disagreements - but the '!' flag does most of the work.",
+  "consequence": "at 47 % on good books, a 5,000-line corpus needs ~10,600 lines read, about 11 reader-hours at ~950 lines/hour. That is a third of the cost the 19 % mixed-sample yield implied, and it makes Fable's 'two readers on every line' affordable.",
+  "caveat": "two books, 140 lines. The 47 % is a yield estimate, not a per-book guarantee; 04_20200206 screened at 5 % and is excluded.",
+  "next": "keep the two readers on the same sheets, rotate books that clear ~40 %, and stop reading any book whose live yield falls under 25 %."
+}

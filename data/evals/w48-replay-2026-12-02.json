@@ -1,0 +1,19 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-replay",
+  "date": "2026-12-02",
+  "init": "w48_ft.pt (39.59 % cycle 2)",
+  "mix": "ALTO train 5,196 + 2,500 synth render rows sampled across all four manifests = 7,696 rows, replay share 32.48 % (as designed)",
+  "steps": 8000,
+  "lr": 0.0001,
+  "best_val_line_cer": 0.3819,
+  "best_step": 6000,
+  "baseline_cycle2": 0.3959,
+  "gain": {
+    "absolute_points": -1.4,
+    "relative": -0.035
+  },
+  "verdict": "PASS. Render replay beats the gate: 38.19 % vs 39.59 %, the best print number so far. Synthetic data does transfer when kept alive during fine-tuning.",
+  "caveat": "the log's per-file 'rows=900 usable=900' line is for the nafees manifest only; the sampler drew 2,500 rows across the four roots, confirmed by the mix line",
+  "checkpoint": "w48_replay.pt",
+  "checkpoint_bytes": 280593501
+}

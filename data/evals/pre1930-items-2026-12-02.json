@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-02",
+  "what": "authoritative item list for the pre-1930 Urdu harvest",
+  "endpoint": "https://archive.org/services/search/v1/scrape?q=language:urd AND mediatype:texts AND year:[1800 TO 1929]&fields=identifier,title,year&count=10000",
+  "result": {
+    "items": 11888,
+    "unique_identifiers": 11888,
+    "year_min": 1800,
+    "year_max": 1929,
+    "year_missing": 0
+  },
+  "file": "scrape/urdu-pre1930/items-scrapeapi.jsonl",
+  "report": "scrape/urdu-pre1930/items-scrapeapi-report.json",
+  "why_not_advancedsearch": "the 22 crawled advancedsearch pages yielded 10,000 docs but only 7,330 unique identifiers: offset paging is unstable without an explicit sort, and page 11 returned a 507 deep-paging error because the endpoint refuses offsets past 10,000. Two API calls against the cursor-based scrape endpoint returned all 11,888 unique items.",
+  "consequence": "the 20-day harvest now walks a complete, deduplicated list instead of two-thirds of one. Pages 12-21 of the crawl were bare-JSON duplicates of pages 1-10 and are correctly rejected by the fenced-only parser.",
+  "next": "per item: fetch metadata (rights, year, djvu xml presence), keep the provenance row, then page images for the ones whose rights are PD."
+}

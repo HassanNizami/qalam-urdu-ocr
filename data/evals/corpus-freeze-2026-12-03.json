@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-03",
+  "source": "Fable consult (4/6 today): the corpus hit a wall",
+  "evidence": {
+    "fixed book pair, three rounds": [
+      0.28,
+      0.21,
+      0.09
+    ],
+    "fresh book pair": 0,
+    "note": "57 of 60 lines flagged partial, 0 agreement; only ~3 of 12 books read have produced usable lines"
+  },
+  "decision": "FREEZE the corpus at 405 lines. Stop reader hours on print acquisition today.",
+  "ablation_on_1205": {
+    "arm_A": "repair-only print kernel (ready)",
+    "arm_B": "repair + 405 corpus lines (being written)",
+    "same": "config, seed 20261202, two held-out books",
+    "then": "rerun the better arm with a second seed to get a noise floor",
+    "ship_rule": "ship print repair if A beats 37.26 % / 31.30 % on both books by more than seed noise; keep the corpus only if B beats A by the same margin"
+  },
+  "concurrent_use_of_second_slot": "harden the Newspaper Pro result by growing its 200-line reference toward 400, since that 1.87-point claim rests on n=200",
+  "traps": [
+    "405 lines is +7.8 % data - expect an effect near the noise floor",
+    "the agreement filter selects easy lines, so the corpus under-represents hard print",
+    "check no corpus book is also a held-out book (harvest items are distinct from mha_aab_e_hyaat_1913 and fasana_ajaib_1864 - verified distinct)",
+    "the 160 px failure is a crop problem, not a reader problem - more readers will not fix it"
+  ]
+}

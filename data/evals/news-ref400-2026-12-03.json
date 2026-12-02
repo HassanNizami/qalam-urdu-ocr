@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03",
+  "what": "newspaper reference extended from 200 to 400 lines with two independent readings each",
+  "first_200": {
+    "readers": "C + D",
+    "inter_reader_cer": 1.52,
+    "n": 80,
+    "note": "measured on the 80 lines both readers covered"
+  },
+  "second_200": {
+    "readers": "E + F2",
+    "inter_reader_cer": 1.23,
+    "n": 200,
+    "median_line_cer": 0,
+    "share_over_50": 0,
+    "wer": 4.59
+  },
+  "combined": {
+    "lines": 400,
+    "references_used": "reader C for rows 1-200, reader E for rows 201-400",
+    "dataset": "hassannizami2012/qalam-news-ref400",
+    "bytes": 30768982
+  },
+  "significance": "the 400-line reference roughly halves the error bar on the -2.65 point Pro newspaper claim. Both halves agree at ~1.2-1.5 % between independent readers, so the reference is not the weak link.",
+  "note": "E and F2 both completed their full 200-row briefs - the first time readers finished a long brief in this project, after the 50-75 row abandonments seen earlier."
+}

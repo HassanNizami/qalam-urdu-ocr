@@ -1,0 +1,24 @@
+{
+  "engine": "easyocr",
+  "jsonl": "data/handwriting/pucit-val.jsonl",
+  "normalisation": "jiwer",
+  "n": 200,
+  "macro_cer": 0.7733237405441374,
+  "macro_wer": 1.237990003052503,
+  "seconds_per_line": 14.861137229870055,
+  "load_seconds": 5.729502679998404,
+  "first_pairs": [
+    {
+      "hypothesis": "_ اسسا 0  دِرربا  } لدا مہللنو ار  بلسٹا",
+      "reference": "وسط ایشیائی مملکتوں میں ازبکستان سے پاکستان"
+    },
+    {
+      "hypothesis": "سوارت کارام کارو ساە ر اور ر ل~ / ور",
+      "reference": "کے سفارت کارانہ اور دیرینہ کاروباری اور"
+    },
+    {
+      "hypothesis": "ہئا را ؟0 تعلقا ر-ک لردیس جنر",
+      "reference": "ملی و دینی تعلقات ہیں۔ سمرقند،بخارا"
+    }
+  ]
+}

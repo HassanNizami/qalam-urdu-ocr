@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03",
+  "source": "Fable consult (3/6 today): corpus ROI given 20 admitted lines/hour and 18 days left",
+  "question": "keep building the print corpus to 2,000 lines, or spend the reader hours elsewhere?",
+  "answer": {
+    "plausibility": "2,000 lines is +38 % over the 5,196-line print set. Under an unmeasured power law (exponent 0.2-0.3) that is -2.0 to -3.5 points: a coin-flip for the 3-point bar, weakest on the 31.30 % book.",
+    "first_move": "run the NEWSPAPER boundary repair on the existing 5,196 print lines first - zero reader hours, same trick that bought 1.87 points on newspaper.",
+    "ladder": "fine-tune on repaired + 381 now, then at ~700 and ~1,000 lines, and read the slope.",
+    "gate": "at 1,000 lines: continue to 2,000 only if the gain is >= 1.5 points on BOTH books.",
+    "fallback": "if the gate fails, switch readers from fresh sheets to adjudicating near-miss lines (10-20 % disagreement).",
+    "never": "no reader hours on handwriting (no source, no claim) or newspaper (needs none)."
+  },
+  "traps": [
+    "rate conflict: our figures imply 20, 40 and 63 lines/hour depending on the round - settle it before committing hours",
+    "selection bias: the agreement filter admits easy lines, and high-yield books are not the hard ones",
+    "leakage: keep the two evaluation books out of training",
+    "compute: ~75 GPU-hours remain after 12-05; budget three fine-tunes, not ten"
+  ],
+  "applied": "data/kaggle-push/pro-print is being written: repair the ALTO labels with the print checkpoint, fine-tune on the repaired set, evaluate on the book-disjoint val split, with a paired bootstrap."
+}

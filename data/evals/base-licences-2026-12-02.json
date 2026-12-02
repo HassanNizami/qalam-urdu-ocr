@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-02",
+  "what": "PHASE 0 licence gate for the base-comparison plan",
+  "method": "read each model card's raw README frontmatter and training-data statement on Hugging Face",
+  "results": [
+    {
+      "base": "microsoft/trocr-large-handwritten",
+      "licence_field": "none in frontmatter",
+      "training_data": "card states plainly: 'TrOCR model fine-tuned on the IAM dataset'",
+      "verdict": "DISQUALIFIED - IAM is a non-commercial research database, so the weights carry a research-only restriction in practice"
+    },
+    {
+      "base": "microsoft/trocr-large-printed",
+      "licence_field": "none in frontmatter",
+      "training_data": "card mentions IAM only in a usage example; the model is stated to be for printed text",
+      "verdict": "UNRESOLVED - no stated licence on the card. Microsoft's TrOCR repo is MIT but that covers code, not weights. Do not build a commercial product on it until Microsoft confirms; treat as research-only in the meantime"
+    },
+    {
+      "base": "Qwen/Qwen3-VL-2B-Instruct",
+      "licence_field": "apache-2.0",
+      "training_data": "general web-scale",
+      "verdict": "CLEAN for commercial use"
+    },
+    {
+      "base": "deepseek-ai/DeepSeek-OCR-2",
+      "licence_field": "apache-2.0",
+      "training_data": "OCR corpus",
+      "verdict": "CLEAN for commercial use"
+    }
+  ],
+  "consequence": "the two ~500M Microsoft bases - the exact size the plan wanted - are the two that fail or are unresolved on licence. The only clean commercial 500M-class option is our own CTC family, which we train ourselves (120M proven at 0.99 % render CER, 37.17 % held-out ALTO). Clean external bases in the 2-3B range exist (Qwen3-VL-2B, DeepSeek-OCR-2).",
+  "decision_rule": "commercial model: build the 500M rung as our own CTC; compare it against Qwen3-VL-2B and DeepSeek-OCR-2 as the clean external arms. TrOCR arms may be run as RESEARCH controls only, labelled as such, and never shipped.",
+  "evidence_basis": "card text fetched 2026-12-02 from huggingface.co/<model>/raw/main/README.md"
+}

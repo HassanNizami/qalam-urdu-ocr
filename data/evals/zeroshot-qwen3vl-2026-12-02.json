@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-02",
+  "phase": "PHASE 1 zero-shot",
+  "base": "Qwen/Qwen3-VL-2B-Instruct (apache-2.0), fp16, greedy, max_new_tokens 512, no fine-tuning",
+  "protocol": "kaggle/protocol.py score(), EVAL normaliser, 200 lines per set, seed 20261202",
+  "results": {
+    "nust": {
+      "n": 200,
+      "micro_cer": 245.7,
+      "micro_wer": 300.52,
+      "median_line_cer": 52.6,
+      "share_over_50": 54,
+      "failed_images": 0
+    },
+    "pucit": {
+      "n": 200,
+      "micro_cer": 171.17,
+      "micro_wer": 240.54,
+      "median_line_cer": 42.26,
+      "share_over_50": 33,
+      "failed_images": 0
+    },
+    "print": {
+      "n": 200,
+      "micro_cer": 87.1,
+      "micro_wer": 129.5,
+      "median_line_cer": 41.06,
+      "share_over_50": 26.5,
+      "failed_images": 0
+    }
+  },
+  "missing_set": "news - the kernel looked for news-val.jsonl under /kaggle/input and did not find it, so the news arm of this base is unmeasured. Fix the dataset mount and rerun for news only.",
+  "reading": "micro CER above 100 % is not 'an error rate of 245 %' - it means the hypothesis is far LONGER than the reference. The model loops or repeats the line, which is the classic zero-shot VLM failure on dense vertical script. Median line CER 42-53 % says the typical line is half wrong even before the loops.",
+  "comparison": "our 70M CTC specialists on the same sets: nust 40.08 %, pucit 46.39 %, print 37.17 %. Zero-shot Qwen3-VL is 2-6x worse and fails by generating, not by misreading.",
+  "verdict": "as a zero-shot reader, Qwen3-VL-2B is unusable on Urdu Nastaliq lines. That is a data gap, not a model-size gap - it has never seen this script at this scale. It remains in the Phase 1 screen as a fine-tune candidate, but any win now has to come from training, not from pretraining.",
+  "also": "the sampling fell back to one group per set for nust and pucit (group_key returns the parent directory there, so all 1,061 / 1,241 rows are one group). The 200 rows are the first 200 of the set, not stratified - fine for a zero-shot screen, but the Phase 1 fine-tune comparison must stratify by writer."
+}

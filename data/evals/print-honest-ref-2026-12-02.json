@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-02",
+  "what": "print specialist measured against an independent two-reader reference instead of OCR-derived ALTO labels",
+  "reference": {
+    "book": "mha_aab_e_hyaat_1913 (the held-out ALTO val book)",
+    "crops": "re-extracted locally at 158-174 px via kaggle/alto_lines.py, 248 crops",
+    "lines_labelled": 160,
+    "clean_non_partial": 148,
+    "readers": "two independent vision readers on the same contact sheets",
+    "inter_reader_cer": 1.77,
+    "inter_reader_wer": 6.3,
+    "inter_reader_n": 80
+  },
+  "result": {
+    "n": 148,
+    "micro_cer": 37.26,
+    "micro_wer": 80.36,
+    "median_line_cer": 36.09,
+    "share_over_50": 12.84,
+    "mean_line_cer": 38.28
+  },
+  "owned_eval_summary": {
+    "macro_cer": 38.31,
+    "macro_wer": 81.44,
+    "len_ratio": 0.972,
+    "s_per_block": 1.67,
+    "mode": "single",
+    "decoder": "greedy"
+  },
+  "verdict": "37.26 % micro CER against a reference whose own error is 1.77 %, versus 37.17 % against the mined ALTO labels. The two agree to within a tenth of a point: for print the OCR-derived labels were essentially CORRECT, and the 37.17 % headline is honest as published. This is the opposite of newspaper, where honest transcripts moved 33.5 % to 20.6 %.",
+  "consequence": "the OS tier's public print number does not need a caveat about upper bounds - it is measured, not bounded. That is now true for all three specialists: print 37.26 %, newspaper 20.64 %, handwriting 40.08 / 46.39 %.",
+  "caveat": "one book. The reference is a single 1913 lithograph; a second book would test whether 37 % generalises across ALTO books. The two readers agree closely, so the reference's own noise is not the uncertainty - book-to-book variance is.",
+  "also": "len_ratio 0.972 means the model is not loop-truncating on print; its errors are substitutions and deletions inside the line."
+}

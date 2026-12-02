@@ -1,0 +1,14 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-news2",
+  "date": "2026-12-02",
+  "config": "newspaper 20,923 rows + 2,500 renders (10.67 % replay), 6,000 steps, lr 1e-4, init w48_ft.pt",
+  "best_val_line_cer": 0.3751,
+  "best_step": 5700,
+  "comparison": {
+    "no_replay_8k_steps": 0.3676,
+    "replay_10pct_6k_steps": 0.3751
+  },
+  "verdict": "no gain, possibly a small loss. CONFOUNDED: this run used 6,000 steps vs the original's 8,000, so it is not a clean A/B. Direction still says replay does not help newspaper.",
+  "theory": "replay substitutes for scarce real data: ALTO has 5,196 lines (helps), newspaper has 20,923 (no need). Consistent with the ALTO share-saturation result.",
+  "next": "a clean A/B would rerun newspaper at 8k steps with replay; not worth the GPU before the print step curve is finished"
+}

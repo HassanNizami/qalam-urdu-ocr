@@ -1,0 +1,14 @@
+{
+  "engine": "easyocr",
+  "lang": "ur",
+  "device": "cpu",
+  "dataset": "data/handwriting/pucit-val.jsonl",
+  "lines": 100,
+  "mode": "readtext(paragraph=False), fixed CER = edit distance / ref chars (spaces stripped)",
+  "macro_cer": 0.831,
+  "caveat": "probe, not the repo harness: kaggle/baseline_eval.py fails with easyocr paragraph=True on OpenCV bool-depth; rerun via the fixed harness for a citable number",
+  "comparator": {
+    "our_model_pucit_full": 0.5059,
+    "our_model_pucit_note": "repo normalisation, 1,241 lines"
+  }
+}

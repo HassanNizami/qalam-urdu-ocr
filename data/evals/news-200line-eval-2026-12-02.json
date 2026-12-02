@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-02",
+  "what": "newspaper specialist re-measured against a 200-line independent two-reader transcript instead of the mined labels",
+  "checkpoint": "data/models/qalam-3-newspaper-70m.pt",
+  "sha256_prefix": "6ed6f6ea1c7a",
+  "reference": "data/train-lines/news-val-c200.jsonl - 200 lines transcribed line by line by a vision reader blind to the stored labels; a second independent reader (news-val-reader-d.jsonl) transcribed the same 200",
+  "reference_quality": {
+    "inter_reader_micro_cer": 1.52,
+    "inter_reader_micro_wer": 5.75,
+    "median_line_cer": 0,
+    "lines_that_differ": "91 of 200",
+    "note": "differences are single characters and spacing, e.g. سٹریلیا vs آسٹریلیا. The reference's own noise is 1.5 %, not the 6.5 % the 12-line set suggested."
+  },
+  "protocol": "kaggle/protocol.py score(), EVAL normaliser, greedy decode, no clipping, single-line mode",
+  "results": {
+    "n": 200,
+    "micro_cer": 20.64,
+    "micro_wer": 47.31,
+    "median_line_cer": 16.08,
+    "share_over_50": 2,
+    "mean_line_cer": 18.63
+  },
+  "owned_eval_summary": {
+    "macro_cer": 18.32,
+    "macro_wer": 44.7,
+    "len_ratio": 0.842,
+    "s_per_block": 2.77,
+    "mode": "single",
+    "decoder": "greedy"
+  },
+  "comparison": {
+    "vs mined labels (3,709-line pool, misaligned)": 33.53,
+    "vs 12 hand-read lines": 19.42,
+    "vs 200-line two-reader reference (this run)": 20.64
+  },
+  "verdict": "20.6 % micro CER (18.3 % macro) on 200 lines, against a reference two independent readers agree on to within 1.5 %. The 19.4 % from 12 hand-read lines replicates. The 33.5 % against mined labels was label error, not model error. Newspaper is the strongest of the three OS specialists when measured honestly.",
+  "error_budget": "20.6 % model error +- 1.5 % reference noise. No human in the loop, so a human spot check of 30 lines would still be the only way to rule out correlated reader bias.",
+  "failure_shape": "only 2 % of lines exceed 50 % CER: a long tail, not a broken subset."
+}

@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-02",
+  "what": "VALID gold measurement on the newspaper validation split (no training lines)",
+  "method": "6 lines from data/train-lines/news-val.jsonl, rendered at 1.4x with autocontrast, transcribed by the orchestrator",
+  "results": {
+    "greedy_cer": 0.2583,
+    "beam_cer": 0.2204,
+    "n": 6
+  },
+  "comparison": {
+    "mined_labels_val_beam": 0.3353,
+    "gold_val_beam": 0.2204,
+    "delta": -0.115
+  },
+  "verdict": "even on held-out lines, hand transcripts score the model ~11 points better than the mined labels. The label misalignment is real and the model is better than its published number.",
+  "what_changed_my_method": "the earlier attempt failed because six lines were squeezed into 1100 px; splitting each line into halves and upscaling 1.7-2x with autocontrast+sharpen made dense lithograph Nastaliq readable. Reading was never impossible, the presentation was bad.",
+  "caveat": "n=6, one reader. The direction is consistent with the 12-line train-set run; a 50-line val gold set is the publishable version."
+}

@@ -1,0 +1,14 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-news",
+  "date": "2026-12-01",
+  "init": "w48_ft.pt (print cycle 1)",
+  "train_rows": 20923,
+  "val_rows": 2961,
+  "steps": 8000,
+  "best_val_line_cer": 0.3676,
+  "best_step": 6600,
+  "curve_note": "0.3821 at 3900 -> 0.3681 at 6300 -> flat 0.3676-0.3712 to 8000",
+  "checkpoint": "w48_news.pt",
+  "gate": "must beat EasyOCR on the same 200 held-out newspaper lines; baseline running",
+  "source_pool": "data/train-lines/news-train.jsonl (20,922 after split+density filters), val 2,843 clean"
+}

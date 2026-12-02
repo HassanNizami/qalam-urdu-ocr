@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-03",
+  "what": "CORRECTION - one of the two print reference books is a TRAINING book",
+  "evidence": "the w64-ft and w48-replay4 kernel logs both print: 'split: books=8 val_books=2 train_rows=5196 val_rows=3709' and 'split: val_books=[mha_aab_e_hyaat_1913, vqait_e_hind_1864]', with train_books = [amrul_lughat_1891, azad_naseehat_1917, darbar_e_akbari_1922, fasana_ajaib_1864, hikayat_i_hind_1875, khatun_1906_3_4]",
+  "consequence": {
+    "mha_aab_e_hyaat_1913 (37.26 %, n=148)": "VALID - it is a held-out val book",
+    "fasana_ajaib_1864 (31.30 %, n=66)": "INVALID AS A GENERALISATION ESTIMATE - it is in the TRAINING split, so that number is in-sample"
+  },
+  "retraction": "the earlier claim of a '6-point book-to-book spread, with the 1913 book the harder one' (data/evals/print-two-book-2026-12-02.json) is WITHDRAWN. The 31.30 % measures memorisation of a training book, not transfer. The honest single held-out number for print is 37.26 % on mha_aab.",
+  "why_it_was_missed": "the ALTO repo has 9 book directories but only 8 converted (phul_1910 produced nothing), so the sorted last-20 % was mha_aab + vqait rather than phul + vqait. I assumed 'second book = second held-out book' without checking the split the kernel printed.",
+  "protection_now": "the rebuilt 124-line reference is entirely on mha_aab_e_hyaat_1913, which the kernel logs confirm is a val book, so it is safe for the Pro ablation. Any future 'second book' claim must first be checked against the printed train_books list.",
+  "rule": "never call a book 'held out' without reading the split line the training kernel printed. The repo listing is not the split."
+}

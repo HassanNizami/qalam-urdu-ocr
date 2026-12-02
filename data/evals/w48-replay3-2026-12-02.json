@@ -1,0 +1,18 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-replay3",
+  "date": "2026-12-02",
+  "config": "32 % render replay, 16000 steps, lr 1e-4, init w48_ft.pt",
+  "best_val_line_cer": 0.3741,
+  "best_step": 14000,
+  "series": {
+    "no_replay_8k": 0.3959,
+    "replay32_8k": 0.3819,
+    "replay49_8k": 0.3829,
+    "replay32_16k": 0.3741
+  },
+  "verdict": "steps DO help at fixed replay: 38.19 -> 37.41 (-0.78). Combined with the saturation result, the recipe is 'one-third synthetic, train longer'. New best print number.",
+  "vs_easyocr": {
+    "easyocr_alto": 0.4481,
+    "relative": -0.165
+  }
+}

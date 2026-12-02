@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-02",
+  "arm": "microsoft/trocr-large-printed (research arm)",
+  "attempts": 2,
+  "outcome": "ABANDONED. Both runs failed every image with NotImplementedError: Cannot copy out of meta tensor; no data!. low_cpu_mem_usage=False did not fix it; the load report shows the encoder pooler weights arriving MISSING and being newly initialised on the meta device, so the decoder's position embedding stays meta and the first forward pass dies.",
+  "cost": "about 30 minutes of GPU across two runs, zero data",
+  "kept": "the guard added in attempt 2 - a set where every image fails is now ABORTED and no score block is written, so a total failure can never masquerade as a 0 % CER result. That guard is worth more than the arm.",
+  "why_not_a_third_attempt": "it is a research arm for an English model on a Latin-script pretraining corpus, it was never going to be the shipped OS model, and the measured evidence says parameter count and pretraining do not transfer to this script. Two failures is enough; the GPU goes to the Pro data pilot instead.",
+  "alternative_if_revisited": "load with device_map={'':0} so accelerate materialises directly on the GPU, or materialise meta parameters explicitly with torch.empty before .to(device)."
+}

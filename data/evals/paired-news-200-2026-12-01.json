@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-01",
+  "comparison": "paired, same 200 held-out newspaper lines (/tmp/news-val-abs-200.jsonl)",
+  "ours": {
+    "model": "qalam-3-newspaper-70m.pt",
+    "macro_cer": 0.3484,
+    "macro_wer": 0.5591,
+    "len_ratio": 0.817,
+    "mode": "single"
+  },
+  "easyocr": {
+    "macro_cer": 0.5909,
+    "macro_wer": 0.8391,
+    "source": "data/evals/easyocr-news-200.json",
+    "normalisation": "jiwer"
+  },
+  "delta": {
+    "cer_relative": -0.41,
+    "wer_relative": -0.334,
+    "cer_absolute": -0.2425
+  },
+  "gate": "PASS - beats EasyOCR on held-out issue lines by 41 % relative CER",
+  "caveat": "our score uses the repo's normalisation; EasyOCR used jiwer. Same reference strings, both keep spaces; close, not bit-identical."
+}

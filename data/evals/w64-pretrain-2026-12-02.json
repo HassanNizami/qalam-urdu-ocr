@@ -1,0 +1,16 @@
+{
+  "kernel": "hassannizami2012/qalam-w64-pretrain",
+  "date": "2026-12-02",
+  "what": "120M (HRNet-w64) render pretrain - the first rung of the scaling ladder",
+  "steps": 20000,
+  "backbone": "hrnet_w64",
+  "best_val_line_cer_renders": 0.0099,
+  "best_step": 19000,
+  "comparison": {
+    "w48_pretrain_renders": 0.0511,
+    "w32_pretrain_renders": 0.1842
+  },
+  "verdict": "0.99 % on renders vs 5.11 % for 70M - a 5x improvement at 1.7x parameters. Capacity is NOT saturated on the render domain.",
+  "next": "fine-tune w64 on ALTO + 32 % replay; if it beats 37.17 % the 500M build has evidence",
+  "checkpoint_bytes": 483100000
+}

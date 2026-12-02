@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02",
+  "what": "can our print specialist self-label the 136,193 public-domain lithograph crops?",
+  "method": "print v5 (qalam-1-print-v5-replay-70m.pt, sha 13db1918) decoded the first 20 crops of sample-500 in single-line mode; a vision reader had independently transcribed the same 20",
+  "results": {
+    "labelled_crops": 13,
+    "micro_cer": 72.71,
+    "micro_wer": 116.16,
+    "median_line_cer": 73.91,
+    "share_over_50": 69.23
+  },
+  "examples": [
+    "reader 'آنکھ سے دیکھا ہزار بار' vs ours 'اکہ سے دیکھا ہرارمارا پرھی'",
+    "reader 'مرحت بھر' vs ours 'مرحت ر عا'",
+    "reader 'اب ذرا بتائیے یہ اس قصیدے میں پلاٹ کی تفصیل' vs ours 'او ال پ زُٔھ یہینا تے مل کہ جا گن ایلاب ق ملی و ینتی یتھے'",
+    "on 7 crops the reader saw nothing while we emitted garbage like 'دوفو مت د و اھ موفون وو ع وو و'"
+  ],
+  "verdict": "NO. Semi-supervised self-labelling of the PD pool is not viable - our model is 72.7 % off an independent reader on these crops, i.e. it cannot read them. The 37.17 % ALTO figure does not transfer to arbitrary historical lithographs; it is specific to the ALTO line rendering.",
+  "consequence": "the PD pool can only be labelled by an LLM reader. Measured throughput is ~80 lines per reader-hour with one image per tool call (batched image reads silently return fewer attachments than requested, so batching is unsafe). Labelling 2,000 seed lines costs ~25 reader-hours; 136k is out of reach inside 20 days.",
+  "plan_change": "PD labelling becomes a background trickle, not a 20-day deliverable. The 20 days prioritise the base comparison (Phase 1-3) and the three existing specialists. The pool keeps its measured value as a future asset, not a spend now.",
+  "also": "this is a product-relevant gap: the print specialist is narrowly tuned to ALTO-rendered lines. Real historical-book performance is much worse than the headline number."
+}

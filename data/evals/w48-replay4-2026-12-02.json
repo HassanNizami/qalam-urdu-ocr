@@ -1,0 +1,19 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-replay4",
+  "date": "2026-12-02",
+  "config": "32 % render replay, 24000 steps, lr 1e-4, init w48_ft.pt",
+  "best_val_line_cer": 0.3717,
+  "best_step": 22000,
+  "series": {
+    "no_replay_8k": 0.3959,
+    "replay32_8k": 0.3819,
+    "replay49_8k": 0.3829,
+    "replay32_16k": 0.3741,
+    "replay32_24k": 0.3717
+  },
+  "verdict": "still improving but flattening: 16k -> 24k bought 0.24 points versus 0.78 for 8k -> 16k. Asymptote near 37.0. New best print model.",
+  "vs_easyocr": {
+    "easyocr_alto": 0.4481,
+    "relative": -0.17
+  }
+}

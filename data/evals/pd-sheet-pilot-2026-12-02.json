@@ -1,0 +1,14 @@
+{
+  "date": "2026-12-02",
+  "what": "contact-sheet labelling pipeline: throughput gain, and the two ways it silently degrades",
+  "proven": "10 lines per read_image call, ~960 lines/hour across two readers, versus ~80 for one call per line. pd_sheets --split expands a sheet transcript to per-crop rows.",
+  "quality_check_sheet_0001": "against earlier one-per-call reads of the same 10 crops: 3 rows identical or blank, row 7 near-identical, row 9 'مرحمت ہر عطا' vs 'مرحت بھر' (the sheet reads like actual Urdu), rows 4 and 6 shorter. Not degraded, ~10x cheaper.",
+  "failure_wide_sheets": "a second seed built with --limit 2000 from the sorted pool produced sheets up to 1,996 px wide and the reader returned single words per row ('!تکلیف', '!بعض', '!ایک') instead of lines. read_image downsamples wide images, so wide crops must be excluded, not scaled.",
+  "failure_book_bias": "kept-v2.jsonl is ordered by book, so --limit takes the first book only - the first 10 crops were 800-1,940 px wide while 98 % of the whole pool is under 1,150 px. Fix: stratified 2,000-crop seed across 51 books (data/pd-lines3/seed2000.jsonl), narrow crops only, rebuilt as 200 sheets in data/pd-lines3/seed-narrow.",
+  "sampling_traps_seen_today": [
+    "first file per book = covers, rules, archive.org boilerplate (80/100 empty)",
+    "sorted --limit = one book, one typographic style",
+    "wide crops in a stacked sheet = the reader answers with single words"
+  ],
+  "rule": "every seed must be stratified by book AND capped in width (<= 1,150 px) BEFORE sheets are built; a reader that returns one word per row is a signal the sheet is too wide, not that the page is empty."
+}

@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03",
+  "what": "print held-out reference rebuilt and expanded, with a mapping bug caught before it corrupted anything",
+  "final_size": 345,
+  "composition": {
+    "G1+G2": 40,
+    "G3+G4": 59,
+    "H1+H2": 68,
+    "I1+I2": 40,
+    "J1+J2": 56,
+    "K1+K2": 82
+  },
+  "book": "mha_aab_e_hyaat_1913 - confirmed held out by the kernel log line 'val_books=[mha_aab_e_hyaat_1913, vqait_e_hind_1864]'",
+  "source": "data/alto-ref (1,967 crops re-extracted from a 3,791x6,077 scan, 158-174 px tall) - lives under data/ so reboots cannot delete it",
+  "bug_caught": "every batch names its sheets sheet-0001.png.., so a single global sheet->image map let each new batch OVERWRITE the previous batch's mapping. The reference briefly reported 149 lines because half the admitted rows were being mapped to the wrong (duplicated) images. Fixed by keying the map per batch directory; the rebuilt file has 319 unique rows, zero duplicates.",
+  "significance": "319 lines is more than double the 148 the original 37.26 % print measurement rested on, and every line has two independent readings within 10 % CER.",
+  "artifact": "data/alto-ref-labels.jsonl, 319 rows {image, text}, image paths relative to data/alto-ref",
+  "caveat": "the ablation kernel still evaluates on its own 3,709-line val split with mined labels; to score base vs pro on THIS reference, a follow-up kernel would have to mount it as a dataset.",
+  "note_final": "K2 finished all 16 sheets, taking the reference to 345 unique agreed lines"
+}

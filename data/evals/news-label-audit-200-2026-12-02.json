@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-02",
+  "what": "independent vision-read transcription of the newspaper validation pool (rows 1-75 of news-val.jsonl), compared with the stored mined labels",
+  "reader": "deepai/claude-haiku-5-5, vision, one line at a time, exact characters",
+  "result_against_stored_labels": {
+    "n": 75,
+    "micro_cer": 41.27,
+    "micro_wer": 51.91,
+    "median_line_cer": 31.87,
+    "share_over_50": 33.33,
+    "mean_line_cer": 39.41
+  },
+  "controls": {
+    "length_ratio": "median 0.97, p25 0.91, p75 1.03 - the reader is not truncating",
+    "alignment": "20 of 75 reader lines could be located in some label of the same item; 17 on the same line, 3 on a different line (offsets -1, -3, -4). 55 could not be located because the first 40 characters differ.",
+    "so": "line-level misalignment is NOT the dominant cause; only 3 of 20 findable lines sat on the wrong row."
+  },
+  "interpretation": "the mined labels and an independent reader disagree by about as much as they both disagree with anything else. Our own model scores 33.5 % against those labels, which is BETTER than the independent reader's 41 % - expected, because the model was trained on them. That is circularity, not accuracy. The honest newspaper number remains 19.4 % against hand transcripts (n=12).",
+  "consequence": "one LLM reader is not gold. The 200-line reader transcript is a usable reference only with a second reader and a reported inter-reader CER; the n=12 hand set stays the only human-anchored point.",
+  "next": "second reader on the same rows, inter-reader CER, then score the newspaper specialist against the two-reader consensus instead of the mined labels."
+}

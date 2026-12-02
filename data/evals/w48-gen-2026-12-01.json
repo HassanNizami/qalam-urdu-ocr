@@ -1,0 +1,49 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-gen",
+  "date": "2026-12-01",
+  "purpose": "one 70M model over four domains",
+  "train_rows": {
+    "nust": 8483,
+    "pucit": 5248,
+    "newspaper": 20922,
+    "alto": 5196,
+    "total": 39849
+  },
+  "val_rows": {
+    "nust": 1061,
+    "pucit": 1241,
+    "newspaper": 2843,
+    "alto": 3709,
+    "total": 8854
+  },
+  "steps": 12000,
+  "lr": 0.00008,
+  "best_combined_val_cer": 0.3978,
+  "best_step": 12000,
+  "note": "combined val mixes domains, so it is not comparable to per-domain numbers; per-domain eval running",
+  "checkpoint": "gen_w48.pt",
+  "checkpoint_bytes": 280587069,
+  "per_domain": {
+    "nust": {
+      "generalist": 0.4501,
+      "specialist": 0.4008,
+      "delta": 0.0493
+    },
+    "pucit": {
+      "generalist": 0.5073,
+      "specialist": 0.5059,
+      "delta": 0.0014
+    },
+    "newspaper": {
+      "generalist": 0.3712,
+      "specialist_greedy": 0.3484,
+      "specialist_beam": 0.3353,
+      "delta_vs_beam": 0.0359
+    },
+    "alto": {
+      "generalist": "not measured locally (ALTO is built inside the kernel)"
+    }
+  },
+  "checkpoint_sha256": "f089fe6fd8320dab55f2484f6b1f610e4d61c850db57d8e6f47b80822df44af6",
+  "verdict": "one 70M model is WORSE on every measurable domain: +4.9 pts NUST, +0.1 PUCIT (tie), +2.3 to +3.6 newspaper. Shared capacity costs the most on the most idiosyncratic domain. Specialists stay the shipping choice; a router over them beats a merged model at this size."
+}

@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-02",
+  "what": "audit of 6 ALTO training lines against their stored labels (contact sheet /tmp/gold-alto6.png, book amrul_lughat_1891, lines L011-L016)",
+  "finding": "the ALTO labels are NOT human transcriptions; they are OCR-derived and carry errors. Line 1: pixels read 'التفات نفرمائے اور بند نوازش فرمائے ایک نامی ریاست میں ...' while the label says 'اتفات نفرماے اور مددندے معہذا ایک نامی ریاست مین ...' - several wrong words plus an inserted token. Other lines are closer but show spelling variants.",
+  "consequence": "the print CER of 37.17 % is measured against imperfect references, so it is an UPPER BOUND on the model's true error, exactly like the newspaper case (33.5 % mined -> 17.1 % hand-transcribed).",
+  "implication": "all three corpora carry label noise. Any published number needs either a gold subset or an explicit statement that the corpus labels are OCR-derived.",
+  "next": "transcribe a 12-line ALTO gold subset and re-measure print the same way newspaper was re-measured"
+}

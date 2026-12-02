@@ -1,0 +1,39 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-hand",
+  "date": "2026-11-30",
+  "source_commit": "8ba61ad",
+  "train_rows": 13731,
+  "val_rows": 2302,
+  "steps": 8000,
+  "best_val_line_cer": 0.4654,
+  "best_step": 8000,
+  "checkpoint": "hand_w48.pt",
+  "checkpoint_bytes": 280589597,
+  "val_curve": {
+    "300": 0.7043,
+    "1200": 0.5804,
+    "2400": 0.6441,
+    "3600": 0.5089,
+    "4800": 0.483,
+    "6000": 0.4707,
+    "7200": 0.4655,
+    "8000": 0.4654
+  },
+  "baseline_easyocr_nust": 46.51,
+  "verdict": "tie with EasyOCR (46.54 vs 46.51) and below the <30 % gate; the curve was still falling, so step count and OOV charset drops are the prime suspects",
+  "note": "val mixes NUST 1,061 + PUCIT 1,241; per-source split pending; no 829 eval in this kernel",
+  "checkpoint_sha256": "4f9b3d7393592b060115ea0b13f3bd98f951d9abe85c48f26f7e6bf51b183e26",
+  "oov_share_val": {
+    "nust": 0.0112,
+    "pucit": 0.008
+  },
+  "per_source_single_line": {
+    "nust_macro_cer": 0.4428,
+    "nust_blocks": 1061,
+    "pucit_macro_cer": 0.5059,
+    "pucit_blocks": 1241,
+    "combined_weighted": 0.4768
+  },
+  "measurement_note": "page-mode segmentation is invalid for single-line crops (mean_lines 3.37); --no-segment single mode is the correct harness (commit 06cde14)",
+  "baseline_note": "EasyOCR 46.51 was measured on NUST; no PUCIT EasyOCR baseline yet, so the PUCIT 50.59 % is not yet a comparable claim"
+}

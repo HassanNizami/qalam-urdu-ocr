@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-02",
+  "what": "attempted ALTO gold set (6 crops from amrul_lughat_1891, L011-L016)",
+  "outcome": "ABANDONED. This book is dense 1891 lithograph Nastaliq; my own reading is not reliable enough to serve as ground truth, and a gold set I am unsure of would manufacture false evidence.",
+  "what_is_established": "the ALTO labels are OCR-derived and carry word-level errors (see data/evals/alto-label-audit-2026-12-02.json), so 37.17 % is an upper bound, not a floor",
+  "what_is_needed": "a human reader (or an annotator) for a 50-100 line ALTO gold set; newspaper was feasible because modern newspaper print is legible at 1000 px",
+  "do_not": "do not present machine-read lithograph text as gold; it would repeat the exact failure this audit was meant to catch"
+}

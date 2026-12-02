@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-02",
+  "what": "newspaper model on a 12-line HAND-transcribed gold set drawn from the VALIDATION split",
+  "method": "12 lines from data/train-lines/news-val.jsonl, 1.4x LANCZOS + autocontrast, transcribed by the orchestrator; no training lines",
+  "results": {
+    "greedy_cer": 0.2349,
+    "beam_cer": 0.1942,
+    "n": 12
+  },
+  "consistency": {
+    "n6_beam": 0.2204,
+    "n12_beam": 0.1942
+  },
+  "comparison": {
+    "mined_labels_val_beam": 0.3353,
+    "delta": -0.141
+  },
+  "verdict": "the newspaper model is materially better than its mined-label score: 19.4 % beam against hand transcripts vs 33.5 % against the misaligned mined labels. The gap is the label misalignment, now measured on held-out lines.",
+  "caveats": [
+    "n=12, one reader",
+    "my transcripts carry their own errors, which bias CER upward",
+    "a 50-line set is the publishable version"
+  ]
+}

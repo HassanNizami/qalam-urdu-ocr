@@ -1,0 +1,50 @@
+{
+  "date": "2026-12-02",
+  "phase": "PHASE 1 zero-shot",
+  "base": "Qwen/Qwen3.5-2B (apache-2.0), fp16, greedy, max_new_tokens 512, no fine-tuning",
+  "protocol": "kaggle/protocol.py score(), EVAL normaliser, 200 lines per set, seed 20261202",
+  "results": {
+    "nust": {
+      "n": 200,
+      "micro_cer": 97.98,
+      "micro_wer": 123.36,
+      "median_line_cer": 46.72,
+      "share_over_50": 39.5
+    },
+    "pucit": {
+      "n": 200,
+      "micro_cer": 111.22,
+      "micro_wer": 156.83,
+      "median_line_cer": 43.97,
+      "share_over_50": 37
+    },
+    "print": {
+      "n": 200,
+      "micro_cer": 51.57,
+      "micro_wer": 90.15,
+      "median_line_cer": 36.69,
+      "share_over_50": 19
+    }
+  },
+  "missing_set": "news again - this kernel was pushed before qalam-news-ref200 was added to its dataset_sources, so it looked for news-val.jsonl and found none.",
+  "comparison": {
+    "Qwen3.5-2B zero-shot": {
+      "nust": 97.98,
+      "pucit": 111.22,
+      "print": 51.57
+    },
+    "Qwen3-VL-2B zero-shot": {
+      "nust": 245.7,
+      "pucit": 171.17,
+      "print": 87.1
+    },
+    "our 70M CTC": {
+      "nust": 40.08,
+      "pucit": 46.39,
+      "print": 37.26
+    }
+  },
+  "verdict": "Qwen3.5-2B is roughly twice as good as Qwen3-VL-2B zero-shot and still 1.4x worse than our 70M on print and 2.4x worse on handwriting. Both VLMs still exceed 100 % micro CER on handwriting, i.e. they generate more text than the reference contains - looping, not just misreading.",
+  "reading": "the honest ranking for zero-shot Urdu line reading is: our 70M CTC > Qwen3.5-2B > Qwen3-VL-2B. Size does not predict it; 2B VLMs lose to a 70M line CTC because the task is line recognition, not document understanding.",
+  "next": "fine-tune arms are the only way a VLM can close this; the 1-seed screen will tell whether that happens within a Kaggle session."
+}

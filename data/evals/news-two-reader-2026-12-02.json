@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-02",
+  "what": "second independent reader (Haiku subagent) transcribed the same 12 validation crops blind; inter-reader agreement and model sensitivity measured",
+  "inter_reader": {
+    "cer": 0.065,
+    "lines": 12,
+    "note": "my transcripts vs the subagent's, same images"
+  },
+  "model_vs_reader_a": {
+    "greedy": 0.2349,
+    "beam": 0.1942
+  },
+  "model_vs_reader_b": {
+    "greedy": 0.2059,
+    "beam": 0.1636
+  },
+  "verdict": "the newspaper measurement is robust to reader choice: 16.4-19.4 % beam against two independent transcripts, versus 33.5 % against the mined labels. Reader disagreement (6.5 %) is smaller than the gap to the mined labels (14+ points), so the conclusion - labels misaligned, model better than reported - does not depend on whose reading is used.",
+  "caveat": "both readers are LLMs, so their errors may correlate; a human reader would settle the residual ~6.5 %.",
+  "next": "adjudicate the 4 lines where the readers differ by >5 chars (gv0, gv4, gv5, gv6, gv11) at higher zoom, or accept the two-reader range"
+}

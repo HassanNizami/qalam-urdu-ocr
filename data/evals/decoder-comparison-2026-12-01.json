@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-01",
+  "experiment": "decoder comparison on 200 held-out newspaper lines, qalam-3 checkpoint",
+  "results": {
+    "greedy": {
+      "cer": 0.3484,
+      "wer": 0.5591,
+      "len_ratio": 0.817
+    },
+    "beam": {
+      "cer": 0.3353,
+      "wer": 0.5232,
+      "len_ratio": 0.853,
+      "beam_width": 25,
+      "alpha": 0
+    },
+    "beam_lm": {
+      "cer": 0.3585,
+      "wer": 0.5212,
+      "len_ratio": 0.779,
+      "alpha": 0.2,
+      "beta": 0
+    }
+  },
+  "alpha_sweep_cer": {
+    "0.05": 0.3362,
+    "0.1": 0.3421,
+    "0.2": 0.3585,
+    "0.4": 0.4129,
+    "0.6": 0.4771
+  },
+  "verdict": "plain beam wins (-1.31 CER points vs greedy). The char LM monotonically HURTS as alpha grows, so for our models the LM is a net negative - it was built from Wikisource text and tuned for the research UTRNet on UNB.",
+  "action": "default to --decoder beam for our checkpoints; do not ship beam_lm until an in-domain LM is trained (newspaper + handwriting text) and alpha re-fitted per domain.",
+  "gain": {
+    "absolute": -0.0131,
+    "relative": -0.038
+  },
+  "sweep_note": "monotonic across 0.05-0.6: 33.62, 34.21, 35.85, 41.29, 47.71 - the LM never helps on this domain",
+  "lm_provenance_correction": "kaggle/lm_build.py shows the char LM is trained on qaari-lines (newspaper) + utrset-real labels, leak-filtered against UNB-829, split by page - it is IN-DOMAIN, not Wikisource prose as I first said. The LM still hurts because the CTC model is stronger than a 6-gram char LM fitted on ~20k lines; optimal alpha is ~0."
+}

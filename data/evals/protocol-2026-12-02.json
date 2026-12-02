@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-02",
+  "phase": "0.5 — frozen protocol (written BEFORE any Phase 1 GPU minute)",
+  "code": {
+    "file": "kaggle/protocol.py",
+    "commit": "6c55ec2",
+    "tests": "tests/test_protocol.py (10 tests)",
+    "verify": "PASS"
+  },
+  "what_is_frozen": {
+    "split": "grouped by whole item, dev_frac 0.10, seed 20261202, whole groups only, assert no group in both sides",
+    "group_rule": "newspaper crop stem <24-hex>-L<n> -> the 24-hex archive.org item; otherwise the parent directory (book slug)",
+    "normaliser": "src/qalam_ocr/normalization.py EVAL: NFC, presentation-form unfolding, Arabic-variant folding (kaf/yeh), tatweel strip, zero-width drop, whitespace collapse; diacritics KEPT",
+    "metrics": [
+      "micro_cer (corpus-pooled, the ranking number)",
+      "micro_wer",
+      "median_line_cer",
+      "share_over_50",
+      "mean_line_cer (continuity only, never ranking)"
+    ],
+    "decode": "greedy only for CTC line models; one fixed max_new_tokens=512 for generative bases; no beam, no LM, no clipping of long lines",
+    "early_stop": "on dev only, never on the held-out set",
+    "held_out": "print 3,709 / NUST 1,061 / PUCIT 1,241 / news 2,843 — scored ONCE per final checkpoint"
+  },
+  "circularity_rule": "kaggle/realign_labels.py decodes with our own CTC, so any CTC newspaper score measured against the realigned mined labels is CIRCULAR and is labelled as such. It may not be used to rank the CTC arm against another base. An independent reader (LLM transcription) on a sample is the cross-check.",
+  "pending": [
+    "news dev split sha is produced after the full realign finishes (row ids must be the kept set)",
+    "ALTO/NUST/PUCIT dev splits are produced inside the kernel by the same function + seed, and the resulting group ids and file sha go into each eval JSON",
+    "300-line human audit of the realigned labels before any training use"
+  ],
+  "why": "before this, every script reported per-example mean CER and no split was grouped, so a book could sit in both train and dev, and a model that wins on short lines could lose on the corpus.",
+  "evidence": {
+    "news_val_split_smoke": {
+      "rows": 2843,
+      "groups": 173,
+      "dev_groups": 17,
+      "dev_rows": 280,
+      "leak": 0,
+      "dev_sha256": "665778da08619522efbee74e89f78f20d770fc1e71666da7c07056c0681220aa"
+    }
+  }
+}

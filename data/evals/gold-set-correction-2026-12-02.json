@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-02",
+  "what": "CORRECTION: both hand-transcribed gold evaluations were run on TRAINING data, so they are invalid as test measurements",
+  "evidence": {
+    "newspaper": "all sampled audit rows exist in data/train-lines/news-train.jsonl (grep: 1 hit each in train, 0 in news-val.jsonl). news-audit-300.jsonl is drawn from the train pool.",
+    "alto": "amrul_lughat_1891 is in the ALTO TRAIN book list (split output: train_books includes amrul_lughat_1891). The 4 lines measured are training lines."
+  },
+  "numbers_that_are_now_invalid": {
+    "newspaper_gold12_beam": 0.1714,
+    "newspaper_gold6_beam": 0.1751,
+    "alto_gold4_beam": 0.4661
+  },
+  "why_alto_looks_worse": "on training lines the model reproduces the stored label, not my reading; against my independent reading it scores 46.6 % because the label it memorised disagrees with the pixels. That is a label-quality measurement, not a model measurement.",
+  "why_newspaper_looks_better": "newsprint lines were memorised, so 17.1 % reflects recall of the stored label, not generalisation.",
+  "corrected_claims": {
+    "newspaper": "no valid gold measurement exists yet; the val split must be transcribed",
+    "print": "37.17 % on held-out ALTO books stands (that split is book-disjoint), but the 46.6 % is a label-quality signal for the training book"
+  },
+  "next": "sample from news-val.jsonl and the ALTO val books only, transcribe 12-20 lines each, and re-measure; until then no gold-based claim is published"
+}

@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-02",
+  "phase": "PHASE 3 - the capacity question",
+  "question": "is more parameters the lever for the print specialist, or is it data/labels?",
+  "evidence": {
+    "70M (w48) ALTO + 32 % replay, 24,000 steps, ALTO-warm init": 37.17,
+    "120M (w64) same data, cold init from the render checkpoint, 16,000 steps": 43.15,
+    "120M continued 24,000 more steps at lr 3e-5 (40,000 total)": 40.45,
+    "render CER, 120M": 0.99,
+    "render CER, 70M": 5.11
+  },
+  "runs": {
+    "parent": "hassannizami2012/qalam-w64-ft - best 0.4315 @ step 14,000",
+    "continuation": "hassannizami2012/qalam-w64-ft2 - best 0.4045 @ step 20,500, checkpoint w64_ft2.pt (483,055,229 bytes), exit 0",
+    "val_curve_continuation": "0.4130 @10k, 0.4115 @13.5k, 0.4069 @14k, 0.4049 @17k, 0.4045 @20.5k, then flat to 0.4057 @24k"
+  },
+  "confound_closed": "the earlier 43.15 vs 37.17 gap could have been a step-budget artefact (16k vs 24k). This run gave the 120M 24,000 MORE steps at a low LR, i.e. 40,000 total, and it still lands 3.28 points behind the 70M.",
+  "verdict": "CAPACITY IS NOT THE LEVER. Doubling parameters while keeping the same 5,196 ALTO lines makes the print model worse, not better, even with 40,000 steps. The render pretraining that made the 120M excellent on synthetic renders (0.99 %) does not transfer to scanned pages - and appears to hurt, since the same architecture trained from an ALTO-warm init never got the chance.",
+  "decision": "NO 500M PRINT RUNG. The money and the GPU go to data and to the recipe, not to parameters. This removes the 500M specialist plan for print; if handwriting or newspaper later show a genuine capacity wall, that would be decided on their own evidence, not by analogy.",
+  "what_the_3_points_are": "labels. ALTO has 5,196 lines and its labels are OCR-derived. The 72.7 % PD probe and the 20.6 % newspaper measurement both show label quality, not model size, is what moves these numbers.",
+  "next": "rebalance toward (a) the self-labelled PD seed, (b) a clean two-reader reference for print like the newspaper one, (c) recipe work on the 70M (replay share, schedule) rather than architecture."
+}

@@ -1,0 +1,25 @@
+{
+  "kernel": "hassannizami2012/qalam-w48-ft2",
+  "date": "2026-11-30",
+  "cycle": 2,
+  "init": "w48_ft.pt (cycle 1, 39.89 % held-out)",
+  "lr": 0.00002,
+  "steps": 10000,
+  "batch": 8,
+  "alto_heldout_line_cer_best": 0.3959,
+  "alto_best_step": 7500,
+  "plateau": "39.59-39.61 from step 7,500 to 10,000, i.e. converged",
+  "blocks_829": 829,
+  "macro_cer_829": 51.62,
+  "macro_wer_829": 93.41,
+  "len_ratio_829": 0.786,
+  "baseline_easyocr_alto": 44.81,
+  "delta_vs_cycle1": {
+    "alto_cer": -0.003,
+    "cer_829": 0.08
+  },
+  "note": "eval JSON fetched from the kernel; checkpoint downloaded and hashed locally",
+  "checkpoint": "w48_ft2.pt",
+  "checkpoint_sha256": "1036fe1865ed8c6ab178a848cfa43d3298eaa7b5ed2052d85949879aabc140d9",
+  "checkpoint_bytes": 280587069
+}

@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-02",
+  "what": "mechanical quality gate over data/pd-lines3 (233,592 crop files, 55-57 books)",
+  "tool": "kaggle/filter_pd_pool.py (commit e009f73, 15 tests, verify PASS)",
+  "result": {
+    "input": 233592,
+    "kept": 136194,
+    "kept_share": 0.583,
+    "dropped": 97398
+  },
+  "drops": {
+    "too_thin_width_lt_250": 63206,
+    "too_short_height_ne_64": 17118,
+    "low_contrast_std_lt_25": 9426,
+    "ink_high_gt_0_60": 7231,
+    "ink_low_lt_0_02": 413,
+    "unreadable": 4,
+    "latin_book": 0
+  },
+  "latin_contamination": {
+    "method": "book-level and page-level Latin letter fraction of the stored archive.org OCR text in data/pd-lines3/ledger.jsonl",
+    "books_latin_dominant": 1,
+    "book": "agrammarhindstn00platgoog (924 crops, 0.90 Latin)",
+    "latin_pages": 27,
+    "pages_total": 8479,
+    "crops_on_latin_pages": 892,
+    "crops_latin_dominant": 830,
+    "share_of_crops": 0.0035
+  },
+  "correction": "an earlier statement that the pool is 'mostly page furniture' was WRONG at pool level. It was an artifact of sampling the 1st and 41st file per book, which lands on covers, rules and archive.org boilerplate pages. 58 % of crops survive geometry/ink filtering and only 0.4 % of crops are English.",
+  "samples": {
+    "naive_first_and_41st_per_book": "100 crops -> 80 empty for a vision reader (sampling artifact, not pool quality)",
+    "balanced_500": "data/pd-lines3/sample-500.json, 500 crops from 51 books, Latin crops excluded, seed 20261202"
+  },
+  "consequence": "136,194 crops is a real asset, roughly 580x the newspaper training pool. The labelling budget should go to the balanced sample, then a domain reader self-labels the rest with a confidence filter."
+}

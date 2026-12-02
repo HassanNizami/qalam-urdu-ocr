@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-03",
+  "what": "FIRST PRO NEWSPAPER RESULT - fine-tune the 70M newspaper checkpoint on repaired-boundary labels",
+  "setup": {
+    "training_rows": 7866,
+    "source": "8 of 10 realign shards (the two remaining finished after the push)",
+    "labels": "boundary-repaired mined labels from kaggle/realign_labels.py (CTC-decoded spans, mean CER 16.9 -> 9.1 on kept rows)",
+    "steps": 6000,
+    "lr": 0.00003,
+    "split": "protocol.grouped_split, dev 10 %, seed 20261202",
+    "eval": "hassannizami2012/qalam-news-ref200, 200 lines, two-reader reference (inter-reader 1.52 %)",
+    "decoder": "greedy"
+  },
+  "result": {
+    "base_macro_cer": 18.32,
+    "pro_macro_cer": 16.61,
+    "delta_points": -1.71,
+    "relative": -0.093
+  },
+  "verdict": "A REAL BUT SMALL GAIN: 18.32 % -> 16.61 % macro CER, i.e. 1.71 points, from labels alone with the same 70M architecture and no new images. It does NOT reach Fable's <= 14 % newspaper target and it is below the 3-point bar for claiming a tier gap.",
+  "caveats": [
+    "trained on 7,866 of 9,819 available rows; the last two shards landed after the push",
+    "200-line eval set; 1.7 points is close to the reference's own noise, so a paired bootstrap is required before any claim",
+    "the repaired labels were produced BY the base model's own decode, so part of the gain may be self-consistency rather than better reading"
+  ],
+  "significance": "this is the first Pro-tier number in the project, and it was produced with zero reader hours - the newspaper arm is the only Pro path that costs no labelling time.",
+  "next": "re-run on the full 9,819 rows (v4), then paired-bootstrap base vs pro per line to see whether the interval excludes zero."
+}

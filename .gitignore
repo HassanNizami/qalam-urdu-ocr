@@ -19,7 +19,9 @@ qalam_ocr_output.jsonl
 .agent_todo.md
 
 # Datasets, weights and run artefacts — never committed (regenerable)
-/data/
+/data/*
+!/data/evals/
+
 /logs/
 
 # Scrape crawl state and harvested page text (regenerable, large)

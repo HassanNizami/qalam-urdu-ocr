@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-02",
+  "what": "label quality vs crop resolution - the decisive control",
+  "result": {
+    "PD crops, 64 px tall": {
+      "rows": 660,
+      "non_empty": 612,
+      "partial": 555,
+      "clean": 57,
+      "clean_share": 0.086
+    },
+    "ALTO val-book crops, 158-174 px tall": {
+      "rows": 80,
+      "non_empty": 80,
+      "partial": 8,
+      "clean": 72,
+      "clean_share": 0.9
+    }
+  },
+  "verdict": "RESOLUTION IS THE BINDING CONSTRAINT, not the reader and not the book. Same reader model, same sheet convention, same instructions: 8.6 % clean at 64 px versus 90 % clean at ~160 px. A 10x difference cannot be explained by content difficulty.",
+  "why": "in a 64 px crop the ink is ~40 px, so letter shapes are not separable and the reader correctly reports fragments. At 160 px the same reader transcribes whole lines.",
+  "consequence_for_pd": "the 136k PD crops at 64 px can only ever yield a few hundred clean lines. To make the pool usable it must be re-extracted at --save-height 128-160 from the source pages (archive_lines.py already supports it). That is a bounded re-crawl of chosen books, not the whole 11,888-item corpus.",
+  "consequence_for_print": "the same principle makes the ALTO val reference viable: 100 lines at 90 % clean means a 200-line two-reader print reference is a couple of reader-hours, and print stops quoting a number measured against OCR-derived labels.",
+  "rule": "before any labelling campaign, check crop height. Below ~120 px the labels are fragments no matter which model reads them."
+}

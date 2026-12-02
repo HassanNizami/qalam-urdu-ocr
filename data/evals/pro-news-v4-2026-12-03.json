@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03",
+  "what": "Pro newspaper v4 - confirmation run on the COMPLETE repaired pool",
+  "setup": {
+    "training_rows": 9819,
+    "steps": 6000,
+    "lr": 0.00003,
+    "eval": "200-line two-reader reference",
+    "decoder": "greedy"
+  },
+  "result": {
+    "base_macro_cer": 18.32,
+    "pro_macro_cer": 16.45,
+    "delta_points": -1.87
+  },
+  "vs_v3": {
+    "v3_rows": 7866,
+    "v3_pro": 16.61,
+    "v4_rows": 9819,
+    "v4_pro": 16.45,
+    "note": "2,000 more repaired rows bought another 0.16 points - consistent with a small but real data effect"
+  },
+  "verdict": "The repaired-label fine-tune is worth ~1.9 points on newspaper, stable across two pool sizes (1.71 then 1.87). It is below the 3-point bar for a tier claim and well short of the <=14 % target.",
+  "open_question": "is the model label-limited or step-limited at 6,000 steps? v5 doubles to 12,000 and adds a paired bootstrap over the two journals so the delta gets an interval instead of a point estimate.",
+  "cost": "zero reader hours - the entire newspaper gain came from re-cutting existing labels"
+}

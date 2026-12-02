@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-02",
+  "source": "Fable consult (1 of 6 today), question: what should the proprietary tier differentiate on now that capacity is closed and there is no paid labelling",
+  "verdict": "differentiate on DATA, not model: a private corpus of real pre-1930 print lines labelled by our own vision subagents, fine-tuning the SAME 70M architecture. Capacity and zero-shot VLMs are both ruled out by measurement.",
+  "plan": [
+    {
+      "days": "1-7",
+      "action": "label 20 pages from each of 160 harvest items (~40,000 crops at 160 px, ~36,000 clean). Set aside >=10 whole items as a held-out test set of >=500 lines with a TWO-READER reference.",
+      "note": "~42 subagent-hours"
+    },
+    {
+      "days": "5-13",
+      "action": "scaling curve: fine-tune the print 70M on 5,196 existing lines plus 10k / 20k / 36k new lines, ~15 GPU-h each across the two sessions. If 10k -> 20k gives no gain, stop labelling and audit label quality."
+    },
+    {
+      "days": "14-19",
+      "action": "error-driven round: label another 10k lines from the item types with the worst CER, final fine-tune, freeze, evaluate."
+    }
+  ],
+  "metric": "print CER on the book-disjoint held-out set, proprietary vs the free 70M, paired-bootstrap 95 % CI excluding zero, bar >= 5 points absolute.",
+  "traps": [
+    "never score against single-read subagent labels - the ~10 % unclean rows set a false floor. Score only against the two-reader reference.",
+    "split by ITEM, not by line, or the test set leaks.",
+    "n=148 and n=66 are too small to show a win; the held-out set needs >=500 lines.",
+    "handwriting has no data source here - leave it out of the Pro plan."
+  ],
+  "effect_on_current_work": "the harvest scales from a 5-item pilot to 160 items; the two-reader reference moves from 'nice to have' to the thing every Pro claim is measured against."
+}

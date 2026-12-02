@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-01",
+  "experiment": "two-engine consensus labelling feasibility on the public-domain scan corpus",
+  "sample": {
+    "crops": 200,
+    "decoded_by_both": 44,
+    "books": 39,
+    "selection": "random over data/pd-lines3"
+  },
+  "engines": {
+    "ours": "qalam-1-print-70m.pt (ALTO-trained)",
+    "other": "easyocr ur, paragraph=False"
+  },
+  "agreement_rule": "normalised Levenshtein <= 0.02 after kaf/yeh folding and tatweel strip (Carbon spec)",
+  "yield": {
+    "agreed": 0,
+    "rate": 0
+  },
+  "verdict": "FAIL. Neither engine reads these lithograph scans. Consensus labelling on this corpus yields nothing, exactly as the Fable consult predicted; the PD pages are unlabeled raw material, not a label source.",
+  "consequence": "The 5M-line plan cannot be fed by PD pseudo-labels until a domain reader exists. Realistic label supply: ALTO 8.4k + NUST/PUCIT 13.7k + newspaper 21k = ~43k real lines, plus unlimited synthetic renders with exact labels (domain-matched degradation).",
+  "next": "bootstrap a PD-domain reader from human-transcribed seed lines, or pursue synthetic lithograph-style augmentation instead of pseudo-labelling"
+}

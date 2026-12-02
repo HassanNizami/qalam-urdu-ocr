@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "what": "print specialist measured on a SECOND held-out book, to test whether 37 % generalises",
+  "books": {
+    "mha_aab_e_hyaat_1913": {
+      "micro_cer": 37.26,
+      "median_line_cer": 36.09,
+      "share_over_50": 12.84,
+      "n": 148,
+      "crop_height_px": "158-174",
+      "clean_share_of_labelled": 0.93
+    },
+    "fasana_ajaib_1864": {
+      "micro_cer": 31.3,
+      "median_line_cer": 21.81,
+      "share_over_50": 6.06,
+      "n": 66,
+      "crop_height_px": "311-323",
+      "clean_share_of_labelled": 0.52,
+      "note": "66 of 93 clean lines scored so far; the pass is still running"
+    }
+  },
+  "spread": "6.0 points between the two books, with the 1913 book the harder one. The published 37.17 % was measured on the 1913 book, so for this pair it is the conservative end.",
+  "caveat": "two books is not a variance estimate, it is a bracket. Both are lithographs; neither is moveable type. A third book of a different printing technology would be the next test.",
+  "timing_detail": "the 1864 book also produced far more '!' partial reads (86 of 179 filled, 52 % clean vs 93 % for the 1913 book), so label yield varies by typography as well as by resolution.",
+  "meaning_for_os_claim": "print holds between 31 % and 37 % on the two books tested. That is a defensible range to publish, and it is narrower than the 37 % headline implied uncertainty."
+}
