@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-02",
+  "what": "scoring a labelling batch while a reader is still writing produces nonsense",
+  "observed": "label-p8 read 34 pairs at median CER 58.7 % and 11.8 % admission while B-01-05 was still being appended; the same batch after the file settled reads 45 pairs at 12.5 % and 20.0 %, and after sheets 6-10 arrived, 90 pairs at 11.3 % and 37.8 %",
+  "cause": "the scorer joins readers A and B by sheet key. A partially written B file has fewer sheets, so the join silently compares misaligned halves of the batch",
+  "rule": "score only after every expected transcript file for the batch exists and stops growing; otherwise the number is an artefact of the write order, not a measurement",
+  "cost": "one alarming 11.8 % reading that I nearly recorded as a batch-quality collapse"
+}
