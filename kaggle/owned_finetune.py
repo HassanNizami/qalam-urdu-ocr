@@ -136,6 +136,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--resume", type=Path, default=None,
                         help="resume checkpoint written by --save-every; continues at its step")
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help="RNG seed for torch, numpy and every random.Random in this script")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, 1 optimizer step; no data")
     return parser.parse_args(argv)
@@ -636,7 +638,10 @@ def run_smoke(img_w: int) -> None:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    global SEED
     args = parse_args(argv)
+    SEED = args.seed
+    log(f"seed={SEED}")
     if args.smoke:
         run_smoke(args.imgW)
         return 0
