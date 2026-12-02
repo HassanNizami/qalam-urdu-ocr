@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-02",
+  "what": "I burned the last 0.1 GPU-hours by pushing kernels without --no-run",
+  "detail": "kaggle kernels push submits AND starts a run. pro-print and pro-print-corpus were pushed to arm them for the 12-05 window, and both immediately started with 0.10 h of quota left, taking it to 0.01 h.",
+  "consequence": "nothing lost that mattered - 0.10 h could not have trained anything - but the kernels are now mid-run on an exhausted quota and will fail with a quota error rather than a clean armed state.",
+  "correction": "use `kaggle kernels push --no-run` to arm a kernel without consuming quota. That flag exists and I did not check for it first.",
+  "also_this_run": {
+    "dataset": "qalam-print-corpus versioned to 1,190 rows (444 ALTO + 746 harvested two-reader-admitted across 184 items), 91 MB",
+    "kernels": "pro-print and pro-print-corpus both exist on Kaggle now, version 1, with valid dataset sources (no 'not valid dataset sources' error)"
+  }
+}

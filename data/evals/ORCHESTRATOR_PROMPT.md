@@ -56,3 +56,9 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 4. Consults: one batched request per consultant per day-cycle; Fable for plan, Neon for a single decision.
 5. Update this file when anything material changes.
 6. `./scripts/verify.sh` and wait, then commit and push.
+
+## OPERATIONAL RULES LEARNED THE HARD WAY (2026-12-02)
+- **`kaggle kernels push` starts a run.** Use `--no-run` to arm a kernel without spending quota. I burned the last 0.10 h ignoring that.
+- **Reader briefs: 5 sheets, not 10.** 10-sheet briefs increasingly report running and never write; 5-sheet briefs complete. Re-dispatch is cheaper than a stalled 10.
+- **A delegated task can report `running` while `list_agents` shows zero working.** Those are zombies: cancel and re-dispatch with a shorter brief.
+- **The WSL VM reboots** and kills detached jobs; `/tmp` is wiped. Scripts live in `data/run/`, and `data/run/boot_start.sh` is on cron `@reboot`.
