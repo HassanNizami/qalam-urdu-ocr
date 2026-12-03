@@ -1,0 +1,82 @@
+{
+  "date": "2026-12-03",
+  "batch": "label-p21",
+  "what": "COMPLETE (after one contaminated tranche discarded and re-read). 400 fresh-harvest crops across 223 items (max 2/item, 2x upscaled), 40 sheets, two readers, crop rule mandatory.",
+  "result": {
+    "pairs": 347,
+    "median_inter_reader_cer": 0.097,
+    "admitted": 155,
+    "admission": 0.447
+  },
+  "per_tranche": [
+    {
+      "sheets": 5,
+      "pairs": 45,
+      "admitted": 23,
+      "admission": 0.511,
+      "median_cer": 0.08
+    },
+    {
+      "sheets": 10,
+      "pairs": 85,
+      "admitted": 41,
+      "admission": 0.482,
+      "median_cer": 0.08
+    },
+    {
+      "sheets": 15,
+      "pairs": 128,
+      "admitted": 56,
+      "admission": 0.438,
+      "median_cer": 0.09
+    },
+    {
+      "sheets": 20,
+      "pairs": 171,
+      "admitted": 75,
+      "admission": 0.439,
+      "median_cer": 0.094
+    },
+    {
+      "sheets": 25,
+      "pairs": 215,
+      "admitted": 89,
+      "admission": 0.414,
+      "median_cer": 0.105
+    },
+    {
+      "sheets": 30,
+      "pairs": 257,
+      "admitted": 111,
+      "admission": 0.432,
+      "median_cer": 0.097
+    },
+    {
+      "sheets": 35,
+      "pairs": 257,
+      "admitted": 111,
+      "admission": 0.432,
+      "median_cer": 0.097
+    },
+    {
+      "sheets": 40,
+      "pairs": 347,
+      "admitted": 155,
+      "admission": 0.447,
+      "median_cer": 0.097
+    }
+  ],
+  "reading": "44.7 % final, inside the 33-55 % band of all 21 batches. The cumulative median CER drifted 8.0 -> 10.5 between sheets 5 and 25 and then settled back to 9.7; admission followed it down and back up. This is the same shape that produced five wrong 'mode' claims on 2026-12-03, so it is recorded as an observation with no claim attached.",
+  "contested_work": "sheets 1-5 were read twice: the first B pass under a shortened brief returned 2-4 of 10 crops per sheet (14 pairs, median 0.0 % on a biased subset) and was quarantined; the full-brief re-read gave 45 pairs at 51.1 %. See p21-short-brief-2026-12-03.json.",
+  "corpus_after": 2733,
+  "dataset_after": {
+    "rows": 3172,
+    "version": "v6",
+    "note": "2733 private + 444 old, 4 dupes and 1 missing crop dropped at build"
+  },
+  "cumulative_today": {
+    "corpus_start": 2204,
+    "corpus_now": 2733,
+    "delta": 529
+  }
+}
