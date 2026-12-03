@@ -1,0 +1,8 @@
+{
+  "date": "2026-12-03T23:15Z",
+  "finding": "the 'dev-selected checkpoint' protocol does not exist in code. The dev split was packaged and attached (qalam-print-dev, 386 pairs), but neither print kernel references it: grepping pro-print/run.py and pro-print-corpus/run.py for dev|select returns only --device flags. The kernels train a fixed 18k steps and score the kernel val split plus ref345; no checkpoint is chosen on dev.",
+  "why_it_happened": "I described the protocol in prose for hours ('dev-selected checkpoints, ties to the earlier step') and verified only that a dev split existed and was attached, never that any code consumed it. Attaching a dataset was necessary and not sufficient.",
+  "consequence_if_shipped": "the arms would have been scored at a fixed 18,000 steps with no selection, and the only selection signal on offer is the kernel val split, whose repaired-ALTO labels favour arm A - the exact bias Fable warned about.",
+  "fix_needed": "add a selection stage to both print kernels: score every saved checkpoint (every 2,000 steps) on the 386-line dev split, macro-averaged over its 6 books, pick the lowest with ties to the earlier step, then score that one on ref345 and run the paired bootstrap. The dev dataset is already mounted.",
+  "lesson": "A protocol is only armed when a line of code reads the artifact it needs. 'The dataset is attached' is a necessary condition, not the protocol."
+}
