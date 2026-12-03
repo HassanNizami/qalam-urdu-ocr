@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-03T23:55Z",
+  "what": "synthetic harness exercising the real stage_dev_select in the print kernels on CPU, to pin down the selection math before the 12-05 window.",
+  "selection_expression": "chosen = min(candidates, key=lambda candidate: (candidate[\"dev_macro_cer\"], candidate[\"step\"]))",
+  "passed": {
+    "lowest_middle_step": "steps 100/200/300 at macro 16.67/10/30 -> step 200 chosen",
+    "tie_break_ascending": "100 and 300 tie at 10 -> step 100",
+    "tie_break_descending": "same tie listed 300 first -> still step 100 (tuple key, order-independent)",
+    "macro_over_books": "step 100 better on line-mean (7.14 vs 12.86) but worse on macro (16.67 vs 3.33) -> code picks 200, i.e. macro over books as specified",
+    "blank_text_book": "FatalError 'blank text'",
+    "missing_images_book": "FatalError 'image(s) missing'",
+    "five_books_only": "FatalError 'expected 6 dev books'"
+  },
+  "failed": {
+    "zero_length_after_normalisation": "a book whose references are non-blank to str.strip() but normalise to empty (ZWNJ only, U+200C) is scored 0.00% CER with no warning, so a hallucinated hypothesis on that book counts as perfect in the dev macro. The harness reproduced it with hypothesis 'xx'.",
+    "fix": "normalise before the blank check in load_dev_rows using protocol's own normaliser; count skipped_empty_normalised; FatalError if any book has zero surviving rows."
+  },
+  "caveat": "the harness stubbed only the GPU eval subprocess, Kaggle input lookups and WORK paths; the selection function it exercised is the kernel's own code, not a copy."
+}
