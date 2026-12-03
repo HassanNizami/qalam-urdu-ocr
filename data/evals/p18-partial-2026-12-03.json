@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-03",
+  "batch": "label-p18",
+  "what": "400 fresh-harvest crops across 239 items (max 2/item), 2x upscaled, 40 sheets; two readers with a new crop rule (transcribe only the fully visible dominant line, ignore half-cut neighbours).",
+  "partial": {
+    "sheets": 10,
+    "pairs": 87,
+    "median_inter_reader_cer": 0.08,
+    "admitted": 44,
+    "admission": 0.506
+  },
+  "context": {
+    "p17_same_pipeline_no_crop_rule": 0.337,
+    "p19_al_faqeeh_multi_line_crops_no_rule": 0.061
+  },
+  "reading": "best admission of any batch so far (previous best 44.3 %). Two confounded causes: fresh diverse items, and the crop rule that tells readers to ignore the half-cut neighbouring line. Cannot separate them from this batch alone.",
+  "controlled_test_queued": "re-read 5 al-faqeeh sheets (known multi-line crops, 6.1 % admission without the rule) under the new rule; if admission rises toward 30 % the rule is doing real work, if it stays near 6 % the crops are unsalvageable and only item-level probing helps.",
+  "corpus_after": 2265
+}

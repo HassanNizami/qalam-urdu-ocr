@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "batch": "label-p19",
+  "verdict": "STOPPED after tranche 1: the crops are not single lines, so two competent readers cannot agree and the batch would have burned 29 more sheets for ~6 % admission.",
+  "measured": {
+    "sheets_read": 5,
+    "pairs": 49,
+    "median_inter_reader_cer": 0.366,
+    "admitted": 3,
+    "admission": 0.061
+  },
+  "comparison": {
+    "family_aggregate_before_p19": {
+      "crops": 274,
+      "admitted": 86,
+      "admission": 0.314
+    }
+  },
+  "cause_evidence": "data/label-p19/sheets/sheet-0001.png inspected: crops 1,2,4,5,6,8,9 each contain a full line plus a half-cut neighbouring line; crop 7 spans a two-column gutter and shows two separate text columns. Reader A transcribed the dominant line, reader B read across the gutter and started earlier, which is exactly the 30-120 % CER pattern in the pairs.",
+  "why_the_family_aggregate_misled": "the 31.4 % came from 2 crops per item taken from early pages; deeper pages of the same issues have merged multi-line and cross-column segmentation. A per-family aggregate does not transfer to deeper pages of the same item.",
+  "corrective": [
+    "do not label more al-faqeeh crops until a crop-quality filter exists; 1,136 unused crops remain",
+    "crop quality is a segmentation property (how many text lines / columns the crop contains), not a resolution or sharpness property",
+    "reader brief now states: transcribe only the fully visible dominant line, ignore half-cut neighbours (label-p18, untested effect)"
+  ],
+  "retraction": "the earlier claim 'al-faqeeh is a measured reservoir' is withdrawn: it is a reservoir of crops, not of usable lines."
+}

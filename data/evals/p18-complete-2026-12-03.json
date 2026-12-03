@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-03",
+  "batch": "label-p18",
+  "what": "COMPLETE. 400 fresh-harvest crops across 239 items (max 2/item, 2x upscaled), 40 sheets, two readers, crop rule (dominant line only, ignore half-cut neighbours and the other column).",
+  "result": {
+    "pairs": 337,
+    "median_inter_reader_cer": 0.074,
+    "admitted": 185,
+    "admission": 0.549,
+    "build_corpus_pairs": 187
+  },
+  "comparison": {
+    "p17": 0.337,
+    "p16": 0.344,
+    "p11_14_high": "0.383-0.443",
+    "p19_al_faqeeh": 0.061
+  },
+  "reading": "best admission of any batch (54.9 %, previous best 44.3 %) at the LOWEST median inter-reader CER (7.4 %, previous best 8.0 %). Two changes are confounded: fresh diverse items, and the crop rule.",
+  "controlled_test_running": "re-read p19 sheets 1-5 (same sheets, same model, only the crop rule added). Without it: 49 pairs, median CER 36.6 %, 3 admitted. If admission rises to ~30 %+ the rule is doing real work and al-faqeeh becomes labelable again (1,136 unused crops); if it stays near 6 % only item-level probing helps.",
+  "corpus_after": 2407,
+  "dataset_after": {
+    "rows": 2848,
+    "note": "dataset re-versioned 3 times today (2708, 2800, 2848) as the corpus grew"
+  }
+}

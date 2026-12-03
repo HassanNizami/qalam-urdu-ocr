@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-03",
+  "question": "Can a cheap per-crop geometry feature flag the multi-line / two-column crops that break two-reader agreement, before reader hours are spent?",
+  "verdict": "NO - dropped. Best leave-one-out AUC 0.573, far under the pre-registered 0.85 gate. Crop geometry does not predict admission.",
+  "method": "data/run/crop_quality.py: Otsu ink threshold per crop; features ink_bands, band_gap, top/bottom band fraction, ink-run columns, gutter columns, ink density; validated on label-p17 (400 crops, 255 scored pairs, 86 admitted).",
+  "results": {
+    "ink_bands": {
+      "auc": 0.539,
+      "loo_auc": 0.542
+    },
+    "band_gap": {
+      "auc": 0.568,
+      "loo_auc": 0.532
+    },
+    "top_band_frac": {
+      "auc": 0.436,
+      "loo_auc": 0.561
+    },
+    "bottom_band_frac": {
+      "auc": 0.49,
+      "loo_auc": 0.515
+    },
+    "cols": {
+      "auc": 0.495,
+      "loo_auc": 0.573
+    },
+    "gutter_cols": {
+      "auc": 0.497,
+      "loo_auc": 0.548
+    },
+    "ink_density": {
+      "auc": 0.465,
+      "loo_auc": 0.569
+    }
+  },
+  "reading": "The failure mode is not distributed across crops of a batch; it is a property of an ITEM's pages. al-faqeeh issue 1 admitted 3 of 40 crops in label-p19 (7.5 %) against a 31.4 % family aggregate built from 2 early-page crops per issue. Aggregates at family level do not transfer to deeper pages of the same item.",
+  "consequence": "Keep the per-ITEM legibility probe (10 crops, 2 readers, ~18 reads) as the only accepted pre-filter, and apply it even when the family already has admitted lines. No geometry pre-filter.",
+  "artifacts": [
+    "data/run/crop_quality.py",
+    "data/evals/p19-crop-segmentation-2026-12-03.json"
+  ]
+}

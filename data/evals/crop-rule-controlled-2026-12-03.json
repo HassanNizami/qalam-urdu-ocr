@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-03",
+  "question": "Is the crop rule (transcribe only the fully visible dominant line; ignore half-cut neighbours and the other column) doing real work, or did p18's 54.9 % come only from fresh items?",
+  "design": "controlled: same 5 sheets (label-p19 sheets 0001-0005, al-faqeeh issue 1, known multi-line and one two-column crop), same reader model, same 10-line JSON output. Only the crop rule differs.",
+  "result": {
+    "without_rule": {
+      "pairs": 49,
+      "median_inter_reader_cer": 0.366,
+      "admitted": 3,
+      "admission": 0.061
+    },
+    "with_rule": {
+      "pairs": 49,
+      "median_inter_reader_cer": 0.154,
+      "admitted": 13,
+      "admission": 0.265
+    },
+    "delta_admission_points": 20.4
+  },
+  "verdict": "CONFIRMED. The rule is worth ~20 points of admission on the same crops and halves the median CER. It is now mandatory in every reader brief.",
+  "consequence": [
+    "p18's 54.9 % is not a book-luck artefact: part of the gain is the rule, which applies to every queue.",
+    "al-faqeeh is no longer dead (6.1 % -> 26.5 %) but still yields half of a fresh-book batch, so it is parked as last resort, not resumed.",
+    "the next batches are fresh-item round-robins at ~50-55 %, not al-faqeeh at ~26 %."
+  ],
+  "caveat": "n=49 pairs, one item (al-faqeeh issue 1), one reader pair. The point estimate is large enough to act on, but the 20.4-point number is a single-item estimate and should not be quoted as a general effect size."
+}

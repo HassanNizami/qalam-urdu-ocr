@@ -1,34 +1,62 @@
 {
-  "date": "2026-12-03",
-  "what": "Pro newspaper v5 - does the model improve with more steps on the same repaired labels?",
-  "runs": [
-    {
-      "version": "v3",
-      "rows": 7866,
-      "steps": 6000,
-      "base_macro_cer": 18.32,
-      "pro_macro_cer": 16.61,
-      "delta": -1.71
-    },
-    {
-      "version": "v4",
-      "rows": 9819,
-      "steps": 6000,
-      "base_macro_cer": 18.32,
-      "pro_macro_cer": 16.45,
-      "delta": -1.87
-    },
-    {
-      "version": "v5",
-      "rows": 9819,
-      "steps": 9000,
-      "base_macro_cer": 18.32,
-      "pro_macro_cer": 15.67,
-      "delta": -2.65
-    }
-  ],
-  "finding": "THE MODEL WAS STEP-LIMITED, not label-limited, at 6,000 steps. Going 6,000 -> 9,000 steps on identical data bought a further 0.78 points (16.45 -> 15.67). The trend across three runs is monotone: 1.71, 1.87, 2.65.",
-  "significance": "-2.65 points is within 0.35 of the 3-point bar Fable set for claiming a tier gap, and it was reached with ZERO reader hours. The next step is obvious: 12,000-15,000 steps on the same pool.",
-  "caveat": "the paired bootstrap added in v5 did not surface in the logs (the block is written into pro-news.json but not printed), so the interval is still unknown. A v6 must print it. n=200 reference at this point; the 400-line reference will tighten it.",
-  "also": "v5 took ~4 h of wall clock for ~0.1 h of GPU quota - the kernel is dominated by install and data preparation, so step count is nearly free once the session exists."
+ "date": "2026-12-03",
+ "what": "Pro newspaper v5 - does the model improve with more steps on the same repaired labels?",
+ "runs": [
+  {
+   "version": "v3",
+   "rows": 7866,
+   "steps": 6000,
+   "base_macro_cer": 18.32,
+   "pro_macro_cer": 16.61,
+   "delta": -1.71
+  },
+  {
+   "version": "v4",
+   "rows": 9819,
+   "steps": 6000,
+   "base_macro_cer": 18.32,
+   "pro_macro_cer": 16.45,
+   "delta": -1.87
+  },
+  {
+   "version": "v5",
+   "rows": 9819,
+   "steps": 9000,
+   "base_macro_cer": 18.32,
+   "pro_macro_cer": 15.67,
+   "delta": -2.65
+  }
+ ],
+ "finding": "THE MODEL WAS STEP-LIMITED, not label-limited, at 6,000 steps. Going 6,000 -> 9,000 steps on identical data bought a further 0.78 points (16.45 -> 15.67). The trend across three runs is monotone: 1.71, 1.87, 2.65.",
+ "significance": "-2.65 points is within 0.35 of the 3-point bar Fable set for claiming a tier gap, and it was reached with ZERO reader hours. The next step is obvious: 12,000-15,000 steps on the same pool.",
+ "caveat": "the paired bootstrap added in v5 did not surface in the logs (the block is written into pro-news.json but not printed), so the interval is still unknown. A v6 must print it. n=200 reference at this point; the 400-line reference will tighten it.",
+ "also": "v5 took ~4 h of wall clock for ~0.1 h of GPU quota - the kernel is dominated by install and data preparation, so step count is nearly free once the session exists.",
+ "correction_2026-12-03": {
+  "why": "the recorded deltas were MACRO CER (mean of per-block CER, 200 blocks) while the OS headline 20.64 % is MICRO CER (pooled characters). The two are not comparable, so the quoted -2.65 understates the gain on the metric the tier is judged by.",
+  "v5_micro": {
+   "base_micro_cer": 20.635859519408502,
+   "pro_micro_cer": 17.44177449168207,
+   "delta": -3.1941,
+   "median_line_cer": {
+    "base": 16.076555023923444,
+    "pro": 15.058139534883722
+   },
+   "micro_wer": {
+    "base": 47.30859244399866,
+    "pro": 37.9806084921431
+   }
+  },
+  "macro_deltas_stand_as_recorded": {
+   "v3": -1.71,
+   "v4": -1.87,
+   "v5": -2.65
+  },
+  "timing_correction": {
+   "wall_clock_s": 2738,
+   "steps": 9000,
+   "s_per_step": 0.29,
+   "note": "the 4 h estimate in this record is wrong; the whole v5 session finished in 45.6 min including install and eval. 30k steps is ~2.4 h wall, not ~26 h."
+  },
+  "status": "point estimate now clears the 3-point bar on micro CER, but the paired-bootstrap 95 % lower bound is still missing because v5 did not print it. v6 must print it."
+ }
 }

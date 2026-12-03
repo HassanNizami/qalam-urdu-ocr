@@ -1,4 +1,4 @@
-# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 13:15 UTC)
+# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 15:55 UTC)
 
 Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/python`; kaggle `../.venv/bin/kaggle`.
 20-day run 2026-12-02 → 2026-12-22. Orchestrator never writes code; one fresh Haiku coder per micro-step.
@@ -21,7 +21,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - Track in `.consult_budget.json` (`theos_daily`, `cost_fable` 20, `cost_neon` 12).
 
 ## CURRENT NUMBERS (2026-12-03)
-- PRO print corpus: **2,220 admitted lines across 349 items**, top item 0.99 % of lines; dataset `qalam-print-corpus` holds 2,647 rows / 218 MB and must be re-versioned (16 new p17 lines) before the 12-05 print arms.
+- PRO print corpus: **2,495 admitted lines across ~360 items**, top item 1.00 % of lines; Kaggle dataset `qalam-print-corpus` payload is built by `data/run/build_dataset.py` (re-run before every version, version with `-r zip`; last upload 2,848 rows / 218 MB, needs one more version before 12-05).
 - OS NEWSPAPER 20.64 % (400-line two-reader ref, own error ~1 %).
 - OS PRINT 37.26 % on held-out `mha_aab_e_hyaat_1913` (345 lines, ref error 4-6 %); 37.49 % on `vqait_e_hind_1864`.
 - OS HANDWRITING NUST 40.08 %, PUCIT 46.39 %.
@@ -30,12 +30,13 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Corpus: 2,220 admitted lines across 349 items** (max 22 lines/item, top item 0.99 %), plus the pre-existing 444-line corpus.
+- **Corpus: 2,495 admitted lines across ~360 items** (top item 1.00 % of lines), plus the pre-existing 444-line corpus.
 - **Target ~4,800 total** (Fable 2026-12-02). 2,500 is the 12-12 checkpoint, not the gate.
 - **Admission is 33.7-44.3 % across the last seven batches** and the low/high split is NOT proven to be two modes (Neon, 2026-12-03): at n=210-371 the binomial SE is 2.6-3.3 pp against a 3.9 pp gap, and the non-overlapping medians show only a ~1.5-2 pp CER shift across the 10 % gate. Reader/prompt drift is an untested alternative cause; join batch order to reader ID before believing any mode.
 - **Retraction chain, do not re-derive it**: 'admission is rising' -> 'admission is dipping' -> 'partial sample' -> 'two modes' -> 'drift, unproven'. Five wrong readings in one evening came from reading noise as signal. Only a measured, replicated effect counts.
 - **Any sheet-count or cheap-signal predictor of admission must pass leave-one-out AUC >= 0.85 AND beat the raw 5-sheet admission baseline.** The 5-sheet median CER alone fails on three counts: crops/sheet is unknown, its SE rivals the 1.5 pp gap, and it misses sub-15-character attrition. Do not build one until that test is run.
 - Rule: inter-reader CER <= 10 %, both texts >= 15 chars, one pre-named reader's text.
+- **THE CROP RULE IS MANDATORY IN EVERY READER BRIEF and is worth ~20 points of admission, measured.** Controlled test 2026-12-03: the same 5 label-p19 sheets (al-faqeeh issue 1, multi-line and one two-column crop), same reader model, only the rule added -> admission 6.1 % -> 26.5 % (3 -> 13 of 49 pairs) and median inter-reader CER 36.6 % -> 15.4 %. Rule: transcribe ONLY the fully visible dominant line; ignore half-cut neighbours and the other column. n=49 pairs, one item, so the point estimate is large enough to act on but is not a general effect size.
 - **Do not trim yield by early-stopping on noisy medians.** The lower-admission batches still pass the same 10 % gate, and their lines are the harder scans the corpus needs.
 - Reader split: 100 % print, 0 % newspaper - the newspaper gain consumes no reader hours.
 - GPU 12-05 order: newspaper 30k steps, then print arm A (repair-only ALTO labels), then arm B (repair + corpus). ~1.5 h each.
@@ -48,12 +49,14 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **A hung `archive_lines` child blocks the whole driver** (subprocess.run). `data/run/harvest_watchdog.sh` kills children older than 25 min.
 
 ## GPU
-- 30 GPU-h/week, refresh 2026-12-05T00:00Z. A session bills wall clock: 0.25 h install + ~0.28 s/step.
-- Armed queue: `pro-news` v6 at 30k steps (`QALAM_STEPS`, save-every 1500, 1,500-step window early stop), then `pro-print` A and `pro-print-corpus` B.
-- Pro newspaper evidence: 6k/7.8k −1.71; 6k/9.8k −1.87; 9k/9.8k 15.67 % vs open 20.64 %.
+- 30 GPU-h/week, refresh 2026-12-05T00:00Z. A session bills WALL CLOCK.
+- **Timing measured, not estimated: 0.29 s/step.** pro-news v5 ran 9,000 steps and finished in 2,660 s (45.6 min) including install and eval. 30 k steps is **~2.4 h**, not 26 h. The 30 h week is not the constraint; the 12 h session cap is, and nothing queued comes near it.
+- Armed queue: `pro-news` v6 at 30k steps (`QALAM_STEPS=30000`, save-every 1500, 1,500-step window early stop), then `pro-print` A and `pro-print-corpus` B (~45 min each at the hardcoded 9,000 steps).
+- **Micro vs macro correction (2026-12-03):** pro-news v5 is **17.44 % micro CER** on the same 400-line reference the OS 20.64 % is measured on -> **-3.19 points**, not the -2.65 that the macro-over-blocks number gave. The macro deltas (v3 -1.71, v4 -1.87, v5 -2.65) stand as macro; never compare them to the OS micro headline.
+- v5's paired bootstrap did not print, so the 95 % lower bound is still unknown. v6 MUST print it before any tier claim.
 
 ## EVERY RUN
-1. kernels list, quota, detached jobs, harvest alive.
+1. kernels list, quota, detached jobs, harvest alive; acknowledge every delegated task.
 2. Record `data/evals/<name>-<date>.json`; append to `.agent_todo.md`.
 3. CPU work when no GPU: harvest, label, sheets.
 4. Consults: one batched request per consultant per day-cycle; Fable for plan, Neon for a single decision.
@@ -71,3 +74,8 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **A re-run of `build_corpus.py` duplicated rows.** It appended unconditionally; p17 re-scored 86 admitted against 70 already in the corpus. It now skips (batch, sheet, index) keys already present and prints `skipped-existing N`. Any append-only corpus builder must be idempotent.
 - **`delegate_task` with `mode:'wait'` can fail at the MCP layer with REQUEST_TIMEOUT while the child still runs.** Retry with the SAME `clientRequestId` in `mode:'async'`: the duplicate request returns the original task and its result instead of starting a second child.
 - **Never write a corpus line from a batch that was only partly scored.** Score only after both readers have stopped writing (see the 58.7 % false median).
+- **Build the contact sheets BEFORE dispatching readers.** A p18 dispatch went out against a batch that only had `pool.jsonl`; both readers searched, found no sheets and correctly refused to invent text. That is the right failure, but it cost a dispatch cycle. `ls data/<batch>/sheets | wc -l` first.
+- **`delegate_task` with `mode:'wait'` can fail at the MCP layer with REQUEST_TIMEOUT while the child still runs.** Retry with the SAME `clientRequestId` in `mode:'async'` and acknowledge it with `task_status`.
+- **A terminal task that has not been acknowledged still holds a slot**, so a batch of finished readers can silently block the next pair. `task_status` every task, including ones whose summary arrived by notification.
+- **The watchdog is now per-child:** it kills only when age > MAXS (7200) AND the child used no CPU across a 10 s sample AND no file under data/harvest changed in STALL_MIN (25) minutes. It had been killing live long DjVu conversions at 60 min. Log line: `watchdog: child=<pid> age=<s> progress=<yes|no> action=<kill|keep>`. Never leave a test process behind: a dummy `archive_lines` loop burned a core and looked like a live child.
+- **`build_corpus.py` is idempotent** (skips (batch, sheet, index) keys already in the output and prints `skipped-existing N`). Re-running a partly scored batch is now safe; before the fix it duplicated 70 lines.

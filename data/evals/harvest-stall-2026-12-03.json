@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-03T15:56Z",
+  "what": "harvest child pid 7961 killed by hand after 54:39 elapsed with 4.0 s of CPU used and zero files written in 30 minutes",
+  "evidence": {
+    "elapsed_s": 3279,
+    "cpu_ticks": 403,
+    "cpu_seconds": 4.03,
+    "files_new_in_30min": 0,
+    "watchdog_last_line": "child=7961 age=3229 cpu=no files=no action=keep"
+  },
+  "why_kept": "the per-child watchdog requires age > MAXS (7200) before it kills, so a child that is provably stalled at 55 min is kept until 2 h. MAXS is a ceiling that no longer matches the stall signal.",
+  "consequence": "the harvest driver loses up to ~2 h per hang instead of the 25-min stall window. Today that is ~1.3 h lost on this item alone.",
+  "fix_needed": "kill when (cpu=no across a 10 s sample AND files=no for STALL_MIN 25 min) after age > 600 s, OR when age > MAXS AND files=no. The age floor stays only to avoid killing a child that has not started writing yet; it must not be the primary gate.",
+  "note": "this is exactly the trap the rule was written for - but the rule over-corrected. At 42.7 min the child was cpu=yes and correctly kept; that part of the fix works."
+}
