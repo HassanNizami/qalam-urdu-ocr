@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03T18:55Z",
+  "question": "Is today's admission decline (p18 54.9 % -> p22 ~43 %) reader drift, i.e. readers admitting less over time on the same work?",
+  "design": "controlled re-read: label-p18 sheets 1-5 (already read once at 45.5 %, 20 of 44 pairs) transcribed again by two FRESH instances with the identical brief and crop rule, into data/label-p18/transcripts-reaudit/. Same sheets, same brief, different instances.",
+  "result": {
+    "original": {
+      "pairs": 44,
+      "admitted": 20,
+      "admission": 0.455,
+      "median_cer": 0.102
+    },
+    "reaudit": {
+      "pairs": 44,
+      "admitted": 20,
+      "admission": 0.455,
+      "median_cer": 0.102
+    },
+    "delta_admission_points": 0
+  },
+  "integrity_check": "reaudit texts are NOT copies: RA==A False and RB==B False on all five sheets, so the two passes were independent reads.",
+  "verdict": "NO DRIFT on this sample. Fresh instances reproduce the same admission exactly (20/44) and the same median CER (10.2 %). The batch-to-batch decline is therefore not readers getting lazier; the remaining candidate is book mix, which this design cannot control because books overlap too little across batches.",
+  "caveat": "n=44 pairs on one item-cluster, so this bounds drift at roughly +-10 pp on those five sheets; it does not prove zero drift everywhere. It does rule out the 12-point decline being a reader effect at this sample.",
+  "supporting": "blank counts per sheet are flat across all five batches today (A 0.67-1.15, B 0.68-1.43) and mean chars/sheet 261-276, so readers are also not writing less."
+}

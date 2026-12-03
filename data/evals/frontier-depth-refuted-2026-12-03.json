@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03T18:43Z",
+  "question": "Does the admission decline across today's batches (p18 54.9 % -> p20 48.3 -> p21 44.7 -> p22 42.8 partial) come from frontier depth, i.e. each batch drawing later, harder items?",
+  "method": "joined every batch pool.jsonl to its position in scrape/urdu-pre1930/items-scrapeapi.jsonl (11,888 rows) and compared the position distribution",
+  "result": {
+    "label-p17": {
+      "median": 278,
+      "p10": 42,
+      "p90": 434
+    },
+    "label-p18": {
+      "median": 278,
+      "p10": 36,
+      "p90": 435
+    },
+    "label-p20": {
+      "median": 285,
+      "p10": 35,
+      "p90": 437
+    },
+    "label-p21": {
+      "median": 286,
+      "p10": 38,
+      "p90": 436
+    },
+    "label-p22": {
+      "median": 299,
+      "p10": 36,
+      "p90": 441
+    }
+  },
+  "verdict": "REFUTED. All five batches sit in the same shallow band of the frontier (median 278-299 of 11,888). The harvest driver consumes items in API order, so only the first ~430 items exist at all, and every batch is necessarily drawn from them. Successive batches are not deeper; they are the same band.",
+  "standing_candidates": [
+    "book mix: later batches contain harder books from the same band, and books overlap too little across batches to control for it",
+    "reader drift: cannot be separated from book mix with existing data, because each batch had fresh reader instances (Neon 2026-12-03). A re-read of a fixed 5-sheet set with fresh instances would measure it directly.",
+    "pure variation is excluded: the drop is 12 points against a binomial SE of ~2.7 pp at n=350 pairs"
+  ],
+  "next_test": "re-read label-p18 sheets 1-5 into data/label-p18/transcripts-reaudit/ with two fresh readers, no brief changes, and compare admission to the original 50.6 %. Same sheets, same brief, different instances: that isolates reader drift."
+}
