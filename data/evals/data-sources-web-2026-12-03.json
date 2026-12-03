@@ -1,0 +1,64 @@
+{
+  "date": "2026-12-03T21:05Z",
+  "question": "Where can we get print and handwriting Urdu data, web-wide, under our rules (no paid data, no paid labels, Pro no permissive claim, OS honest permissive, never train on NUST/PUCIT/mha_aab/vqait)?",
+  "best_lever_found": {
+    "name": "UTRNet / UTRSet-Real",
+    "what": "ICDAR 2023 (Rahman et al., IIT Delhi + IIIT Hyderabad). A large-scale annotated REAL-WORLD Urdu printed text-line dataset, over 11,000 lines with ground truth, plus UTRSet-Synth (20,000 synthetic lines), IIITH updated, UPTI, and UrduDoc (line detection, licence-gated).",
+    "links": {
+      "project": "https://abdur75648.github.io/UTRNet/",
+      "repo": "https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition",
+      "paper": "https://arxiv.org/abs/2306.15782"
+    },
+    "why_it_matters": "11,000 real lines WITH labels at zero reader hours. Our corpus is 3,741 private lines after ~5 h of reader time today. One download is ~3x the entire corpus.",
+    "licence_note": "the README does not state a dataset licence; only UrduDoc is explicitly licence-gated. So: usable for Pro (which makes no permissive-provenance claim), NOT usable for the OS tier's permissive claim unless a licence is found. Must not be described as permissive."
+  },
+  "other_candidates": [
+    {
+      "name": "UPTI 1.0 / 2.0",
+      "what": "CLE Urdu Printed Text Image Database, line + ligature + degraded Nastaliq; 1.0 real, 2.0 multi-font synthetic",
+      "links": [
+        "https://doi.org/10.5281/zenodo.21679972",
+        "https://doi.org/10.5281/zenodo.21682055"
+      ],
+      "note": "zenodo.org fetches timed out from this box twice; Drive mirror is in the UTRNet README"
+    },
+    {
+      "name": "UNHD",
+      "what": "Urdu Nastaliq Handwritten Dataset, Kaggle drsaadbinahmed/unhd-dataset; characters, ligatures and ~700 unique text lines",
+      "link": "https://www.kaggle.com/datasets/drsaadbinahmed/unhd-dataset",
+      "note": "handwriting; independent of NUST and PUCIT, so training on it does not touch the two eval sets"
+    },
+    {
+      "name": "UHaT",
+      "what": "Urdu handwritten characters and digits, 28x28 px, ~700 train images per character",
+      "link": "https://zenodo.org/records/3670611",
+      "note": "28x28 character images - below our 32 px line model, not line-level, so not directly usable"
+    },
+    {
+      "name": "Urdu Handwritten Text Dataset",
+      "what": "Zenodo 7711168, contents not verified yet",
+      "link": "https://zenodo.org/records/7711168"
+    },
+    {
+      "name": "CLE handwritten image dataset",
+      "what": "CLE store listing, contents not verified",
+      "link": "https://cle.org.pk/clestore/cle_urdu_hardwritten_image_dataset.htm"
+    },
+    {
+      "name": "Synthetic route",
+      "what": "UTRSet-Synth 20,000 lines, and UTRSet's own generator",
+      "note": "CONTRADICTS Fable's tiering plan ('no synthetic data'). Needs a decision, not a guess."
+    }
+  ],
+  "excluded_on_sight": [
+    {
+      "name": "NUST-UHWR",
+      "why": "it is our HANDWRITING NUST evaluation set. Training on it voids the 40.08 % claim."
+    },
+    {
+      "name": "PUCIT-OHUL",
+      "why": "our HANDWRITING PUCIT evaluation set. Training on it voids the 46.39 % claim."
+    }
+  ],
+  "honesty_on_exponential": "no data download makes CER fall exponentially; the error curve is roughly inverse in the square root of data once the model is not step-limited. What IS true: UTRSet-Real is a one-download 3x corpus jump at zero reader cost, which is the single largest lever available today, and it attacks the exact length gap measured tonight (ship test p50 68 chars vs corpus 30)."
+}

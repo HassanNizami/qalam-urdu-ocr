@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03T21:20Z",
+  "measurement": "stroke weight of UTRSet-Real vs mha_aab and our private corpus, before and after normalising to the model's 32 px input height",
+  "unnormalised_wrong": {
+    "utrset_train": 5,
+    "mha_aab_ref": 12,
+    "private_corpus": 7,
+    "units": "px at raw crop height",
+    "why_wrong": "the crops are different raw heights (UTRSet much shorter than mha_aab's 250 px), so raw px/run measures scan resolution, not typography"
+  },
+  "normalised_right": {
+    "utrset_train": 2,
+    "mha_aab_ref": 2,
+    "private_corpus": 2,
+    "units": "px median ink run at 32 px line height"
+  },
+  "verdict": "AT THE MODEL'S INPUT SCALE THE THREE SOURCES MATCH exactly (2.0 px). UTRSet-Real is a well-matched addition: line length p50 54 against the ship test's 68 (our corpus is 30), and identical stroke weight at 32 px.",
+  "correction_of_record": "the unnormalised 5 vs 12 px reading is withdrawn - it would have argued UTRSet was a thin-line domain mismatch, which is false.",
+  "merge_state": {
+    "dataset_rows": 13133,
+    "private": 3754,
+    "corpus": 444,
+    "utrset": 8935,
+    "dataset_versioned": true
+  }
+}

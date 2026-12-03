@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-03T21:12Z",
+  "finding": "UTRSet-Real (ICDAR 2023) closes the length gap and multiplies the print corpus at zero reader cost - measured, on disk, validated.",
+  "on_disk": {
+    "zip_bytes": 211701799,
+    "disk": "426M",
+    "images": 11161,
+    "pairs": 11131,
+    "usable": 11095,
+    "train": 9003,
+    "test": 2092,
+    "arabic_ratio_rejects": 36
+  },
+  "line_length_chars": {
+    "utrset_train": {
+      "p50": 54,
+      "p90": 83,
+      "p99": 116,
+      "max": 182
+    },
+    "utrset_test": {
+      "p50": 53
+    },
+    "private_corpus": {
+      "p50": 30
+    },
+    "ship_test_mha_aab": {
+      "p50": 68,
+      "p99": 87,
+      "max": 91
+    }
+  },
+  "reading": "UTRSet train p50 54 sits between our corpus (30) and the ship test (68) and its p90 83 nearly matches the ship p99 87. That is the 2.3x length gap materially closed without one reader hour.",
+  "leakage_checks": {
+    "identifier_overlap_with_heldout": 0,
+    "exact_text_match_against_mha_aab_reference": "1 hit, the string '26' (a page number), not text",
+    "exact_text_match_against_private_corpus": "2 of 3726 - duplication only, not leakage; those 2 will be excluded from training",
+    "vqait_reference_note": "the 28-line vqait reference is not under data/alto-ref-vqait as globbed, so that check was inconclusive here and must be redone once the path is found"
+  },
+  "licence": "no dataset licence is stated in the UTRNet README (only UrduDoc is explicitly licence-gated). Usable for Pro, which makes no permissive-provenance claim. NOT usable for the OS tier's permissive claim, and must never be described as permissive.",
+  "consequence": "print corpus 3,786 private -> 12,787 with UTRSet train (minus 2 dups). Fable's 6,300 stop point is exceeded, so reader labelling can stop once p23 finishes; the 12-05 print arms train on the merged set at 12,787 lines instead of ~4,600.",
+  "caveat": "UTRSet-Real is a different scanning domain (IIIT collections) from mha_aab; line length is matched but ink density and paper are not measured yet. Do not assume the gain transfers - it must be measured on mha_aab like everything else."
+}

@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-03T20:32Z",
+  "what": "DEV SPLIT COMPLETE - 60/60 sheets paired, the checkpoint-selection set Fable specified.",
+  "measured": {
+    "sheets": 60,
+    "crops": 600,
+    "pairs": 386,
+    "admitted": 386,
+    "clean": 321,
+    "near": 65,
+    "admission": 0.643,
+    "median_inter_reader_cer": 0.091,
+    "books": 6,
+    "lines_per_book_target": 50
+  },
+  "vs_target": "Fable asked for 300 lines (6 books x 50, 3 h cap). Delivered 386 (321 clean) inside the cap, so selection has 28 % more rows than specified.",
+  "per_tranche_median_cer": [
+    0.045,
+    0.05,
+    0.056,
+    0.082,
+    0.067,
+    0.08,
+    0.082,
+    0.087,
+    0.091
+  ],
+  "trend_caveat": "the median crawled 4.5 -> 9.1 across nine tranches while admission fell 74 -> 64 %. That is the same shape as the five wrong mode readings on 2026-12-03; recorded as an observation, no mechanism claim. The reaudit earlier today showed fresh instances reproduce the same numbers, so it is not reader drift.",
+  "selection_protocol": "dev macro CER over the 6 books, checkpoint every 1,000 steps, ties to the earlier step, the six step numbers committed before any mha_aab scoring, mha_aab scored once per frozen checkpoint, paired bootstrap 10k over lines, ship only on a 95 % LB >= 3 points.",
+  "known_weakness": "dev p50 19 chars vs ship test 68 - the shortest of the three regimes. Dev picks the checkpoint; it cannot certify the gap. Only mha_aab can, once.",
+  "excludes_whole_books": true
+}

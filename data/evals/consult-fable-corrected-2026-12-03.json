@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-03T20:40Z",
+  "consult": "Fable 5.2 (deepai/claude-fable-5-2), 20 Theos, qalam-consult-fable-corrected-20261203",
+  "why_resent": "my two earlier briefs were incomplete and produced two wrong verdicts. I named the faults in the new brief and gave the full pool, the reference crop geometry and the per-book dev table.",
+  "verdict": {
+    "corpus_stop_lines": 6300,
+    "wide_crop_rule": {
+      "cap_px": 3500,
+      "quota": "75 % of new lines at >=1900 px (about 50 chars)",
+      "lines_needed_at_that_band": 2025
+    },
+    "steps_unchanged": {
+      "news": 36000,
+      "print": "18000 x 3 seeds"
+    }
+  },
+  "rationale": "1,075 px is about 28 chars at 38.1 px/char - below today's corpus median of 30 - so the old 65 % quota was measured in the wrong band. 91 chars is 3,467 px, which is why 3,500 is the cap. Supply is ample: ~34,000 discarded crops exceed 2,262 px.",
+  "traps": [
+    "the px-to-char conversion assumes harvest crops match mha_aab's scale; if not, set the quota in characters",
+    "the corpus median stays under 50 chars after harvesting, so sampling must lean, not merely include",
+    "0.29 s/step is unverified on wide crops - Fable assumed up to double, worst case 8.7 h per arm, one arm per session, 20.3 h of 30 total"
+  ],
+  "applied": "make_batch moved to 600..3500 px with 75 % at >=1900 px for p24 onward. p23 stays as built (65 % at >=1075): 6 sheets were already read and its labels are honest, so it ships as an in-flight exception rather than being discarded.",
+  "correction_of_record": "the earlier 5,750 stop point and 65 %/1,075 quota are superseded."
+}

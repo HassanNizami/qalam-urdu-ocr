@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-03T19:05Z",
+  "consultant": "Neon (deepai/gemini-4-neon), 12 Theos",
+  "question": "Should the inter-reader admission gate stay at CER<=10 %, move to 15 or 20 %, and should the loosened band train?",
+  "facts_given": {
+    "measured_bins_p22": {
+      "<=10%": 135,
+      "10-15%": 46,
+      "15-20%": 26,
+      "20-30%": 25,
+      ">30%": 31,
+      "blank_or_short": 44
+    },
+    "corpus": 2859,
+    "target": 4800,
+    "baseline_cer": 0.3726
+  },
+  "verdict": {
+    "gate_cer": 0.15,
+    "admit_rule": "both texts >=15 chars, inter-reader CER <=15 %, char-length ratio between readers in [0.90, 1.10]",
+    "loss_weight": {
+      "<=10%": 1,
+      "10-15%": 0.4
+    },
+    "cooldown": "drop the 10-15 % band from the final 15 % of fine-tune steps",
+    "exclude": ">15 % CER and every blank or <15-char crop"
+  },
+  "stated_assumption": "assumes roughly symmetric reader errors (~5-7.5 % true CER in the 10-15 % band). If the kept reader drives most 10-15 % disagreements, stay at 10 % and exclude.",
+  "traps": [
+    "kept-reader asymmetry turns asymmetric noise into systematic bias and shrinks the paired-bootstrap lower bound",
+    "CTC alignment spikes from dropped words or clipped edges inflate per-line variance more than character swaps, so the length-ratio guard and clean cooldown are not optional",
+    "unnormalised ZWNJ/spacing/diacritics inflate inter-reader CER; verify whether the band is formatting noise or real misreads"
+  ],
+  "applied": "score_batch + build_corpus gate moved to 15 % with a length-ratio guard; rows carry band (clean|near) and weight (1.0|0.4) so the cooldown can drop the near band in the last 15 % of steps.",
+  "test_of_the_assumption": "measure whether the kept reader is the longer side in the 10-15 % band; if it is, the asymmetry branch applies and the gate reverts to 10 %."
+}

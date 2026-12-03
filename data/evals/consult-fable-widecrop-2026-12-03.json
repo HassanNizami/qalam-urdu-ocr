@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-03T19:55Z",
+  "consult": "Fable 5.2, 20 Theos, qalam-consult-fable-widecrop-20261203",
+  "verdict": {
+    "action": "re-harvest at cap 2,000 px on the 10 densest books, in the background while reading the existing pool",
+    "quota_2100": {
+      "reharvest": 800,
+      "existing_ge1075": 825,
+      "band_900_1074": 475
+    },
+    "reader_hours": 7.5,
+    "abort_gate": "under 40 % of the first 100 re-harvested crops above 1,150 px, or harvest over 4 h -> stop and backfill from the 900 px+ pool"
+  },
+  "traps": [
+    "crops sitting exactly at 1,150 px may be truncated mid-word; exclude or check their labels",
+    "check the model's max input width accepts 2,000 px before harvesting",
+    "render the print arms at the reference length distribution or the gap persists",
+    "it assumed 18,000 x 3 seeds fits the remaining ~14 h - unknown"
+  ],
+  "refuted_by_measurement": "the re-harvest is unnecessary. The 1,150 px cap lives in make_batch's geometry filter, not in the harvester: the harvest already holds 68,951 unused crops wider than 1,150 px (median 2,262 px, max 9,762), 41,996 of them wider than 2,000 px. Relaxing the filter exposes them at zero harvest cost.",
+  "applied": "make_batch widened to 600..2000 px with a long-line quota of >=260 of 400 crops at width >=1075 px (~>=50 chars)."
+}

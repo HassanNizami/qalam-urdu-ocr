@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03T19:50Z",
+  "finding": "The ship test is on lines 2-3x longer than anything we train or select on. The corpus is not mismatched in crop width; the books are.",
+  "measured": {
+    "mha_aab_reference": {
+      "lines": 345,
+      "median_chars": 68,
+      "mean_chars": 57.9,
+      "role": "single held-out ship test"
+    },
+    "print_corpus": {
+      "lines": 3604,
+      "median_chars": 30,
+      "mean_chars": 35.5
+    },
+    "dev_split": {
+      "sheets_read": 10,
+      "admitted": 80,
+      "clean": 72,
+      "near": 8,
+      "median_chars": 19,
+      "mean_chars": 20.2
+    },
+    "crop_widths": {
+      "corpus_source_median_px": 645,
+      "corpus_cap_px": 1150,
+      "dev_source_median_px": 616,
+      "note": "dev measurements are of the 2x upscaled copies, so source width is halved"
+    }
+  },
+  "reading": "crop widths are matched (645 vs 616 source px under the same 1,150 cap), so the line-length gap is a PROPERTY OF THE BOOKS, not of the harvesting. mha_aab prints long full-width lines; the books we harvest print short ones. Every print number we have is therefore measured in a regime 2.3x longer than the regime we train and select in.",
+  "consequences_if_unaddressed": [
+    "dev CER will be optimistically low (short lines carry fewer characters) and may select a step that is good on short lines and not on 68-char lines",
+    "corpus lines of ~30 chars may add little to a 68-char test: CTC has to hold longer context than any training line teaches",
+    "the 37.26 % baseline stands, but the corpus delta may be under-measured in the direction of the ship decision"
+  ],
+  "sent_to": "Fable consult qalam-consult-fable-linelength-20261203 (20 Theos) for (1) whether dev selection is still valid, (2) one correction with exact parameters",
+  "honest_note": "the dev medians come from only 10 of 60 sheets (80 lines), so they may move; the corpus and reference medians are over 3,604 and 345 lines and are stable."
+}

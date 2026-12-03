@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-03T19:35Z",
+  "consults": [
+    {
+      "model": "Fable 5.2",
+      "theos": 20,
+      "topic": "dev split sizing (follow-up)",
+      "verdict": {
+        "dev_books": 6,
+        "lines_per_book": 50,
+        "total": 300,
+        "reader_hours": 3,
+        "selection_rule": "six items at 44-55 % admission; exclude the whole book from both arms and from the kernel val split; spread the 50 lines across pages, never the first 50 contiguous crops; checkpoint differences under ~0.3 CER count as ties; dev CER is for selection only, never reported as a result"
+      },
+      "correction_to_the_consult": "Fable warned that supply binds (~1,990 crops left in 14 items, ~870 lines, short of the 1,196 needed for 4,800). That arithmetic covered only the dense items. The actual unused pool is 9,281 crops across 233 items, and the 15 % gate now admits 58.6 % (p22: 205 of 350), so the ceiling is ~5,100 more lines against a 2,146-line gap. Supply does NOT bind."
+    },
+    {
+      "model": "Neon",
+      "theos": 12,
+      "topic": "short-line gate design",
+      "verdict": {
+        "admission": "unchanged: both >=15 chars, CER <=15 %, length ratio in [0.90, 1.10]",
+        "weight": "1.0 if CER<=10 % OR (min_len<30 AND CER<=15 % AND ED<=3), else 0.4"
+      },
+      "rationale": "ED<=3 already implies CER<=15 % at max(len)>=20 and ED<=2 at >=15, so widening admission would only add 15-19 char rows at 15.8-20 % CER; promoting the rescued short rows fixes the denominator quantisation without raising the noise ceiling",
+      "traps": [
+        "assumes the 2-3 char diffs are local and benign (diacritics, spacing, single-char ambiguity); if they are real word errors, leave weight at 0.4",
+        "upweighting disagreements amplifies whichever reader supplies the kept text, so the kept-reader bias must be tracked",
+        "leave the paired-bootstrap test split untouched and track short-line CER separately"
+      ]
+    }
+  ],
+  "budget_after": {
+    "neon": "3/5",
+    "fable": "3/5",
+    "theos_remaining": 200
+  },
+  "applied": [
+    "six dev books chosen for LOW existing training cost, not just admission: 1885_20230401 (192 unused, 54 %), abibaqaishr (181, 50 %), 1924-january-al-faqeeh (238, 52 %), 20211029 (154, 70 %), McGillLibrary-nigaristan (137, 44 %), alarbanf (139, 38 %); removing their 126 existing corpus rows costs 3.5 % of the corpus",
+    "data/label-dev built: 600 crops (100 per book, spread across pages), 60 sheets",
+    "build_corpus weight rule implemented; make_batch now excludes dev books by whole book"
+  ]
+}

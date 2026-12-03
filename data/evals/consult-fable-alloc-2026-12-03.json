@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-03T19:05Z",
+  "consultant": "Fable 5.2 (deepai/claude-fable-5-2), 20 Theos",
+  "question": "Optimal split between corpus growth and GPU step budget before 12-05, and the exact step count per kernel.",
+  "verdict": {
+    "corpus_stop_point": 5750,
+    "corpus_hard_floor": 4800,
+    "news_v6_steps": 36000,
+    "news_checkpoint_every": 3000,
+    "print_arm_a": {
+      "steps": 18000,
+      "seeds": 3
+    },
+    "print_arm_b": {
+      "steps": 18000,
+      "seeds": 3,
+      "note": "same seeds, batch size and schedule as arm A"
+    },
+    "total_gpu_h_estimate": 11.7
+  },
+  "traps": [
+    "the newspaper series mixes macro (18.32, 16.45) and micro (17.44) CER, so 6k->9k is not evidence of a gain or regression; report both metrics at every checkpoint",
+    "never pick a checkpoint on the 345-line held-out book; use a separate dev split",
+    "unequal step counts confound the B-A gap with training length; if B still improves from 9k to 18k, extend both arms",
+    "one seed gives no spread, so the ship rule is undecidable without three seeds",
+    "with 345 lines a 3-point bootstrap lower bound probably needs a 5-6 point observed gain"
+  ],
+  "applied": "pro-news default steps 36k with 3k checkpointing; print arms moved from the hardcoded 9k to 18k with seed plumbing for 3 seeds."
+}

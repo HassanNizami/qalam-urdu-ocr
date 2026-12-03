@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-03T19:57Z",
+  "consult": "Neon (deepai/gemini-4-neon), 12 Theos, qalam-consult-neon-shortrows-20261203",
+  "verdict": {
+    "main_phase_steps_1_15300": {
+      "clean >=30": 1,
+      "clean <30": 0.4,
+      "near >=30": 0.4,
+      "near <30": 0.16
+    },
+    "cooldown_steps_15301_18000": {
+      "clean >=30": 1,
+      "all <30 and near": 0
+    },
+    "applied_identically": "across all three seeds",
+    "effective_short_share": "48.3 % -> ~27 % in the main phase, shrinking as >=260/400 long-line batches land"
+  },
+  "rationale": "keeping 1.0 spends 48.3 % of updates on lines far shorter than mha_aab (p50 68); setting 0 from step 0 discards nearly half the corpus before the new long-line batches arrive",
+  "traps": [
+    "apply the weights to SAMPLING probability, not to the CTC loss, to avoid a gradient-norm jump at step 15,301",
+    "only ~1,600 clean >=30-char rows exist today, so the cooldown can overfit - ensure LR is low and eval every 500",
+    "assumes clean >=30 rows cover mha_aab's character inventory; otherwise keep clean <30 at 0.1 in cooldown"
+  ],
+  "interaction": "this supersedes the earlier 0.4-on-near / drop-near-in-cooldown rule for the print arms: the <30 band is now handled explicitly rather than implicitly"
+}

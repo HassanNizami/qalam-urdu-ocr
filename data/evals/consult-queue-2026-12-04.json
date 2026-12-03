@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03T21:30Z",
+  "status": "QUEUED for tomorrow's window - user has ended all consults for today. Do not spend before 2026-12-04. Budget carries: fable 5/5 used today, neon 4/5; ceilings are 6+6 per day and nothing carries over, so tomorrow resets to 0/6 each.",
+  "to_fable": [
+    {
+      "id": "synthetic",
+      "question": "UTRSet-Synth (20,000 synthetic Nastaliq lines) and UTRSet's generator contradict your tiering rule 'no synthetic data'. Given UTRSet-Real is now merged (13,133-row corpus) and the OS claim stays permissive, should synthetic print lines train the Pro tier? DECIDE: yes/no for Pro, and whether a synthetic-only arm is worth one seed.",
+      "facts_to_include": "real print corpus 13,133; ship test mha_aab 345 lines p50 68; UTRSet-Real p50 54; 32 px stroke 2.0 px matched across sources; Pro makes no permissive claim; 36k news + 18k x 3 print seeds armed for 12-05"
+    },
+    {
+      "id": "exponential",
+      "question": "What are the remaining non-labelling levers for a step change in print CER, ranked by expected points per GPU-hour? DECIDE: an ordered list with one exact parameter each.",
+      "facts_to_include": "70M CTC line model; capacity closed (120M 40.45 % vs 70M 37.17 %; 500M rung refused); repair vs corpus ablation armed; step-limited newspaper track -3.19 at 9k; render pretrain does not transfer; 30 GPU-h/week; 26 h of CPU left"
+    },
+    {
+      "id": "utrset_test",
+      "question": "UTRSet-Real ships its own 2,092-line test split. Should it become a second print reference alongside mha_aab, and if so does the ship rule need two references? DECIDE: use it as reference, as dev, or as neither."
+    }
+  ],
+  "to_neon": [
+    {
+      "id": "length_mix",
+      "question": "After merging, the corpus has three length populations (UTRSet p50 54, private p50 30, old corpus p50 30). What sampling weights should the print fine-tune use so the 68-char ship test is neither over- nor under-represented? DECIDE: one weight per population.",
+      "facts_to_include": "counts 8,935 / 3,754 / 444; weights today clean 1.0, near 0.4, cooldown drops near and <30 in the last 15 % of 18k steps"
+    },
+    {
+      "id": "dup_text",
+      "question": "166 UTRSet train texts repeat across different images, and 4 lines duplicate our private corpus exactly. Does repetition at 0.4-1.0 % of 13,133 rows matter, or is deduping by text counterproductive for a line recogniser? DECIDE: keep, drop, or cap per text.",
+      "facts_to_include": "13,133 rows; 166 repeated texts; CTC line task"
+    }
+  ],
+  "levers_I_can_rank_myself_before_asking": [
+    "more steps on the same corpus (newspaper proved step-limited at 9k; 36k armed)",
+    "the merged 13,133-line corpus vs the 405-line ablation (12-05 measures this)",
+    "a second seed to turn a point estimate into a spread",
+    "beam vs greedy (already known: 1.3 points, not a corpus gain)",
+    "line-length matched rendering at train time (untested)"
+  ]
+}

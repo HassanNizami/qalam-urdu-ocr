@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-03T19:20Z",
+  "consults": [
+    {
+      "model": "Neon",
+      "theos": 12,
+      "topic": "weight + cooldown implementation",
+      "verdict": {
+        "approach": "exact 5:2 row duplication + two-stage checkpoint resume, zero trainer surgery",
+        "stage1": "steps 0-15300 (85 %): static JSONL, clean rows x5 (14550) + near rows x2 (1320) = 15870 rows, effective weight 0.4 on near, 8.32 % near; checkpoint at 15300",
+        "stage2": "steps 15300-18000: resume on the clean-only list (2910 rows, 1x)",
+        "seeds": "byte-identical stage lists for all arms; vary only the trainer seed and restore RNG on resume"
+      },
+      "traps": [
+        "LR must continue decaying from step 15300, never re-warm",
+        "shuffle deterministically or adjacent 5x copies wreck batches",
+        "drive LR/eval/checkpointing by STEP not epoch - stage 1 epochs are 5.45x longer"
+      ]
+    },
+    {
+      "model": "Fable 5.2",
+      "theos": 20,
+      "topic": "print dev split for checkpoint selection",
+      "verdict": {
+        "dev_books": 8,
+        "lines_per_book": 100,
+        "dev_lines": 800,
+        "reader_hours": 8,
+        "exclusions": "mha_aab plus every dev book removed from both arms and from the kernel val split",
+        "selection": "checkpoint every 1000 steps; per arm/seed take the lowest dev CER macro-averaged over the 8 books, ties to the earlier step; commit the six step numbers BEFORE scoring mha_aab",
+        "ship": "score the six chosen checkpoints once on the 345 lines; ship if the paired bootstrap (10k resamples, seed-averaged B-A) has a 95 % lower bound >= 3 points"
+      },
+      "assumption": "the unused pool contains at least 8 books that are in neither arm's training data nor B's 360 items; if fewer than 8, use all eligible books with equal lines and no fewer than 4",
+      "traps": [
+        "split by book, never by line",
+        "never plot mha_aab against training step",
+        "do not select on kernel val - repaired ALTO labels favour arm A",
+        "the provenance of the 37.26 % starting checkpoint is still unknown"
+      ]
+    }
+  ],
+  "budget_after": {
+    "neon": "3/5",
+    "fable": "2/5"
+  }
+}

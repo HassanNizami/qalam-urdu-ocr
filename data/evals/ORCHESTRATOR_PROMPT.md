@@ -1,4 +1,4 @@
-# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 15:55 UTC)
+# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 21:25 UTC)
 
 Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/python`; kaggle `../.venv/bin/kaggle`.
 20-day run 2026-12-02 → 2026-12-22. Orchestrator never writes code; one fresh Haiku coder per micro-step.
@@ -21,6 +21,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - Track in `.consult_budget.json` (`theos_daily`, `cost_fable` 20, `cost_neon` 12).
 
 ## CURRENT NUMBERS (2026-12-03)
+- PRO PRINT CORPUS IS NOW 13,133 lines: 3,754 private reader-labelled + 444 old corpus + 8,935 UTRSet-Real (ICDAR 2023 real annotated Urdu print lines, train split only). Dataset qalam-print-corpus re-versioned with all 13,133 rows and crops. UTRSet has NO stated dataset licence, so it is Pro-only and must never be described as permissive; the OS tier does not touch it. UTRSet contract: never train on its test split (2,092 lines, held out as external eval); 64 train rows whose text matched a test text were dropped, 2 text dups with our corpus dropped, 31 image dups dropped.
 - PRO print corpus: **2,495 admitted lines across ~360 items**, top item 1.00 % of lines; Kaggle dataset `qalam-print-corpus` payload is built by `data/run/build_dataset.py` (re-run before every version, version with `-r zip`; last upload 2,848 rows / 218 MB, needs one more version before 12-05).
 - OS NEWSPAPER 20.64 % (400-line two-reader ref, own error ~1 %).
 - OS PRINT 37.26 % on held-out `mha_aab_e_hyaat_1913` (345 lines, ref error 4-6 %); 37.49 % on `vqait_e_hind_1864`.
@@ -30,7 +31,8 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Corpus: 2,495 admitted lines across ~360 items** (top item 1.00 % of lines), plus the pre-existing 444-line corpus.
+- **Corpus: 13,133 lines** = 3,754 private (9,003-sheet reader programme) + 444 old + 8,935 UTRSet-Real. Line-length p50: UTRSet 54, private 30, ship test mha_aab 68. At the model's 32 px input height all three sources measure the SAME stroke weight (2.0 px median ink run); the apparent 5 vs 12 px difference at raw crop height was a resolution artefact and is withdrawn.
+- **Reader labelling STOPS at p23.** The 6,300 stop point is exceeded by 2.1x on merged data, so no p24 batch and no further sheets beyond p23's 40.
 - **Target ~4,800 total** (Fable 2026-12-02). 2,500 is the 12-12 checkpoint, not the gate.
 - **Admission is 33.7-44.3 % across the last seven batches** and the low/high split is NOT proven to be two modes (Neon, 2026-12-03): at n=210-371 the binomial SE is 2.6-3.3 pp against a 3.9 pp gap, and the non-overlapping medians show only a ~1.5-2 pp CER shift across the 10 % gate. Reader/prompt drift is an untested alternative cause; join batch order to reader ID before believing any mode.
 - **Retraction chain, do not re-derive it**: 'admission is rising' -> 'admission is dipping' -> 'partial sample' -> 'two modes' -> 'drift, unproven'. Five wrong readings in one evening came from reading noise as signal. Only a measured, replicated effect counts.
@@ -58,7 +60,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 ## EVERY RUN
 1. kernels list, quota, detached jobs, harvest alive; acknowledge every delegated task.
 2. Record `data/evals/<name>-<date>.json`; append to `.agent_todo.md`.
-3. CPU work when no GPU: harvest, label, sheets.
+3. CPU work when no GPU: harvest, label, sheets; and check whether a public dataset already covers the gap before scheduling more reader hours.
 4. Consults: one batched request per consultant per day-cycle; Fable for plan, Neon for a single decision.
 5. Update this file when anything material changes.
 6. `./scripts/verify.sh` and wait, then commit and push.
@@ -78,3 +80,6 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **A terminal task that has not been acknowledged still holds a slot**, so a batch of finished readers can silently block the next pair. `task_status` every task, including ones whose summary arrived by notification.
 - **The watchdog is now per-child:** it kills only when age > MAXS (7200) AND the child used no CPU across a 10 s sample AND no file under data/harvest changed in STALL_MIN (25) minutes. It had been killing live long DjVu conversions at 60 min. Log line: `watchdog: child=<pid> age=<s> progress=<yes|no> action=<kill|keep>`. Never leave a test process behind: a dummy `archive_lines` loop burned a core and looked like a live child.
 - **`build_corpus.py` is idempotent** (skips (batch, sheet, index) keys already in the output and prints `skipped-existing N`). Re-running a partly scored batch is now safe; before the fix it duplicated 70 lines.
+- **Never compare ink or stroke across crops of different raw height.** The first UTRSet vs mha_aab stroke comparison read 5.0 vs 12.0 px and looked like a thin-vs-bold domain mismatch. Both crops are resampled to 32 px line height by the model, and at that scale both measure 2.0 px. Always normalise to the model's input height before measuring typography.
+- **A dataset that arrives without a licence is Pro-only.** UTRSet-Real states no licence in its README (only UrduDoc is explicitly licence-gated). It may train the Pro tier, which makes no permissive claim; it may never be used for the OS tier's permissive claim, and silence is the required behaviour if asked.
+- **The largest measured corpus lever was a download, not reader hours.** 8,935 labelled real print lines arrived in one fetch and one merge, 2.4x everything the reader programme produced in five hours today. Check the literature's public datasets before scheduling more labelling.
