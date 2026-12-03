@@ -1,4 +1,4 @@
-# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 22:05 UTC)
+# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 22:55 UTC)
 
 Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/python`; kaggle `../.venv/bin/kaggle`.
 20-day run 2026-12-02 → 2026-12-22. Orchestrator never writes code; one fresh Haiku coder per micro-step.
@@ -25,6 +25,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - PRO print corpus: **2,495 admitted lines across ~360 items**, top item 1.00 % of lines; Kaggle dataset `qalam-print-corpus` payload is built by `data/run/build_dataset.py` (re-run before every version, version with `-r zip`; last upload 2,848 rows / 218 MB, needs one more version before 12-05).
 - OS NEWSPAPER 20.64 % (400-line two-reader ref, own error ~1 %).
 - OS PRINT 37.26 % on held-out `mha_aab_e_hyaat_1913` (345 lines, ref error 4-6 %); 37.49 % on `vqait_e_hind_1864`.
+- **PRINT 37.26 % / 37.49 % PROVENANCE UNKNOWN (2026-12-03 22:55 UTC).** Four attempts to reproduce them under one evaluator failed on three different schema errors (missing `uid`, wrong image root, ground truth under `text` instead of `reference`). The claim that UTRSet-Real reads '17.9 points worse than mha_aab' is WITHDRAWN and must never be quoted. The 55.11 % on UTRSet's held-out test stands alone as a single-protocol measurement. The density finding (UTRSet p50 5.62 px/char@32 vs mha_aab 4.47) is protocol-free and still stands.
 - OS HANDWRITING NUST 40.08 %, PUCIT 46.39 %.
 - RETRACTED: '31.30 % on fasana_ajaib_1864' (in-sample) and the '6-point book spread'. Do not restate them.
 - Capacity closed: 120M worse than 70M; render pretrain does not transfer. No 500M rung.
@@ -88,3 +89,5 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **A dataset rebuild dedupes, so its row count is NOT the source file's line count.** build_dataset dropped 32 duplicate images and 1 missing image, giving 3,809 private rows from a 3,842-line corpus. Expect the smaller number, and never stop a publish because the count 'does not match' the brief without doing the subtraction first.
 - **Every kernel pushes with stale tests eventually.** The 12-05 step change left assertions on 15000 steps and 1500 save-every; verify.sh refused the commit and the fix belonged in the tests, never in the kernel. Run verify and read WHICH test failed before touching anything.
 - **Smoke the trainer on CPU before spending GPU wall clock.** One `--steps 1 --batch 2 --device cpu` run on 40 real rows proved the 13,188-row merged corpus resolves end to end (0 missing images) and caught the wrong checkpoint path, the missing `--accum`, and the 200-row `--val-lines` default - all three would have failed at 12-05 and billed wall clock for nothing.
+- **Read a scorer's field schema before dispatching a probe.** `kaggle/owned_eval.py` needs `uid` on reference rows and the ground truth under `reference`, not `text`. Two dispatches died because I sent workers at the evaluator without grepping `row[` first. One grep would have shown both fields.
+- **Never let a worker delete its own probe inputs or logs during cleanup.** A protocol can only be matched against artifacts that survived; the first UTRSet probe deleted its file and run log, which made probes 1 and 2 unanswerable and forced two wasted attempts.

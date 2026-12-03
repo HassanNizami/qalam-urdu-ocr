@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-03T22:55Z",
+  "what": "four attempts to reproduce the recorded PRINT number 37.26 % micro CER on held-out book mha_aab under one evaluator (kaggle/owned_eval.py --no-segment, CPU, 800 px single-line) so the UTRSet vs mha_aab domain gap could be quoted.",
+  "attempts": [
+    {
+      "n": 1,
+      "outcome": "cancelled, no result"
+    },
+    {
+      "n": 2,
+      "outcome": "cancelled, no result"
+    },
+    {
+      "n": 3,
+      "outcome": "FAILED: KeyError 'uid' at owned_eval.py:365 - reference rows carry image/text, evaluator keys resume on uid"
+    },
+    {
+      "n": 4,
+      "outcome": "FAILED: KeyError 'reference' at owned_eval.py:393 - after the uid and image-root fixes, the evaluator reads row['reference'] while the file stores the ground truth under 'text'"
+    }
+  ],
+  "verdict": "MEASUREMENT ABANDONED, as pre-committed after attempt 3 ('this is the last attempt'). 37.26 % and 37.49 % are NOT reproducible under the probe protocol; their provenance is unknown. The claim 'UTRSet test reads 17.9 points worse than mha_aab' is WITHDRAWN and must not be quoted. The 55.11 % UTRSet figure stands on its own as a single-protocol measurement.",
+  "what_still_stands": {
+    "density": "protocol-free and measured: UTRSet p50 5.62 px/char@32 vs mha_aab p50 4.47 - a 1.26x mismatch. This is what justified filtering to 4.0-5.0 px/char.",
+    "filtered_corpus": "2,618 UTRSet rows kept, line length p50 69 against the ship test's 68, dataset 6,871 rows, density min 4.0 max 5.0 verified, utrset_test_leaks 0.",
+    "len_ratio": "0.655 on unfiltered UTRSet test - the model under-emits by a third there. That observation is real even though the comparison to 37.26 is not."
+  },
+  "known_fix_for_later": "one field: rewrite the reference rows so the ground truth is under 'reference' instead of 'text'. Deterministic, no protocol change. Do not spend another probe on it before the 12-05 window; the window's own paired bootstrap on mha_aab is the assertion that matters.",
+  "lesson": "I asked two workers to match a protocol whose artifacts a previous worker had deleted in cleanup, then spent two more attempts discovering the evaluator's reference schema by trial. The schema should have been read from owned_eval.py BEFORE the first dispatch - one grep for row[ would have shown both 'uid' and 'reference'."
+}

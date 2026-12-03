@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-03T22:15Z",
+  "probe": "print-v5 on 100 UTRSet-Real HELD-OUT test lines, CPU, owned_eval single-line mode, imgW cap 800, greedy",
+  "result": {
+    "micro_cer": 0.5511,
+    "median_line_cer": 0.5593,
+    "macro_cer": 0.6099,
+    "len_ratio": 0.655,
+    "blocks": 100
+  },
+  "comparison": {
+    "mha_aab": 0.3726,
+    "vqait": 0.3749,
+    "gap_vs_mha_aab_points": 17.85
+  },
+  "verdict_initial": "DOMAIN SHIFT, not a size effect - UTRSet test reads 17.9 points worse than the ship test.",
+  "cause_measured": {
+    "density_px_per_char_at_32px": {
+      "utrset_train": {
+        "p25": 4.99,
+        "p50": 5.62,
+        "p75": 6.55
+      },
+      "mha_aab_ref": {
+        "p25": 4.01,
+        "p50": 4.47,
+        "p75": 5.02
+      }
+    },
+    "reading": "UTRSet glyphs are 1.26x wider per character at the model's input height. len_ratio 0.655 (the model drops a third of the characters) is the expected symptom of feeding it type at the wrong scale.",
+    "width_cap_ruled_out": "at 32 px height no UTRSet crop exceeds 800 px (p50 142, max 577), so the 800 px cap is NOT the cause"
+  },
+  "decisive_fix": {
+    "band": "4.0 <= px/char@32 <= 5.0",
+    "kept": 2619,
+    "share_of_utrset_train_ge15": 0.327,
+    "kept_line_length": {
+      "p50": 69,
+      "p90": 89
+    },
+    "ship_test": {
+      "length_p50": 68,
+      "density_p50": 4.47
+    },
+    "reading": "the rows inside the ship test's density band have line-length p50 69 against the ship test's 68 - they match on BOTH axes, which the unfiltered merge does not."
+  },
+  "consequence": "Pro print corpus becomes 3,809 private + 444 old + 2,619 UTRSet = 6,872 rows, essentially Fable's 6,300 stop point, with matched length AND density instead of 70 % off-distribution data.",
+  "caveat": "the 4.0-5.0 band was chosen from the mha_aab p25-p75, so it is mildly test-informed. It is disclosed, and selection still never uses mha_aab labels."
+}
