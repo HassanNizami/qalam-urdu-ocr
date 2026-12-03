@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-03T16:52Z",
+  "batch": "label-p21",
+  "what": "CONTAMINATED tranche 1 discarded: reader B was dispatched with a SHORTENED brief and read only 2-4 of 10 crops per sheet (blank counts 2,3,3,4,2) against reader A's 8-10 of 10.",
+  "score_if_counted": {
+    "pairs": 14,
+    "admitted": 7,
+    "admission": 0.5,
+    "median_cer": 0
+  },
+  "why_discarded": "14 pairs of a possible 50, and median CER exactly 0.0 - the only pairs that survived were the crops B happened to transcribe, and those are identical because they are the easy ones. Counting this tranche would report a 50 % admission at zero disagreement on 28 % of the crops: a biased sample that looks like a breakthrough.",
+  "cause": "I shortened the reader brief while the MCP server was timing out, to reduce the dispatch payload. The short brief dropped the procedure sentences and the 10-item validation, and B returned sparse JSON.",
+  "action": "B's 5 files moved to data/label-p21/transcripts-quarantine/, A's 5 files kept (full brief), B re-dispatched with the FULL brief. score with B missing = 0 pairs, correctly, so nothing entered the corpus.",
+  "rule": "NEVER shorten a reader brief. The 5-sheet, full-procedure, 10-item validation text is what makes readers write all ten lines. If dispatch payload is the problem, lower the sheet count, not the brief."
+}

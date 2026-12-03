@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-03",
+  "batch": "label-p20",
+  "what": "COMPLETE. 400 fresh-harvest crops across 228 items (max 2/item, 2x upscaled), 40 sheets, two readers, crop rule mandatory.",
+  "result": {
+    "pairs": 350,
+    "median_inter_reader_cer": 0.079,
+    "admitted": 169,
+    "admission": 0.483
+  },
+  "per_tranche": [
+    {
+      "sheets": 5,
+      "pairs": 44,
+      "admitted": 16,
+      "admission": 0.364,
+      "median_cer": 0.129
+    },
+    {
+      "sheets": 10,
+      "pairs": 91,
+      "admitted": 42,
+      "admission": 0.462,
+      "median_cer": 0.083
+    },
+    {
+      "sheets": 15,
+      "pairs": 133,
+      "admitted": 65,
+      "admission": 0.489,
+      "median_cer": 0.081
+    },
+    {
+      "sheets": 20,
+      "pairs": 171,
+      "admitted": 87,
+      "admission": 0.509,
+      "median_cer": 0.075
+    },
+    {
+      "sheets": 25,
+      "pairs": 216,
+      "admitted": 106,
+      "admission": 0.491,
+      "median_cer": 0.081
+    },
+    {
+      "sheets": 30,
+      "pairs": 262,
+      "admitted": 127,
+      "admission": 0.485,
+      "median_cer": 0.08
+    },
+    {
+      "sheets": 35,
+      "pairs": 308,
+      "admitted": 149,
+      "admission": 0.484,
+      "median_cer": 0.078
+    },
+    {
+      "sheets": 40,
+      "pairs": 350,
+      "admitted": 169,
+      "admission": 0.483,
+      "median_cer": 0.079
+    }
+  ],
+  "reading": "stable: admission stays 48-51 % from sheet 10 on and the median CER never leaves 7.5-8.3 %. The first 5-sheet tranche read 36.4 %, the lowest first tranche of any batch, and it was noise: by sheet 10 the batch was at its final rate. This is the third batch where the first tranche under-read the batch and the aggregate did not move after sheet 10 - do not re-derive a mode from a first tranche.",
+  "corpus": {
+    "before": 2204,
+    "after": 2577,
+    "delta_today": 373,
+    "items": 360,
+    "dataset_rows": 3018
+  }
+}
