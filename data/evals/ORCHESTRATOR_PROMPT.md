@@ -1,4 +1,4 @@
-# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 21:25 UTC)
+# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 22:05 UTC)
 
 Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/python`; kaggle `../.venv/bin/kaggle`.
 20-day run 2026-12-02 → 2026-12-22. Orchestrator never writes code; one fresh Haiku coder per micro-step.
@@ -21,7 +21,7 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - Track in `.consult_budget.json` (`theos_daily`, `cost_fable` 20, `cost_neon` 12).
 
 ## CURRENT NUMBERS (2026-12-03)
-- PRO PRINT CORPUS IS NOW 13,133 lines: 3,754 private reader-labelled + 444 old corpus + 8,935 UTRSet-Real (ICDAR 2023 real annotated Urdu print lines, train split only). Dataset qalam-print-corpus re-versioned with all 13,133 rows and crops. UTRSet has NO stated dataset licence, so it is Pro-only and must never be described as permissive; the OS tier does not touch it. UTRSet contract: never train on its test split (2,092 lines, held out as external eval); 64 train rows whose text matched a test text were dropped, 2 text dups with our corpus dropped, 31 image dups dropped.
+- PRO PRINT CORPUS IS FINAL AT 13,188 lines and the dataset is versioned: 3,809 private reader-labelled + 444 old corpus + 8,935 UTRSet-Real (ICDAR 2023 real annotated Urdu print lines, train only). Build counts: 3,842 private corpus rows minus 32 duplicate images minus 1 missing image = 3,809; 64 UTRSet train rows whose text matched a test text dropped; 4 text dups and 2,006 test texts on file. UTRSet states NO dataset licence, so it is Pro-only and must never be described as permissive. Never train on its test split (2,092 lines).
 - PRO print corpus: **2,495 admitted lines across ~360 items**, top item 1.00 % of lines; Kaggle dataset `qalam-print-corpus` payload is built by `data/run/build_dataset.py` (re-run before every version, version with `-r zip`; last upload 2,848 rows / 218 MB, needs one more version before 12-05).
 - OS NEWSPAPER 20.64 % (400-line two-reader ref, own error ~1 %).
 - OS PRINT 37.26 % on held-out `mha_aab_e_hyaat_1913` (345 lines, ref error 4-6 %); 37.49 % on `vqait_e_hind_1864`.
@@ -31,8 +31,8 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Corpus: 13,133 lines** = 3,754 private (9,003-sheet reader programme) + 444 old + 8,935 UTRSet-Real. Line-length p50: UTRSet 54, private 30, ship test mha_aab 68. At the model's 32 px input height all three sources measure the SAME stroke weight (2.0 px median ink run); the apparent 5 vs 12 px difference at raw crop height was a resolution artefact and is withdrawn.
-- **Reader labelling STOPS at p23.** The 6,300 stop point is exceeded by 2.1x on merged data, so no p24 batch and no further sheets beyond p23's 40.
+- **Corpus: 13,188 lines** = 3,809 private + 444 old + 8,935 UTRSet-Real. Line p50: UTRSet 54, private 30, merged 41, ship test mha_aab 68. At the model's 32 px input height all three sources measure the same 2.0 px stroke; the raw-crop 5-vs-12 px reading is WITHDRAWN.
+- **Reader labelling is CLOSED** (17 batches, 3,842 private lines, ~11 reader-hours, +1,638 on 2026-12-03). The merged corpus is 2.1x the 6,300 stop point. Do not open new batches; if more data is needed, check public datasets first.
 - **Target ~4,800 total** (Fable 2026-12-02). 2,500 is the 12-12 checkpoint, not the gate.
 - **Admission is 33.7-44.3 % across the last seven batches** and the low/high split is NOT proven to be two modes (Neon, 2026-12-03): at n=210-371 the binomial SE is 2.6-3.3 pp against a 3.9 pp gap, and the non-overlapping medians show only a ~1.5-2 pp CER shift across the 10 % gate. Reader/prompt drift is an untested alternative cause; join batch order to reader ID before believing any mode.
 - **Retraction chain, do not re-derive it**: 'admission is rising' -> 'admission is dipping' -> 'partial sample' -> 'two modes' -> 'drift, unproven'. Five wrong readings in one evening came from reading noise as signal. Only a measured, replicated effect counts.
@@ -53,12 +53,14 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 ## GPU
 - 30 GPU-h/week, refresh 2026-12-05T00:00Z. A session bills WALL CLOCK.
 - **Timing measured, not estimated: 0.29 s/step.** pro-news v5 ran 9,000 steps and finished in 2,660 s (45.6 min) including install and eval. 30 k steps is **~2.4 h**, not 26 h. The 30 h week is not the constraint; the 12 h session cap is, and nothing queued comes near it.
+- **Print-arm invocation verified on CPU 2026-12-03 (1 optimizer step, exit 0, checkpoint written, 40 rows, 0 missing images).** Invocable form: `../.venv/bin/python kaggle/owned_finetune.py --init data/kaggle-print-v5/qalam-1-print-v5-replay-70m.pt --pool-jsonl <labels> --pool-any-split --val-lines N --steps S --batch B --imgW 800 --device cuda --seed K --out <ckpt>`. Three traps this settled: (a) the print-v5 checkpoint is at `data/kaggle-print-v5/qalam-1-print-v5-replay-70m.pt` (280,595,453 bytes, hrnet_w48), NOT under a `qalam-print-v5-ckpt/` dir; (b) there is NO `--accum` flag; (c) `--val-lines` defaults to 200, so on a short label list it takes every row for validation and leaves no training lines - always pass an explicit `--val-lines`.
+- **Kernel audit 2026-12-03 22:00 UTC: NOT READY, two blockers.** (i) `pro-news` has no `--preflight` flag - only `--selftest` - so its input gate cannot run before a session; `--selftest` passes (`ok true`). It also does not forward `--seed`, so owned_finetune falls back to SEED=0 and the second-seed rerun needs a kernel edit. (ii) The pro-print-corpus row expectation is unsettled: it attaches 13,188 corpus rows. The '~1,900' figure I carried was the REPAIRED ALTO POOL, not the corpus - merged = repaired (~1,900) + corpus (13,188), so 13,188 attached is correct and the '~1,900 expected' reading was my error. Every preflight FAIL seen locally is `/kaggle/input MISSING` and must be re-run on Kaggle with inputs mounted before the window.
 - Armed queue: `pro-news` v6 at 30k steps (`QALAM_STEPS=30000`, save-every 1500, 1,500-step window early stop), then `pro-print` A and `pro-print-corpus` B (~45 min each at the hardcoded 9,000 steps).
 - **Micro vs macro correction (2026-12-03):** pro-news v5 is **17.44 % micro CER** on the same 400-line reference the OS 20.64 % is measured on -> **-3.19 points**, not the -2.65 that the macro-over-blocks number gave. The macro deltas (v3 -1.71, v4 -1.87, v5 -2.65) stand as macro; never compare them to the OS micro headline.
 - v5's paired bootstrap did not print, so the 95 % lower bound is still unknown. v6 MUST print it before any tier claim.
 
 ## EVERY RUN
-1. kernels list, quota, detached jobs, harvest alive; acknowledge every delegated task.
+1. kernels list, quota, detached jobs, harvest alive; acknowledge every delegated task - including ones whose summary arrived by notification.
 2. Record `data/evals/<name>-<date>.json`; append to `.agent_todo.md`.
 3. CPU work when no GPU: harvest, label, sheets; and check whether a public dataset already covers the gap before scheduling more reader hours.
 4. Consults: one batched request per consultant per day-cycle; Fable for plan, Neon for a single decision.
@@ -83,3 +85,6 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **Never compare ink or stroke across crops of different raw height.** The first UTRSet vs mha_aab stroke comparison read 5.0 vs 12.0 px and looked like a thin-vs-bold domain mismatch. Both crops are resampled to 32 px line height by the model, and at that scale both measure 2.0 px. Always normalise to the model's input height before measuring typography.
 - **A dataset that arrives without a licence is Pro-only.** UTRSet-Real states no licence in its README (only UrduDoc is explicitly licence-gated). It may train the Pro tier, which makes no permissive claim; it may never be used for the OS tier's permissive claim, and silence is the required behaviour if asked.
 - **The largest measured corpus lever was a download, not reader hours.** 8,935 labelled real print lines arrived in one fetch and one merge, 2.4x everything the reader programme produced in five hours today. Check the literature's public datasets before scheduling more labelling.
+- **A dataset rebuild dedupes, so its row count is NOT the source file's line count.** build_dataset dropped 32 duplicate images and 1 missing image, giving 3,809 private rows from a 3,842-line corpus. Expect the smaller number, and never stop a publish because the count 'does not match' the brief without doing the subtraction first.
+- **Every kernel pushes with stale tests eventually.** The 12-05 step change left assertions on 15000 steps and 1500 save-every; verify.sh refused the commit and the fix belonged in the tests, never in the kernel. Run verify and read WHICH test failed before touching anything.
+- **Smoke the trainer on CPU before spending GPU wall clock.** One `--steps 1 --batch 2 --device cpu` run on 40 real rows proved the 13,188-row merged corpus resolves end to end (0 missing images) and caught the wrong checkpoint path, the missing `--accum`, and the 200-row `--val-lines` default - all three would have failed at 12-05 and billed wall clock for nothing.

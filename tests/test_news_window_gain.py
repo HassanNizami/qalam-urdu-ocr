@@ -51,7 +51,7 @@ def test_steps_defaults_to_36000_and_keeps_the_argv(kernel: ModuleType) -> None:
     assert kernel.STEPS == 36000
     assert kernel.WINDOW_STEPS == 1500
     cmd = kernel.finetune_cmd(Path("/k/ckpt.pt"), Path("/k/train.jsonl"),
-                              Path("/k/dev.jsonl"), Path("/k/out.pt"))
+                              Path("/k/dev.jsonl"), Path("/k/out.pt"), 7)
     assert cmd == [
         sys.executable, "kaggle/owned_finetune.py",
         "--init", "/k/ckpt.pt",
@@ -60,6 +60,7 @@ def test_steps_defaults_to_36000_and_keeps_the_argv(kernel: ModuleType) -> None:
         "--val-jsonl", "/k/dev.jsonl",
         "--val-every", "500",
         "--steps", "36000",
+        "--seed", "7",
         "--batch", "8",
         "--lr", "3e-5",
         "--max-hours", "3.0",
@@ -74,5 +75,6 @@ def test_qalam_steps_overrides_the_step_budget(monkeypatch: pytest.MonkeyPatch) 
     kernel = _load("pro_news_run_30000")
     assert kernel.STEPS == 30000
     cmd = kernel.finetune_cmd(Path("/k/ckpt.pt"), Path("/k/train.jsonl"),
-                              Path("/k/dev.jsonl"), Path("/k/out.pt"))
+                              Path("/k/dev.jsonl"), Path("/k/out.pt"), 13)
     assert cmd[cmd.index("--steps") + 1] == "30000"
+    assert cmd[cmd.index("--seed") + 1] == "13"
