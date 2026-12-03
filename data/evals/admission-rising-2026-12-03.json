@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-03",
+  "what": "admission rate rises as fresh harvest enters the pool, contradicting the earlier 'easy books run out' reading",
+  "evidence": [
+    {
+      "batch": "p8",
+      "items_drawn": 175,
+      "pairs": 367,
+      "rate": "43.9 %",
+      "median_cer": "11.4 %"
+    },
+    {
+      "batch": "p9",
+      "items_drawn": 260,
+      "pairs": 351,
+      "rate": "41.0 %",
+      "median_cer": "11.1 %"
+    },
+    {
+      "batch": "p10",
+      "items_drawn": 282,
+      "pairs": 97,
+      "rate": "53.6 %",
+      "median_cer": "8.0 %"
+    }
+  ],
+  "mechanism": "the harvest climbed from 296 to 404 items once the keep-alive cron replaced the driver automatically; the pool grew from ~8,000 to 12,516 crops, and the newly harvested books are more legible than the tail of the old pool",
+  "correction": "two runs ago I called a decaying trend from four batches and predicted ~3,500 lines. Nine batches show the opposite: 39.9 / 41.9 / 45.5 / 21.8 / 36.5 / 34.9 / 40.8 / 43.9 / 41.0 / 53.6, with the low outlier the sharpness-ranked batch.",
+  "consequence": "harvesting more items is worth more than raising the per-item cap, because new books add new legible material rather than draining the same pool"
+}
