@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-03T21:38Z",
+  "batch": "label-p23",
+  "what": "COMPLETE - the last reader batch. 40 sheets, two readers, crop rule mandatory, 600 crops from the 1,075 px band.",
+  "result": {
+    "admitted": 238,
+    "clean": 195,
+    "near": 43,
+    "admission_stable": "held near 50 % across all four tranches",
+    "median_cer_final": 0.082,
+    "tranche_medians": [
+      0.129,
+      0.083,
+      0.079,
+      0.074,
+      0.073,
+      0.071,
+      0.077,
+      0.082
+    ]
+  },
+  "corpus_after": 3842,
+  "why_it_is_the_last": "the Pro print corpus is now 13,157 rows (3,842 private + 444 + 8,935 UTRSet-Real), 2.1x Fable's 6,300 stop point. More reader-labelled lines cannot move the arm at that ratio, and reader hours are the scarcest resource left before the 12-05 window.",
+  "reader_programme_total": {
+    "batches": 17,
+    "private_lines": 3842,
+    "began_at": 2204,
+    "added_today": 1638,
+    "hours_reader": "~11"
+  }
+}
