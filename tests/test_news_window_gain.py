@@ -47,8 +47,9 @@ def test_window_gain_needs_two_full_windows(kernel: ModuleType) -> None:
     assert kernel.window_gain(_history([40.0, 39.0, 38.0, 37.0, 36.0])) is None
 
 
-def test_steps_defaults_to_15000_and_keeps_the_argv(kernel: ModuleType) -> None:
-    assert kernel.STEPS == 15000
+def test_steps_defaults_to_36000_and_keeps_the_argv(kernel: ModuleType) -> None:
+    assert kernel.STEPS == 36000
+    assert kernel.WINDOW_STEPS == 1500
     cmd = kernel.finetune_cmd(Path("/k/ckpt.pt"), Path("/k/train.jsonl"),
                               Path("/k/dev.jsonl"), Path("/k/out.pt"))
     assert cmd == [
@@ -58,11 +59,11 @@ def test_steps_defaults_to_15000_and_keeps_the_argv(kernel: ModuleType) -> None:
         "--pool-jsonl", "/k/train.jsonl",
         "--val-jsonl", "/k/dev.jsonl",
         "--val-every", "500",
-        "--steps", "15000",
+        "--steps", "36000",
         "--batch", "8",
         "--lr", "3e-5",
         "--max-hours", "3.0",
-        "--save-every", "1500",
+        "--save-every", "3000",
         "--out", "/k/out.pt",
         "--device", "cuda",
     ]
