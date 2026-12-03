@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-03",
+  "what": "marginal admission fell to ~30 %, the first statistically solid dip of the run",
+  "evidence": {
+    "p13": {
+      "pairs": 227,
+      "admitted": 68,
+      "rate": "30.0 %",
+      "median_cer": "15.8 %"
+    },
+    "prior_band": "39.1 - 45.5 % across p5-p12 (mean ~41 %)",
+    "distance": "about 3.4 standard errors below 41 % at n=227, so not noise"
+  },
+  "context": [
+    "the pool has been drained for eleven hours: 11,394 eligible crops at p13 build time, drawn from 257 items",
+    "harvest has been running the whole time and is at 410 items, but new books are not replacing the drained easy tail fast enough",
+    "earlier dips (p6 at 29.2 % on 171 pairs) settled back to 42.8 %; this one has not"
+  ],
+  "consequence": {
+    "corpus_projection": "at ~30 % marginal admission the remaining ~10,000 crops are worth ~3,000 lines, not ~4,100",
+    "harvest_value": "rising, not falling - each new book adds fresh legible material instead of draining the same pool",
+    "cap_question": "raising the per-item cap is now the weaker lever: it takes more lines from a thinning pool, which is exactly what p13 measures as getting harder"
+  }
+}

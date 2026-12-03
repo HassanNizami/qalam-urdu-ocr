@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-03",
+  "consultant": "deepai/gemini-4-neon",
+  "theos_cost": 12,
+  "question": "per-batch reader agreement is bimodal - what separates the modes, and does it change the 12-05 plan",
+  "verdict": {
+    "diagnosis": "true bimodality is UNPROVEN. Across 7 batches (n=210-371) the binomial SE is 2.6-3.3 pp, so the 3.9 pp gap (34.4 % vs 38.3 %) fits a continuous shift. Non-overlapping medians show a ~1.5-2 pp CER shift across the 10 % gate.",
+    "cause_candidates": [
+      "within-book pool depletion: shorter/harder crops remaining (consistent with n=210 and the sharpness-ordered 21.8 % batch)",
+      "READER DRIFT: pair, prompt or routing changed between batches - not distinguishable from depletion without testing batch order against reader IDs"
+    ],
+    "predictor": "NO - skip 5-sheet median CER alone. Crops/sheet is unknown, median SE rivals the ~1.5 pp gap, and it misses <15-char attrition. Test: leave-one-out AUC of 5-sheet median CER predicting <36 % vs >=38 % admission, against 5-sheet raw admission as the baseline. Adopt only if AUC >= 0.85 AND it beats raw admission.",
+    "plan_change": "NONE. Newspaper 30 k (~26 h), then both print arms. A 34 % mode on 25 % of batches trims yield ~4 %, and the corpus still passes the same 10 % gate.",
+    "traps": [
+      "early-stopping on noisy medians biases coverage",
+      "keep low-mode lines - they add harder scans, which the corpus needs"
+    ]
+  },
+  "correction": "I called the modes 'confirmed' at p17 and wrote a record titled modes-confirmed. Neon shows the gap is inside the standard error of a continuous distribution, so bimodality is not established. The record is superseded, not deleted - the numbers stand, the interpretation does not."
+}

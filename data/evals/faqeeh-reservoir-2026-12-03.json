@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-03",
+  "finding": "The al-faqeeh periodical family is a measured dense reservoir; the 'proven reservoir is empty' conclusion was an artefact of the 6-crops-per-item round-robin cap.",
+  "measured": {
+    "crops_read_across_label_batches": 274,
+    "lines_admitted": 86,
+    "admission": 0.314,
+    "issues_touched": 10,
+    "unused_good_crops_in_family": 1474
+  },
+  "method": "joined every label-*/sheets/manifest.jsonl crop list to data/private-corpus.jsonl rows by item, then counted unused crops satisfying 150<=h<=450, 600<=w<=1150, aspect>=2, not held out",
+  "why_it_was_missed": "make_batch.py round-robins with cap 6 crops per item, so 10 dense issues contributed only 2 crops each to recent batches and never looked like a reservoir",
+  "action": "built label-p19: 338 crops from the top 10 al-faqeeh issues (34 each) = 34 sheets; expected yield ~106 lines at the measured 31.4 %; no legibility probe needed because the family already has 274 measured pairs",
+  "remaining_after_p19": 1136
+}

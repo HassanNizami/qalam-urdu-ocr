@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-03",
+  "what": "batch admission is a wide band (29-44 %), not a decay and not a fixed 40 %",
+  "series": [
+    {
+      "batch": "p11",
+      "pairs": 336,
+      "rate": "44.3 %"
+    },
+    {
+      "batch": "p12",
+      "pairs": 371,
+      "rate": "39.1 %"
+    },
+    {
+      "batch": "p13",
+      "pairs": 354,
+      "rate": "33.9 %",
+      "note": "anwar-us-sufia periodical stratum"
+    },
+    {
+      "batch": "p14",
+      "pairs": 366,
+      "rate": "40.2 %"
+    },
+    {
+      "batch": "p15",
+      "pairs": 368,
+      "rate": "38.3 %"
+    },
+    {
+      "batch": "p16",
+      "pairs": 197,
+      "rate": "29.4 %",
+      "note": "still open; median CER 18.2 %, above every prior dip's 12-17 %"
+    }
+  ],
+  "draw_check": "p14/p15/p16 all draw 247-257 items with the same prefix mix (al-* 40-46, McGill 12-13), so p16's dip is not the draw-size or prefix stratum that explained p13",
+  "conclusion": "treat 29-44 % as the honest per-batch range. Two batches sit below 35 % (p13, p16) and four sit in 38-44 %; the separation is real, the cause is not identified.",
+  "retracted": "'admission is ~40 % and p13 was the lone outlier' - p16 makes two sub-35 % batches, so the outlier framing understates the spread",
+  "what_would_settle_it": "book-level admission across all 16 batches, joined to the per-book crop geometry and the arabic-ratio reject rate - this is a data question for Neon at 12:12 UTC, not something more batches answer by themselves"
+}

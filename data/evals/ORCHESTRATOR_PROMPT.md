@@ -1,4 +1,4 @@
-# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-02)
+# Qalam Urdu OCR — current orchestrator prompt (maintained, 2026-12-03 13:15 UTC)
 
 Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/python`; kaggle `../.venv/bin/kaggle`.
 20-day run 2026-12-02 → 2026-12-22. Orchestrator never writes code; one fresh Haiku coder per micro-step.
@@ -20,7 +20,8 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - Spend through the day. Unused Theos do not roll over, so hoarding wastes them.
 - Track in `.consult_budget.json` (`theos_daily`, `cost_fable` 20, `cost_neon` 12).
 
-## CURRENT NUMBERS (2026-12-02)
+## CURRENT NUMBERS (2026-12-03)
+- PRO print corpus: **2,220 admitted lines across 349 items**, top item 0.99 % of lines; dataset `qalam-print-corpus` holds 2,647 rows / 218 MB and must be re-versioned (16 new p17 lines) before the 12-05 print arms.
 - OS NEWSPAPER 20.64 % (400-line two-reader ref, own error ~1 %).
 - OS PRINT 37.26 % on held-out `mha_aab_e_hyaat_1913` (345 lines, ref error 4-6 %); 37.49 % on `vqait_e_hind_1864`.
 - OS HANDWRITING NUST 40.08 %, PUCIT 46.39 %.
@@ -29,19 +30,20 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 
 ## PRINT DATA (the binding constraint)
 
-- **Corpus: 577 admitted lines across 178 items** (max 9/item), plus the existing 444-line corpus = **1,021 private print lines**.
+- **Corpus: 2,220 admitted lines across 349 items** (max 22 lines/item, top item 0.99 %), plus the pre-existing 444-line corpus.
 - **Target ~4,800 total** (Fable 2026-12-02). 2,500 is the 12-12 checkpoint, not the gate.
-- Corpus size = items x 6 lines/item x ~42 % admission. 178 items gives 577. Reaching 4,800 needs **~1,650 items**, so harvest is the only lever.
-- **Admission is flat at ~42 %** and no cheap signal predicts it: page lap_var quartiles 43/44/44/40 %, DjVu mean_conf AUC 0.537, aspect ratio 0.577, contrast 0.459. Order the queue **round-robin with a 600 px width pre-drop**; do not rank by sharpness or confidence.
-- Rule: inter-reader CER <= 10 %, both texts >= 15 chars, one pre-named reader's text, <= 6 lines per item.
-- Throughput 61 lines/hour end to end (measured from the label files, not from wall clock); up to 115/hour inside a batch when both slots run.
+- **Admission is 33.7-44.3 % across the last seven batches** and the low/high split is NOT proven to be two modes (Neon, 2026-12-03): at n=210-371 the binomial SE is 2.6-3.3 pp against a 3.9 pp gap, and the non-overlapping medians show only a ~1.5-2 pp CER shift across the 10 % gate. Reader/prompt drift is an untested alternative cause; join batch order to reader ID before believing any mode.
+- **Retraction chain, do not re-derive it**: 'admission is rising' -> 'admission is dipping' -> 'partial sample' -> 'two modes' -> 'drift, unproven'. Five wrong readings in one evening came from reading noise as signal. Only a measured, replicated effect counts.
+- **Any sheet-count or cheap-signal predictor of admission must pass leave-one-out AUC >= 0.85 AND beat the raw 5-sheet admission baseline.** The 5-sheet median CER alone fails on three counts: crops/sheet is unknown, its SE rivals the 1.5 pp gap, and it misses sub-15-character attrition. Do not build one until that test is run.
+- Rule: inter-reader CER <= 10 %, both texts >= 15 chars, one pre-named reader's text.
+- **Do not trim yield by early-stopping on noisy medians.** The lower-admission batches still pass the same 10 % gate, and their lines are the harder scans the corpus needs.
 - Reader split: 100 % print, 0 % newspaper - the newspaper gain consumes no reader hours.
-- GPU 12-05: 26 h newspaper 30k, 2 h print zero-shot baseline on a frozen held-out set, 2 h reserve. No print fine-tune until >= 1,000 lines exist.
+- GPU 12-05 order: newspaper 30k steps, then print arm A (repair-only ALTO labels), then arm B (repair + corpus). ~1.5 h each.
 
 ## HARVEST
 - The WSL VM reboots without warning: it kills every detached process and wipes /tmp. Operational scripts live in `data/run/` (score_batch, build_corpus, make_batch, sheet_batch) and `data/run/boot_start.sh` is registered with cron @reboot.
 - **The harvest driver also dies mid-run, not only at boot** (three times on 2026-12-02, once with 314 items banked). data/run/boot_start.sh is idempotent and now runs on cron @reboot AND every 5 minutes, so a dead driver is replaced within five.
-- frontier `scrape/urdu-pre1930/items-scrapeapi.jsonl`, 11,888 items; **228 harvested, target 460**. Round-robin API order, NOT sharpness-ranked (that collapsed the rate to 1 item in 4 h).
+- frontier `scrape/urdu-pre1930/items-scrapeapi.jsonl`, 11,888 items; **421 harvested / 61 rejected, target ~460**. Round-robin API order, NOT sharpness-ranked (that collapsed the rate to 1 item in 4 h). New harvest items are UNREAD books: spend 18 reader-reads on a 10-line legibility probe before committing 180 to a batch.
 - `--djvu-name` is REQUIRED (DjVu files are named after the Urdu title). Arabic-letter ratio >=0.30 or drop the item.
 - **A hung `archive_lines` child blocks the whole driver** (subprocess.run). `data/run/harvest_watchdog.sh` kills children older than 25 min.
 
@@ -66,3 +68,6 @@ Repo `/home/hassan/.deepai-code/scratch/qalam-urdu-ocr`; python `../.venv/bin/py
 - **Never score a batch while a reader is still writing it.** A partial B file misaligns the sheet join and produced a false 58.7 % median CER on label-p8 that settled to 12.5 %.
 - **A delegated task can report `running` while `list_agents` shows zero working.** Those are zombies: cancel and re-dispatch with a shorter brief.
 - **The WSL VM reboots** and kills detached jobs; `/tmp` is wiped. Scripts live in `data/run/`, and `data/run/boot_start.sh` is on cron `@reboot`.
+- **A re-run of `build_corpus.py` duplicated rows.** It appended unconditionally; p17 re-scored 86 admitted against 70 already in the corpus. It now skips (batch, sheet, index) keys already present and prints `skipped-existing N`. Any append-only corpus builder must be idempotent.
+- **`delegate_task` with `mode:'wait'` can fail at the MCP layer with REQUEST_TIMEOUT while the child still runs.** Retry with the SAME `clientRequestId` in `mode:'async'`: the duplicate request returns the original task and its result instead of starting a second child.
+- **Never write a corpus line from a batch that was only partly scored.** Score only after both readers have stopped writing (see the 58.7 % false median).

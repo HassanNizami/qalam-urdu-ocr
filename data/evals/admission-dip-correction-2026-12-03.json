@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-03",
+  "what": "the p13 dip to 33.9 % is batch-local, not a draining pool - p14 came back at 42.1 %",
+  "evidence": [
+    {
+      "batch": "p13 (closed)",
+      "pairs": 354,
+      "admitted": 120,
+      "rate": "33.9 %",
+      "median_cer": "13.8 %",
+      "note": "drew heavily from the anwar-us-sufia periodical series, which had a high arabic-ratio reject rate"
+    },
+    {
+      "batch": "p14 (open)",
+      "pairs": 140,
+      "admitted": 59,
+      "rate": "42.1 %",
+      "median_cer": "11.9 %",
+      "note": "257 items, different draw"
+    }
+  ],
+  "correction": "I recorded the thinning-pool mechanism as established at p13. p14 contradicts it: admission returned to the 39.1-45.5 % band. The dip is a property of WHICH books a batch draws, not of how far the pool has been consumed.",
+  "why_i_got_it_wrong": "p13 was a large sample (354 pairs) so the dip looked statistically solid, and I treated sample size as the only guard. It is not: a stratified draw can be uniformly hard if the stratum it hits is hard, which no amount of n fixes.",
+  "consequence": {
+    "ordering": "still round-robin; the batch-to-batch variation is the same 39-45 % band it always was",
+    "harvest": "the watchdog fix may still matter - 8 children were killed at 25 min - but the p13 dip was not its evidence",
+    "projection": "back to ~3,400-4,100 more lines from the remaining pool, landing near 2,400-2,600 private"
+  }
+}

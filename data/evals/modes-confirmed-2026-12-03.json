@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-03",
+  "what": "p17 settles at 33.3 % - the low mode is tight and now three batches deep",
+  "series": [
+    {
+      "batch": "p11",
+      "pairs": 336,
+      "rate": "44.3 %"
+    },
+    {
+      "batch": "p12",
+      "pairs": 371,
+      "rate": "39.1 %"
+    },
+    {
+      "batch": "p13",
+      "pairs": 354,
+      "rate": "33.9 %",
+      "median_cer": "13.8 %"
+    },
+    {
+      "batch": "p14",
+      "pairs": 366,
+      "rate": "40.2 %",
+      "median_cer": "12.5 %"
+    },
+    {
+      "batch": "p15",
+      "pairs": 368,
+      "rate": "38.3 %",
+      "median_cer": "12.9 %"
+    },
+    {
+      "batch": "p16",
+      "pairs": 291,
+      "rate": "34.4 %",
+      "median_cer": "15.2 %"
+    },
+    {
+      "batch": "p17",
+      "pairs": 210,
+      "rate": "33.3 %",
+      "median_cer": "14.3 %"
+    }
+  ],
+  "modes": {
+    "low": {
+      "batches": [
+        "p13",
+        "p16",
+        "p17"
+      ],
+      "range": "33.3 - 34.4 %",
+      "median_cer": "13.8 - 15.2 %",
+      "n_each": "210-354"
+    },
+    "high": {
+      "batches": [
+        "p11",
+        "p12",
+        "p14",
+        "p15"
+      ],
+      "range": "38.3 - 44.3 %",
+      "median_cer": "12.5 - 13.3 %",
+      "n_each": "336-371"
+    }
+  },
+  "reading": "the low mode is 1.1 points wide across three batches and the high mode is 6.0 points wide across four. Low is a tight mode; high is loosely clustered.",
+  "why_it_matters": "the tight low mode is not noise, and it is not the draw - p14, p15, p16 and p17 all draw 247-257 items with the same prefix mix. Median CER separates the modes. That makes CER a possible predictor of a batch's admission before reader hours are spent.",
+  "next_question": "does per-batch median CER predict per-batch admission across all seventeen batches? If yes, a batch's expected yield is known from its first few sheets and the low mode can be avoided rather than absorbed."
+}

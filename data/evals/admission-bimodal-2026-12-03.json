@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-03",
+  "what": "admission is bimodal, not one band with outliers - p16 settled at 34.4 %, matching p13's 33.9 %",
+  "evidence": [
+    {
+      "batch": "p11",
+      "pairs": 336,
+      "rate": "44.3 %"
+    },
+    {
+      "batch": "p12",
+      "pairs": 371,
+      "rate": "39.1 %"
+    },
+    {
+      "batch": "p13",
+      "pairs": 354,
+      "rate": "33.9 %",
+      "median_cer": "13.8 %"
+    },
+    {
+      "batch": "p14",
+      "pairs": 366,
+      "rate": "40.2 %",
+      "median_cer": "12.5 %"
+    },
+    {
+      "batch": "p15",
+      "pairs": 368,
+      "rate": "38.3 %",
+      "median_cer": "12.9 %"
+    },
+    {
+      "batch": "p16",
+      "pairs": 291,
+      "rate": "34.4 %",
+      "median_cer": "15.2 %"
+    }
+  ],
+  "reading": "two clusters: 39.1-44.3 % (p11, p12, p14, p15) and 33.9-34.4 % (p13, p16). The two low batches are 0.5 points apart on n=354 and n=291, which is not noise between them - it is a second mode.",
+  "correction": "I retracted 'p13 is the lone outlier' at p16's first reading and then treated p16 as a decay. Neither is right: p16 settled 0.5 points from p13, so the two are the same mode.",
+  "unresolved": "what separates the modes is not the draw size (247-257 items in both) and not the prefix mix (al-* 40-46, McGill 12-13 in both). Median CER does separate them: 12.5-12.9 % in the high mode, 13.8-15.2 % in the low mode.",
+  "consequence": "expected lines from the remaining ~8,300 crops is 2,800-3,700 depending on mode, so quote a range and say the mode is unpredictable per batch"
+}
