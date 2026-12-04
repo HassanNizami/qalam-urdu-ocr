@@ -33,5 +33,25 @@
     "reading": "each individual line decode is noise, so the failure is in recognition, not ordering or segmentation"
   },
   "root_cause_hypothesis": "Resolution and aspect mismatch. UNB pages are 504 px wide with 46 px text lines, giving crops of about 480x46 - aspect ~10:1 - which at the model 32 px height become ~334x32. The corpus this checkpoint was trained on was cut from far larger scans at aspect ~25:1. The recogniser has never seen strokes this thin.",
-  "strategic_tension": "The only clean newspaper benchmark is also the most relevant training data for closing this gap. The legitimate resolution is to split UNB-829: train on a subset, evaluate on a disjoint subset, and state the split. Never train on the evaluation subset."
+  "strategic_tension": "The only clean newspaper benchmark is also the most relevant training data for closing this gap. The legitimate resolution is to split UNB-829: train on a subset, evaluate on a disjoint subset, and state the split. Never train on the evaluation subset.",
+  "density_measurement": {
+    "metric": "pixels of width per character once the line is resized to the model 32 px height",
+    "unb_829": {
+      "lines": 58,
+      "p25": 7.36,
+      "p50": 8.18,
+      "p75": 8.89
+    },
+    "our_print_corpus": {
+      "lines": 1500,
+      "p05": 1.59,
+      "p25": 3.32,
+      "p50": 4.3,
+      "p75": 5.35,
+      "p95": 7.72
+    },
+    "finding": "Every UNB line sits ABOVE the 95th percentile of our training distribution. UNB p25 (7.36) is practically at our p95 (7.72), and its median is 1.9x our median."
+  },
+  "revised_root_cause": "Aspect and density distribution shift, not resolution alone. The model has never seen lines with this much horizontal room per character at 32 px height. That predicts exactly the failure mode observed: sparse, spaced-out fragments and isolated letters rather than fluent words.",
+  "fix_implied": "Train on wide/sparse lines. UNB-829 supplies them (~8,700 lines once cut), or widen existing lines. Density augmentation around 7-9 px/char is the specific band to cover. This also means our own density band 4.0-5.0 was fitted far too narrowly for generalisation."
 }
