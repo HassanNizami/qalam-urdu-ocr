@@ -116,6 +116,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                         help="beam settings JSON with alpha, beta, beam (beam and beam_lm)")
     parser.add_argument("--lm", type=Path, default=DEFAULT_LM,
                         help="char LM JSON (beam_lm only)")
+    parser.add_argument("--img-h", dest="img_h", type=int, default=op.IMG_H,
+                        help="line height in pixels fed to the model (default 32)")
     parser.add_argument("--smoke", action="store_true",
                         help="8 random lines, 3 fake references, one decode and score")
     args = parser.parse_args(argv)
@@ -124,23 +126,23 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return args
 
 
-def block_width(pieces: Sequence[Image.Image]) -> int:
+def block_width(pieces: Sequence[Image.Image], img_h: int = op.IMG_H) -> int:
     """One pad width for the whole block: the widest line's true aspect (copied from utrnet_eval)."""
-    widest = max(math.ceil(op.IMG_H * p.width / max(1, p.height)) for p in pieces)
+    widest = max(math.ceil(img_h * p.width / max(1, p.height)) for p in pieces)
     widest = min(widest, BLOCK_CAP)
     return max(PAD_MULTIPLE, math.ceil(widest / PAD_MULTIPLE) * PAD_MULTIPLE)
 
 
-def fit_line(piece: Image.Image, width: int) -> torch.Tensor:
+def fit_line(piece: Image.Image, width: int, img_h: int = op.IMG_H) -> torch.Tensor:
     """Mirror, L, height IMG_H keeping aspect, padded to width.
 
     A line wider than the block width is shrunk to fit first (as utrnet_eval.prepare_at does),
     so the padded tensor is never dropped.
     """
     w, h = piece.size
-    if round(op.IMG_H * w / max(1, h)) > width:
-        piece = piece.resize((max(1, int(width * h / op.IMG_H)), h), Image.Resampling.BICUBIC)
-    tensor = op.preprocess(piece, width)
+    if round(img_h * w / max(1, h)) > width:
+        piece = piece.resize((max(1, int(width * h / img_h)), h), Image.Resampling.BICUBIC)
+    tensor = op.preprocess(piece, width, img_h)
     if tensor is None:
         raise RuntimeError("line still wider than its block width after fitting")
     return tensor
@@ -240,23 +242,25 @@ def decode_logits(logits: torch.Tensor, charset: Sequence[str], decoder: Decoder
 
 
 def decode_pieces(pieces: Sequence[Image.Image], model: torch.nn.Module, charset: list[str],
-                  device: torch.device, batch: int, decoder: Decoder = GREEDY) -> list[str]:
+                  device: torch.device, batch: int, decoder: Decoder = GREEDY,
+                  img_h: int = op.IMG_H) -> list[str]:
     if not pieces:
         return []
-    width = block_width(pieces)
+    width = block_width(pieces, img_h)
     lines: list[str] = []
     with torch.no_grad():
         for start in range(0, len(pieces), batch):
             chunk = pieces[start:start + batch]
-            images = torch.stack([fit_line(p, width) for p in chunk]).to(device)
+            images = torch.stack([fit_line(p, width, img_h) for p in chunk]).to(device)
             lines.extend(decode_logits(model(images), charset, decoder))
     return lines
 
 
 def decode_block(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                 device: torch.device, batch: int, decoder: Decoder = GREEDY) -> list[str]:
+                 device: torch.device, batch: int, decoder: Decoder = GREEDY,
+                 img_h: int = op.IMG_H) -> list[str]:
     pieces = [crop(page, region, pad=CROP_PAD) for region in line_regions(page)]
-    return decode_pieces(pieces, model, charset, device, batch, decoder)
+    return decode_pieces(pieces, model, charset, device, batch, decoder, img_h)
 
 
 def join_segments(texts: Sequence[str]) -> str:
@@ -265,20 +269,22 @@ def join_segments(texts: Sequence[str]) -> str:
 
 
 def decode_segmented(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                     device: torch.device, batch: int, decoder: Decoder = GREEDY) -> tuple[str, int, bool]:
+                     device: torch.device, batch: int, decoder: Decoder = GREEDY,
+                     img_h: int = op.IMG_H) -> tuple[str, int, bool]:
     """Return (text, lines decoded, fell_back). No usable regions: decode the whole page as one line."""
     pieces = segment_lines(page)
     fell_back = not pieces
     if fell_back:
         pieces = [page]
-    lines = decode_pieces(pieces, model, charset, device, batch, decoder)
+    lines = decode_pieces(pieces, model, charset, device, batch, decoder, img_h)
     return join_segments(lines), len(pieces), fell_back
 
 
 def decode_single(page: Image.Image, model: torch.nn.Module, charset: list[str],
-                  device: torch.device, batch: int, decoder: Decoder = GREEDY) -> tuple[str, int, bool]:
+                  device: torch.device, batch: int, decoder: Decoder = GREEDY,
+                  img_h: int = op.IMG_H) -> tuple[str, int, bool]:
     """--no-segment: the whole block image is one line. Returns (text, lines decoded, fell_back=False)."""
-    lines = decode_pieces(block_line_images(page, no_segment=True), model, charset, device, batch, decoder)
+    lines = decode_pieces(block_line_images(page, no_segment=True), model, charset, device, batch, decoder, img_h)
     return stitch_lines(lines), len(lines), False
 
 
@@ -383,11 +389,14 @@ def run_eval(args: argparse.Namespace) -> dict[str, Any]:
                 page = handle.convert("RGB")
             t0 = time.perf_counter()
             if args.no_segment:
-                text, lines, fallback = decode_single(page, model, charset, device, args.batch, decoder)
+                text, lines, fallback = decode_single(page, model, charset, device, args.batch, decoder,
+                                                      img_h=args.img_h)
             elif args.segment:
-                text, lines, fallback = decode_segmented(page, model, charset, device, args.batch, decoder)
+                text, lines, fallback = decode_segmented(page, model, charset, device, args.batch, decoder,
+                                                         img_h=args.img_h)
             else:
-                line_texts = decode_block(page, model, charset, device, args.batch, decoder)
+                line_texts = decode_block(page, model, charset, device, args.batch, decoder,
+                                          img_h=args.img_h)
                 text, lines, fallback = stitch_lines(line_texts), len(line_texts), False
             seconds = time.perf_counter() - t0
             score = score_block(row["reference"], text)
@@ -450,9 +459,9 @@ def run_smoke(args: argparse.Namespace) -> None:
         cursor += size
     scores: list[dict[str, float]] = []
     for block, reference in zip(blocks, SMOKE_TEXTS, strict=True):
-        width = block_width(block)
+        width = block_width(block, img_h=args.img_h)
         with torch.no_grad():
-            images = torch.stack([fit_line(p, width) for p in block]).to(device)
+            images = torch.stack([fit_line(p, width, img_h=args.img_h) for p in block]).to(device)
             text = stitch_lines(decode_greedy(model(images), charset))
         scores.append(score_block(reference, text))
 
