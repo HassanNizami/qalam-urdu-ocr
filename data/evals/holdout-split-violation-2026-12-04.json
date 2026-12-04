@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "what": "Split-integrity audit of the archive.org harvest holdout",
+  "finding": "The holdout split was violated. Lines from items marked split=holdout are inside both Pro corpora, so the holdout items cannot serve as a held-out evaluation source.",
+  "measured": {
+    "holdout_items": 10,
+    "harvest_corpus_rows": 444,
+    "harvest_corpus_rows_from_holdout_items": 265,
+    "harvest_corpus_top_offender": "05_20200206 contributes 213 of 444 rows (48 %) and is a holdout item",
+    "private_corpus_rows": 3842,
+    "private_corpus_rows_from_holdout_items": 126
+  },
+  "consequence": "There is now no clean newspaper evaluation source from the existing harvest. The 400-line newspaper reference is in-sample, and the 10 holdout items that were reserved as the fallback are themselves inside the training corpora. This is the fourth split-integrity failure of the run.",
+  "what_still_stands": "Print evaluation is unaffected: mha_aab_e_hyaat_1913 and vqait_e_hind_1864 are ALTO books, not harvest items, and the kernel log records them as val_books.",
+  "clean_route": "The scrape list holds 11,888 pre-1930 items of which 11,419 were never harvested into any corpus. A fresh newspaper reference must come from those: harvest an item, probe 10 lines for legibility, and only then read a full batch with two readers. Cost is 18 reads for the probe and roughly 180 per accepted item.",
+  "why_it_matters": "Without a clean newspaper reference, no newspaper CER may be quoted for either tier, and the OS-vs-Pro newspaper gap cannot be claimed under the three-point ship rule."
+}

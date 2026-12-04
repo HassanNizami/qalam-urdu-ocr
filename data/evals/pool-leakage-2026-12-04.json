@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "what": "Leakage audit of the merged Pro training pool before the long fine-tune",
+  "finding": "The merged pool contained the ENTIRE newspaper evaluation set. All 400 ref400 images sit under qaari-lines/val/ and all 400 texts matched the manifest exactly. The pool also carried the other 6,072 val-split rows. Training on the manifest as first built would have produced an in-sample newspaper number and a worthless claim.",
+  "measured": {
+    "manifest_rows": 68202,
+    "ref400_rows_in_manifest": 400,
+    "ref400_text_overlap": 400,
+    "ref400_image_overlap": 400,
+    "val_split_rows_in_manifest": 6472,
+    "ref345_text_overlap": 1,
+    "clean_pool_rows": 61721
+  },
+  "fix": "data/pro-pool-clean.jsonl drops every qaari-lines/val/ row (6,472) and every text equal to a ref400 or ref345 reference (9 after the val drop). Remaining 61,721 = newspaper 44,584 / repaired 6,506 / utrset 6,435 / private 3,758 / corpus 438.",
+  "note": "The val split is NOT assumed harmless: the reference lines and the training lines share books, so excluding only the 400 exact lines would still have been contamination. The whole split is excluded.",
+  "still_open": "Whether each shipped OS checkpoint trained only on qaari-lines/train/. The 400 reference images are all val-split, which is consistent with a clean held-out headline, but this has not been audited end to end for the OS newspaper 20.64 % figure."
+}

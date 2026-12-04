@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "what": "In-sample audit of the OS newspaper headline (20.64 % micro CER)",
+  "finding": "The fine-tuning pool that produced the newspaper specialist contains ALL 400 images of the reference the headline is measured on. The 20.64 % figure is in-sample.",
+  "evidence": {
+    "reference": "news-val.jsonl rows 1-400, all under qaari-lines/val/, two independent readings, own error ~1 %",
+    "training_pool": "data/train-lines/pool-clean.jsonl, 24,771 rows, produced by build_clean_pool.py",
+    "ref400_images_present_in_pool": 400,
+    "ref400_images_present_in_mine_manifest": 400,
+    "val_split_rows_in_pool": 2961,
+    "pool_consumers": "data/kaggle-push/owned-e2e/run.py and owned-ft-eval/run.py both fine-tune on pool-clean.jsonl"
+  },
+  "consequence": "The OS newspaper headline of 20.64 % cannot be quoted as held-out. It is the third instance of this class of error in the run, after the 31.30 % print book leak and the six-point book spread, and it is the first one to touch a headline OS number.",
+  "what_survives": "The Pro-vs-OS newspaper DELTA may survive as a relative comparison, because both checkpoints were fine-tuned from the same 70M base on the same pool and scored on the same 400 lines. An inflated absolute number affects both arms. That is an argument, not a measurement, and it does not restore either absolute claim.",
+  "what_is_missing": "There is currently NO held-out newspaper reference at all: the entire qaari-lines/val/ split (2,961 rows) is inside the training pool, so no re-cut from that split can fix it.",
+  "fix": "Build a fresh newspaper reference from the 10 archive.org holdout items in data/harvest/items-ledger.jsonl (split=holdout). Those items were excluded from every corpus by construction. That costs reader hours and is the only route to an honest newspaper number."
+}
