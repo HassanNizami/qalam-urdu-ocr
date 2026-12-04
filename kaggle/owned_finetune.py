@@ -75,23 +75,24 @@ Sample = op.Sample
 LOG_EVERY = 500            # drawn samples between wide_fit counter lines
 
 
-def fit_preprocess(image: Image.Image, img_w: int) -> tuple[torch.Tensor, bool]:
+def fit_preprocess(image: Image.Image, img_w: int, img_h: int = op.IMG_H) -> tuple[torch.Tensor, bool]:
     """(tensor, wide). Narrow lines: owned_pretrain.preprocess (pad right). Wide lines: resize the
     whole line to img_w (height shrinks below IMG_H), then centre it vertically on white."""
-    tensor = op.preprocess(image, img_w)
+    tensor = op.preprocess(image, img_w, img_h)
     if tensor is not None:
         return tensor, False
     gray = image.convert("L").transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     w, h = gray.size
-    new_h = min(op.IMG_H, max(1, round(h * img_w / w)))
+    new_h = min(img_h, max(1, round(h * img_w / w)))
     resized = gray.resize((img_w, new_h), Image.Resampling.BICUBIC)
-    canvas = Image.new("L", (img_w, op.IMG_H), 255)
-    canvas.paste(resized, (0, (op.IMG_H - new_h) // 2))
+    canvas = Image.new("L", (img_w, img_h), 255)
+    canvas.paste(resized, (0, (img_h - new_h) // 2))
     return torch.from_numpy(np.asarray(canvas, dtype=np.float32) / 255.0).unsqueeze(0), True
 
 
-def make_fit_sample(image: Any, text: str, img_w: int, index: dict[str, int]) -> tuple[Sample, bool]:
-    tensor, wide = fit_preprocess(op.to_pil(image), img_w)
+def make_fit_sample(image: Any, text: str, img_w: int, index: dict[str, int],
+                    img_h: int = op.IMG_H) -> tuple[Sample, bool]:
+    tensor, wide = fit_preprocess(op.to_pil(image), img_w, img_h)
     ref = str(text).strip()
     target = [index[ch] for ch in ref if ch in index]
     return Sample(image=tensor, target=target, ref=ref), wide
@@ -117,6 +118,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                              "(default: the checkpoint's backbone; hrnet_w32 if absent)")
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
+    parser.add_argument("--img-h", dest="img_h", type=int, default=op.IMG_H,
+                        help="line height in pixels fed to the model (default 32)")
     parser.add_argument("--mix", default=DEFAULT_MIX, help="newspaper,utrset batch shares")
     parser.add_argument("--val-jsonl", dest="val_jsonl", type=Path, default=None,
                         help="validation {image, text} jsonl used instead of the mined newspaper "
@@ -311,13 +314,13 @@ class BatchMixer:
 
 
 def read_sample(path: str, text: str, img_w: int, index: dict[str, int],
-                stats: dict[str, int] | None = None) -> Sample | None:
+                stats: dict[str, int] | None = None, img_h: int = op.IMG_H) -> Sample | None:
     """None only for a genuine read failure or a label with no charset characters.
     stats (optional) counts drawn samples and the wide ones fitted to img_w."""
     try:
         with Image.open(path) as image:
             image.load()
-            sample, wide = make_fit_sample(image, text, img_w, index)
+            sample, wide = make_fit_sample(image, text, img_w, index, img_h)
     except OSError:
         return None
     if not sample.target:
@@ -352,7 +355,7 @@ def _re_resolve(line: Line) -> str:
 
 def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
                index: dict[str, int], rng: random.Random,
-               stats: dict[str, int] | None = None) -> Sample:
+               stats: dict[str, int] | None = None, img_h: int = op.IMG_H) -> Sample:
     """Load one sample from its stored absolute path; redraw from the same source only on a read failure."""
     name, offset = key
     rows = sources[name]
@@ -362,7 +365,7 @@ def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
         path = line.path
         if not os.access(path, os.R_OK):
             path = _re_resolve(line)
-        sample = read_sample(path, line.text, img_w, index, stats)
+        sample = read_sample(path, line.text, img_w, index, stats, img_h=img_h)
         if sample is not None:
             if stats is not None and stats["drawn"] % LOG_EVERY == 0:
                 log(f"samples={stats['drawn']} wide_fit={stats['wide_fit']}")
@@ -371,12 +374,14 @@ def sample_for(sources: dict[str, list[Line]], key: tuple[str, int], img_w: int,
     raise RuntimeError(f"no usable {name} line after {RESAMPLE_DRAWS} draws; last path {path}")
 
 
-def build_validation(rows: Sequence[Sequence[str]], img_w: int, index: dict[str, int]) -> list[Sample]:
+def build_validation(rows: Sequence[Sequence[str]], img_w: int, index: dict[str, int],
+                     img_h: int = op.IMG_H) -> list[Sample]:
     val: list[Sample] = []
     for path, text, *_ in rows:
         if not Path(path).exists():
             raise SystemExit(f"validation image missing: {path}")
-        sample = read_sample(path, text, img_w, index)
+        sample = read_sample(path, text, img_w, index,
+                             img_h=img_h)
         if sample is not None:
             val.append(sample)
     if not val:
@@ -396,14 +401,14 @@ def prepare_data(args: argparse.Namespace, index: dict[str, int]
         if "utrset" in sources:
             sources["utrset"] = [row for row in sources["utrset"]
                                  if str(Path(row[0]).resolve()) not in held]
-        val = build_validation(val_rows, args.imgW, index)
+        val = build_validation(val_rows, args.imgW, index, img_h=args.img_h)
         log(f"validation from {args.val_jsonl}: {len(val)} lines; "
             f"no newspaper holdout; validation images removed from utrset training")
         sources = {name: rows for name, rows in sources.items() if rows}
     else:
         newspaper = list(sources.get("newspaper", []))
         rng.shuffle(newspaper)
-        val = build_validation(newspaper[: args.val_lines], args.imgW, index)
+        val = build_validation(newspaper[: args.val_lines], args.imgW, index, img_h=args.img_h)
         sources["newspaper"] = newspaper[args.val_lines:]
         log(f"validation lines={len(val)} (held out from newspaper)")
     for rows in sources.values():
@@ -554,7 +559,7 @@ def train(args: argparse.Namespace) -> None:
         if args.max_hours > 0 and time.monotonic() - started > args.max_hours * 3600:
             log(f"max-hours {args.max_hours} reached at step {step}")
             break
-        batch = [sample_for(sources, key, args.imgW, index, rng, stats)
+        batch = [sample_for(sources, key, args.imgW, index, rng, stats, img_h=args.img_h)
                  for key in mixer.next_keys()]
         images, targets, lengths = op.collate(batch)
         images = images.to(device)

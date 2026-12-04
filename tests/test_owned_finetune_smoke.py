@@ -83,7 +83,7 @@ def test_val_jsonl_is_parsed_and_used_as_validation(tmp_path, monkeypatch):
     })
     seen = {}
 
-    def fake_build_validation(rows, img_w, index):
+    def fake_build_validation(rows, img_w, index, img_h=None):
         seen["rows"] = list(rows)
         return ["sample"] * len(rows)
 
@@ -106,7 +106,7 @@ def test_without_val_jsonl_newspaper_slice_is_still_the_validation(tmp_path, mon
     })
     seen = {}
 
-    def fake_build_validation(rows, img_w, index):
+    def fake_build_validation(rows, img_w, index, img_h=None):
         seen["rows"] = list(rows)
         return ["sample"] * len(rows)
 
