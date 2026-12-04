@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-05",
+  "what": "First honest newspaper measurement: the OS newspaper checkpoint on the public UNB-829 benchmark",
+  "status": "interim, 89 of 829 blocks scored; run continues in the background",
+  "measured": {
+    "blocks_scored": 89,
+    "mean_block_cer": 0.8523,
+    "median_block_cer": 0.8489,
+    "share_blocks_over_50_cer": 1.0,
+    "mean_lines_per_block": 10.6
+  },
+  "diagnostics_run": {
+    "segmentation": "CORRECT - block 1 gives 20 regions, 41-97 px tall (median 46), full width, evenly spaced down a 1244 px page",
+    "no_segment_control": "len_ratio 0.002 - single-line mode squeezes a multi-line block into 32 px and is invalid here",
+    "image_variant": "the local images ARE the high-resolution variant: HF hr-images/1.png is 504x1244 and 201,991 bytes, byte-identical to our 0001.png"
+  },
+  "conclusion": "The 85 % is not a pipeline artefact. Segmentation is right, the images are the HR variant, and the decoded text is gibberish rather than misaligned. The OS newspaper checkpoint genuinely fails this public benchmark.",
+  "why_it_disagrees_with_20.64": "The two numbers measure different things. The 20.64 % was line-level, on pre-cut lines from our own high-resolution newspaper scans, and it was in-sample. UNB-829 is block-level, requires layout analysis, and its pages are 504 px wide with 46 px text lines - far below the resolution our corpus was cut from.",
+  "consequence": "The newspaper tier has no defensible competitive number. 20.64 % is withdrawn (in-sample) and 85 % is what an external reader would get on a public benchmark. Both must be stated together or not at all.",
+  "next": "Recut UNB-829 to line level and re-score to separate segmentation cost from recognition cost; then decide whether the newspaper model needs retraining on low-resolution scans rather than more data.",
+  "per_line_evidence": {
+    "block": "unb-0001",
+    "regions": 20,
+    "first_decodes": [
+      "اےواووام",
+      "ن",
+      "اوانانواو",
+      "اون",
+      "ور ےےموواامے",
+      "فوے اقشام"
+    ],
+    "reference_line_1": "ہمارے دفاتر اور حجرے عوام کیلئے",
+    "reading": "each individual line decode is noise, so the failure is in recognition, not ordering or segmentation"
+  },
+  "root_cause_hypothesis": "Resolution and aspect mismatch. UNB pages are 504 px wide with 46 px text lines, giving crops of about 480x46 - aspect ~10:1 - which at the model 32 px height become ~334x32. The corpus this checkpoint was trained on was cut from far larger scans at aspect ~25:1. The recogniser has never seen strokes this thin.",
+  "strategic_tension": "The only clean newspaper benchmark is also the most relevant training data for closing this gap. The legitimate resolution is to split UNB-829: train on a subset, evaluate on a disjoint subset, and state the split. Never train on the evaluation subset."
+}
