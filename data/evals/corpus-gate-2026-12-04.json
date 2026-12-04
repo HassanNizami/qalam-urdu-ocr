@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-04",
+  "what": "Corpus gate (Fable step 1): can the held 222,453 harvested images yield millions of pseudo-labelled lines?",
+  "design": {
+    "pool": "2,000 crops from 20 archive.org pre-1930 items, h>=150 px, w<=1150 px, holdout items excluded",
+    "sheets": "200 sheets of 10 numbered crops, data/gate-1205/sheets",
+    "readers": "two independent Haiku vision subagents, full brief, separate transcripts",
+    "stopped_at": "12 and 14 of 20 sheets; cancelled once the answer was unambiguous"
+  },
+  "measured": {
+    "admission_reader_A": 0.142,
+    "admission_reader_B": 0.036,
+    "sheets_read_A": 12,
+    "sheets_read_B": 14,
+    "lines_written_A": 17,
+    "lines_written_B": 5,
+    "slots_read_by_both": 3,
+    "reader_to_reader_cer_median": 0.019,
+    "reader_to_reader_cer_mean": 0.014,
+    "exact_match_slots": 1,
+    "exact_match_of_slot_pairs": 0.059,
+    "observed_reader_rate_sheets_per_minute": 0.29,
+    "historical_engine_rate_lines_per_hour": 950,
+    "observed_rate_lines_per_hour": 35
+  },
+  "finding": "QUALITY IS NOT THE PROBLEM, COVERAGE IS. Where both readers transcribed the same crop the two readings differ by a median of 1.9 percent CER, well inside the 3 percent bar. But the readers almost never both produce a reading for the same crop: 3 shared readings out of 120 and 140 crops read, and 1 exact match in 17 slot pairs. Each reader refuses a different, large majority of the crops.",
+  "verdict": "The pseudo-label path on the held pool is CLOSED. The premise of ~3M candidate lines at ~15 per page does not survive the filter: at a ~2.5 percent joint keep rate the 222k pages yield tens of thousands of lines, not millions, and the reader cost per kept line is roughly 40x the historical engine rate.",
+  "consequence": "The paid tier cannot be built on volume from this pool. It has to be built from (a) the proven boundary-repair recipe on newspaper data and (b) licence-gated UTRSet rows, now 6,461 usable after widening the density band from 4.0-5.0 to 4.0-7.0 (corpus 6,871 -> 10,714 rows).",
+  "caveats": [
+    "20 items is a sample and it was drawn without first proving each item legible; a pool restricted to books that already read well would score better.",
+    "exact-match is a strict filter; the 1.9 percent CER shows near-matches are real and a CER threshold of 10 percent would keep more pairs than exact matching does.",
+    "readers were cancelled mid-tranche, so admission figures rest on 12-14 sheets, not 20."
+  ]
+}

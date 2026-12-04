@@ -113,21 +113,23 @@ def to_pil(value: Any) -> Image.Image:
     raise TypeError(f"unsupported image value: {type(value).__name__}")
 
 
-def preprocess(image: Image.Image, img_w: int) -> torch.Tensor | None:
-    """L, mirror, height IMG_H keeping aspect, pad right with white. None if too wide."""
+def preprocess(image: Image.Image, img_w: int, img_h: int = IMG_H) -> torch.Tensor | None:
+    """L, mirror, height img_h keeping aspect, pad right with white. None if too wide."""
     gray = image.convert("L").transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     w, h = gray.size
-    new_w = max(1, round(IMG_H * w / h))
+    new_w = max(1, round(img_h * w / h))
     if new_w > img_w:
         return None
-    gray = gray.resize((new_w, IMG_H), Image.Resampling.BICUBIC)
-    canvas = Image.new("L", (img_w, IMG_H), 255)
+    gray = gray.resize((new_w, img_h), Image.Resampling.BICUBIC)
+    canvas = Image.new("L", (img_w, img_h), 255)
     canvas.paste(gray, (0, 0))
     return torch.from_numpy(np.asarray(canvas, dtype=np.float32) / 255.0).unsqueeze(0)
 
 
-def make_sample(image: Any, text: str, img_w: int, index: dict[str, int]) -> Sample | None:
-    tensor = preprocess(to_pil(image), img_w)
+def make_sample(
+    image: Any, text: str, img_w: int, index: dict[str, int], img_h: int = IMG_H
+) -> Sample | None:
+    tensor = preprocess(to_pil(image), img_w, img_h)
     if tensor is None:
         return None
     ref = str(text).strip()
