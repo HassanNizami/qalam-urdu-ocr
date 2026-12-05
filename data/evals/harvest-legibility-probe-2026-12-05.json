@@ -143,5 +143,33 @@
     ],
     "reading": "the reservoir is far larger than the conf-filtered estimate of 3,661: about 14,095 candidate crops across 202 books, roughly 12x the 1,150 private rows already in the corpus",
     "caveat": "tight share per book is only 0.17-0.43 even in the leaders, so admission still has to be measured, not assumed"
+  },
+  "crop_filter_calibration": {
+    "question": "can a metadata-only filter (no page images) pick single-line crops from the stored 160 px harvest crops?",
+    "measured_on": "a 10-crop sheet, one crop from each of 10 different books, chosen from the filtered pool",
+    "loose_filter": {
+      "rule": "stored_h >= 150, 700 <= stored_w <= 1100, 5-14 words, dev books and used rows excluded",
+      "crops": 16954
+    },
+    "median_band_filter": {
+      "rule": "loose + page-space box height within 0.75-1.25 of the book's median line height",
+      "books": 25,
+      "crops": 1935,
+      "admission_by_eye": "about 6 of 10 usable"
+    },
+    "strict_percentile_filter": {
+      "rule": "loose + page-space box height <= 1.3 x the book's 20th-percentile line height",
+      "books": 4,
+      "crops": 276,
+      "verdict": "over-corrects: legitimate body lines vary in height, so a low percentile cuts most of them"
+    },
+    "failure_modes_seen": [
+      "a heading set inside ornamental rules (reject)",
+      "boxes straddling two lines, cut mid-line (reject)",
+      "a faint or blurry line (marginal)",
+      "a line with a page rule touching its baseline (usable)"
+    ],
+    "decision": "do NOT chase a perfect geometric filter. Feed the 1,935 median-band crops through the labelling engine and let two-reader agreement reject the bad ones - that gate already keeps only ~80 % and it judges legibility, which geometry cannot.",
+    "expected_yield": "roughly 1,000-1,400 usable lines across 25 books, which would roughly double the 1,150 private rows already in the corpus"
   }
 }
