@@ -50,8 +50,16 @@
       "p75": 5.35,
       "p95": 7.72
     },
-    "finding": "Every UNB line sits ABOVE the 95th percentile of our training distribution. UNB p25 (7.36) is practically at our p95 (7.72), and its median is 1.9x our median."
+    "finding": "Every UNB line sits ABOVE the 95th percentile of our training distribution. UNB p25 (7.36) is practically at our p95 (7.72), and its median is 1.9x our median.",
+    "status": "measurement stands, but the causal claim built on it is withdrawn - see density_hypothesis_test"
   },
-  "revised_root_cause": "Aspect and density distribution shift, not resolution alone. The model has never seen lines with this much horizontal room per character at 32 px height. That predicts exactly the failure mode observed: sparse, spaced-out fragments and isolated letters rather than fluent words.",
-  "fix_implied": "Train on wide/sparse lines. UNB-829 supplies them (~8,700 lines once cut), or widen existing lines. Density augmentation around 7-9 px/char is the specific band to cover. This also means our own density band 4.0-5.0 was fitted far too narrowly for generalisation."
+  "revised_root_cause": "WITHHELD. The density-shift explanation did not survive its own test. What is established: the model fails on UNB-829 (~85 % block CER), the failure is in recognition not layout, and horizontal rescaling does not fix it. The likeliest remaining cause is insufficient stroke detail at 504 px page width, which is testable by upscaling the source pages rather than the crops.",
+  "fix_implied": "Train on wide/sparse lines. UNB-829 supplies them (~8,700 lines once cut), or widen existing lines. Density augmentation around 7-9 px/char is the specific band to cover. This also means our own density band 4.0-5.0 was fitted far too narrowly for generalisation.",
+  "density_hypothesis_test": {
+    "design": "perturbation test on 40 eval lines: decode each line at its native density, then again after horizontally rescaling it to 4.30 px/char, our training median",
+    "native_density_cer": 0.769,
+    "rescaled_to_training_density_cer": 0.858,
+    "verdict": "FALSIFIED. Moving the lines INTO our training density band made the CER worse by 8.9 points, not better. The density-shift explanation recorded earlier is withdrawn.",
+    "what_remains": "The failure is genuine recognition failure that horizontal rescaling cannot fix, which points at loss of fine stroke detail in the source scan (504 px page width) rather than at character spacing. Resampling cannot recover detail that was never captured."
+  }
 }
