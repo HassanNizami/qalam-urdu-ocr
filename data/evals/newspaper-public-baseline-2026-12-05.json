@@ -15,5 +15,16 @@
   },
   "verdict": "The newspaper specialist does NOT generalise to this public benchmark: 85.24 % macro CER, 99.79 % WER, and a len_ratio of 0.167 meaning it emits about one sixth of the reference length. That is not a degraded transcription, it is character soup.",
   "what_this_replaces": "The retired 20.64 % line-level figure, which was in-sample. There is now exactly one quotable newspaper number and it is 85.24 % on an external benchmark.",
-  "unresolved": "Whether the cause is scan quality (504 px page width), typography, or the model never having seen these layouts. The density explanation was already falsified by its own perturbation test. The unb-dense arm is queued to answer learnability directly."
+  "unresolved": "Whether the cause is scan quality (504 px page width), typography, or the model never having seen these layouts. The density explanation was already falsified by its own perturbation test. The unb-dense arm is queued to answer learnability directly.",
+  "failure_shape": {
+    "blocks": 829,
+    "empty_hypotheses": 0,
+    "hypothesis_length_p50": 71,
+    "reference_length_p50": 454,
+    "length_ratio_p50": 0.17,
+    "lines_decoded_per_block_p50": 9,
+    "reference_lines_per_block_p50": 11,
+    "reading": "Segmentation is broadly right (9 vs 11 lines). The failure is per line: about 8 characters emitted where the reference has about 41. The recogniser produces a few letters per line and then blanks out, which is the signature of crops it cannot resolve at all, not of a layout or ordering bug."
+  },
+  "what_this_rules_out": "Layout/segmentation error (line counts nearly match) and empty output (zero empty hypotheses). What remains is per-character illegibility on these scans."
 }
