@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-05",
+  "what": "FIRST executed Pro newspaper run (v6, 36,000 steps) with a printed paired bootstrap",
+  "kernel": "hassannizami2012/qalam-pro-news-ipynb v3",
+  "wall_gpu_hours": 1.04,
+  "split": {
+    "train": 8843,
+    "dev": 976
+  },
+  "reference": {
+    "name": "ref400",
+    "rows": 400,
+    "missing_images": 0,
+    "scored": 400,
+    "caveat": "this reference is IN-SAMPLE for the base model - the fine-tune pool contains all 400 images - so both absolute numbers are inflated. The DELTA is still a fair relative comparison because both arms share the contamination."
+  },
+  "base_micro_cer": 20.19,
+  "pro_micro_cer": 17.79,
+  "delta_micro_cer": -2.3919,
+  "base_micro_wer": 46.12,
+  "pro_micro_wer": 38.79,
+  "paired_bootstrap": {
+    "n_pairs": 400,
+    "mean_delta_points": -2.0606,
+    "ci_low": -2.5254,
+    "ci_high": -1.5944,
+    "excludes_zero": true
+  },
+  "ship_rule_verdict": "FAIL. The rule needs a 95 % lower bound of at least 3 points; the measured lower bound is 1.59 points. The gain is real - the interval excludes zero - but it is too small to claim a tier gap.",
+  "note_on_prior_numbers": "v5 (9,000 steps) reported -3.19 micro on a 200-line reference. This run used the 400-line reference, so the two deltas are not directly comparable. What is comparable: 36,000 steps did NOT push the delta past 3 points on this reference."
+}
