@@ -1,0 +1,53 @@
+{
+  "name": "unb-dense",
+  "date": "2026-12-05",
+  "kernel": "hassannizami2012/qalam-unb-dense",
+  "headline": "Newspaper archival gap: 84.82 -> 18.80 % macro CER on 350 held-out UNB lines, from 4,000 steps on 3,882 UNB train lines",
+  "verdict": "The archival failure was DOMAIN COVERAGE, not a model defect. One 4k-step fine-tune on in-domain data closed 66 points.",
+  "recipe": {
+    "steps": 4000,
+    "batch": 8,
+    "lr": 0.00003,
+    "init": "qalam-3-newspaper-70m.pt from dataset qalam-news-v3-ckpt",
+    "max_hours": 3,
+    "decoder": "greedy",
+    "img": "32 px lines, --no-segment"
+  },
+  "data": {
+    "dataset": "qalam-unb-density-lines",
+    "train": 3882,
+    "eval": 350,
+    "note": "the density-lines dataset carries the same split as data/unb-lines"
+  },
+  "results": {
+    "base_macro_cer": 84.82,
+    "tuned_macro_cer": 18.8,
+    "delta_points": -66.02,
+    "blocks": 350,
+    "val_curve": {
+      "500": 28.35,
+      "1000": 23.6,
+      "1500": 21.37,
+      "2000": 19.9,
+      "2500": 18.87,
+      "3000": 18.49,
+      "3500": 18.35,
+      "4000": 18.41
+    },
+    "converged": "best 18.35 at step 3,500, flat at 4,000"
+  },
+  "cross_validation": {
+    "note": "the base number independently reproduces my CPU measurement on the same 350 held-out lines (83.69 % on the first 40), which was run separately with a different code path and no GPU",
+    "agreement_points": 1.13
+  },
+  "what_this_does_NOT_show": {
+    "modern_newspaper": "the tuned model was never scored on modern lines, so forgetting is UNKNOWN. A model that wins archival and loses modern does not ship.",
+    "checkpoint": "DELETED by the kernel after scoring ('checkpoint deleted to keep the archive small'), so it cannot be shipped or re-used. Any follow-up must keep it.",
+    "benchmark_status": "UNB is 1930s-40s typography. It is a clean held-out benchmark but it is not the modern newspaper target."
+  },
+  "why_the_base_number_was_so_bad": {
+    "earlier_finding": "the newspaper specialist scores 18.83 % on our own modern gold lines and 84.82 % on UNB. Same architecture, same pipeline, same day.",
+    "explanation": "the model had never seen this typography. 3,882 in-domain lines were enough to fix it, which rules out the checkpoint being broken, the crops being bad, or the segmenter being at fault - all three were suspected and tested on 2026-12-05."
+  },
+  "next": "the combined arm (pro-news-archival) is queued and trains on 9,819 modern realigned lines + 3,882 UNB lines, then scores BOTH held-out sets in one run. That is the shipping candidate; this arm only proves the gap is closable."
+}
