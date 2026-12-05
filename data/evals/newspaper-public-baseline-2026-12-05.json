@@ -26,5 +26,27 @@
     "reference_lines_per_block_p50": 11,
     "reading": "Segmentation is broadly right (9 vs 11 lines). The failure is per line: about 8 characters emitted where the reference has about 41. The recogniser produces a few letters per line and then blanks out, which is the signature of crops it cannot resolve at all, not of a layout or ordering bug."
   },
-  "what_this_rules_out": "Layout/segmentation error (line counts nearly match) and empty output (zero empty hypotheses). What remains is per-character illegibility on these scans."
+  "what_this_rules_out": "Layout/segmentation error (line counts nearly match) and empty output (zero empty hypotheses). What remains is per-character illegibility on these scans.",
+  "ink_coverage_check": {
+    "metric": "fraction of dark pixels after resizing each crop to 64x32 greyscale",
+    "unb_829_lines": {
+      "n": 250,
+      "p25": 0.135,
+      "p50": 0.146,
+      "p75": 0.158
+    },
+    "our_print_pool": {
+      "n": 250,
+      "p25": 0.125,
+      "p50": 0.167,
+      "p75": 0.323
+    },
+    "verdict": "NEGATIVE. UNB ink sits inside our lower range rather than outside it, so ink coverage does not explain the failure. Our pool is far WIDER (up to 0.323) while UNB is a narrow band around 0.146, which is more consistent with uniformly faint strokes than with too little ink."
+  },
+  "explanations_ruled_out": [
+    "layout/segmentation (line counts nearly match)",
+    "empty output (zero empty hypotheses)",
+    "horizontal density (perturbation made it worse)",
+    "ink coverage (UNB sits inside our range)"
+  ]
 }
