@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-05",
+  "what": "FINAL honest newspaper baseline: the OS newspaper specialist on the public UNB-829 benchmark, all 829 blocks",
+  "checkpoint": "data/models/qalam-3-newspaper-70m.pt",
+  "benchmark": "ULRs/Urdu-Newspaper-Benchmark, 829 modern Urdu newspaper blocks, HR images, no licence declared",
+  "cleanliness": "our newspaper fine-tune pool shares 0 of 829 blocks and 0 of 9682 lines with this benchmark",
+  "measured": {
+    "blocks": 829,
+    "macro_cer": 85.24,
+    "macro_wer": 99.79,
+    "len_ratio": 0.167,
+    "mean_lines_per_block": 11.14,
+    "seconds_per_block": 13.42,
+    "mode": "page"
+  },
+  "verdict": "The newspaper specialist does NOT generalise to this public benchmark: 85.24 % macro CER, 99.79 % WER, and a len_ratio of 0.167 meaning it emits about one sixth of the reference length. That is not a degraded transcription, it is character soup.",
+  "what_this_replaces": "The retired 20.64 % line-level figure, which was in-sample. There is now exactly one quotable newspaper number and it is 85.24 % on an external benchmark.",
+  "unresolved": "Whether the cause is scan quality (504 px page width), typography, or the model never having seen these layouts. The density explanation was already falsified by its own perturbation test. The unb-dense arm is queued to answer learnability directly."
+}
