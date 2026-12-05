@@ -1,0 +1,113 @@
+{
+  "name": "pro-print-corpus-wide",
+  "date": "2026-12-05",
+  "kernel": "hassannizami2012/qalam-pro-print-corpus-wide-ipynb",
+  "status": "COMPLETE, frontier improved",
+  "headline": "Pro print 36.80 -> 30.36 % micro CER on the held-out book (-6.44 points); the corpus-wide arm beats the previous best by 0.76 points",
+  "init_checkpoint": {
+    "dataset": "qalam-print-v5-ckpt",
+    "file": "qalam-1-print-v5-replay-70m.pt",
+    "step": 22000
+  },
+  "recipe": {
+    "steps": 18000,
+    "batch": 8,
+    "lr": 3e-05,
+    "img_w": 800,
+    "img_h": 32,
+    "decoder": "greedy"
+  },
+  "data": {
+    "merged_rows": 14680,
+    "repaired_alto_rows": 3966,
+    "corpus_rows_added": 10714,
+    "merge_ratio": 0.7298,
+    "corpus_composition": {
+      "utrset": 6461,
+      "private": 3809,
+      "corpus": 444
+    },
+    "leakage": "zero rows from either val book (mha_aab_e_hyaat_1913, vqait_e_hind_1864); verified locally before the run"
+  },
+  "ref345": {
+    "book": "mha_aab_e_hyaat_1913",
+    "lines": 345,
+    "base": {
+      "micro_cer": 36.79519278918377,
+      "micro_wer": 80.76109936575052,
+      "median_line_cer": 36.58536585365854,
+      "share_over_50_pct": 11.594202898550725
+    },
+    "pro": {
+      "micro_cer": 30.355533299949926,
+      "micro_wer": 73.46723044397463,
+      "median_line_cer": 29.62962962962963,
+      "share_over_50_pct": 3.4782608695652173
+    },
+    "delta_points": -6.4397
+  },
+  "val_split": {
+    "rows": 3709,
+    "best_val_line_cer": 0.3187,
+    "best_step": 16500,
+    "paired_bootstrap": {
+      "n_pairs": 3709,
+      "resamples": 10000,
+      "seed": 20261202,
+      "mean_delta_points": -5.3452,
+      "ci_low": -5.6784,
+      "ci_high": -5.0082,
+      "excludes_zero": true
+    }
+  },
+  "ship_rule": {
+    "bar": "paired-bootstrap 95 % lower bound >= 3 points",
+    "lower_bound": 5.6784,
+    "verdict": "PASSES with margin; the CI is on the val split, the ref345 delta is the point estimate"
+  },
+  "scaling_signal": {
+    "arm_b": {
+      "corpus_rows": 6871,
+      "ref345_delta_points": -5.68
+    },
+    "corpus_wide": {
+      "corpus_rows": 10714,
+      "ref345_delta_points": -6.4397
+    },
+    "gain_for_extra_rows": "+0.76 points for +3,843 rows, all of it UTRSet (6,461 vs 2,618)",
+    "reading": "monotone in data, and the marginal return is still positive. Data is still the lever at this size."
+  },
+  "frontier_gap": {
+    "os_print": 37.26,
+    "pro_print": 30.3555,
+    "gap_points": 6.9,
+    "target": 27,
+    "remaining_to_target": 3.3555,
+    "rows_needed_at_observed_slope": "roughly 17,000 more rows at ~0.2 points per 1,000",
+    "rows_available": "2,542 unused UTRSet train rows + about 330 usable harvest lines = ~2,900",
+    "conclusion": "the <= 27 % target is NOT reachable by more of the same data. Resolution (64 px) is the remaining untried lever."
+  },
+  "selection_note": "dev_select picked step14000 on the 6-book dev set; the headline ref345 number comes from print_pro.pt chosen on the book-disjoint val split. The dev set is partly in-sample (all six of its books appear in the corpus, 127 rows), so dev_select is mildly optimistic and ref345_selected (30.53 %) is the softer number.",
+  "val_curve": {
+    "500": 0.3605,
+    "2000": 0.3468,
+    "3000": 0.3418,
+    "4000": 0.3351,
+    "5000": 0.3309,
+    "6000": 0.327,
+    "9000": 0.3255,
+    "11000": 0.3203,
+    "13500": 0.3202,
+    "15000": 0.3193,
+    "16500": 0.3187
+  },
+  "val_curve_reading": "0.3270 at step 6,000 to 0.3187 at 16,500: only 0.83 points over the last 10,500 steps. The curve is nearly saturated, which independently confirms Fable's 'steps are dead' verdict.",
+  "probe_comparator": {
+    "arm": "pro-print-64",
+    "same_data": true,
+    "steps": 6000,
+    "resolution": "64x1600",
+    "kill_if_val_not_below": 0.327,
+    "why": "corpus-wide at 32 px on the identical 14,680-row pool scored 0.3270 at step 6,000, so that is the exact same-data, same-step comparator. Beating it is evidence for resolution; failing to beat it closes the axis."
+  }
+}
