@@ -169,7 +169,23 @@
       "a faint or blurry line (marginal)",
       "a line with a page rule touching its baseline (usable)"
     ],
-    "decision": "do NOT chase a perfect geometric filter. Feed the 1,935 median-band crops through the labelling engine and let two-reader agreement reject the bad ones - that gate already keeps only ~80 % and it judges legibility, which geometry cannot.",
-    "expected_yield": "roughly 1,000-1,400 usable lines across 25 books, which would roughly double the 1,150 private rows already in the corpus"
-  }
+    "decision": "geometry filters cannot predict legibility, and this is the concrete proof: al-zehra passes stored_h, stored_w, word-count and the per-book height band, and is still ~75 % unusable. Sample-read EVERY book before spending reader hours on it, and drop any book whose sample admits under half. The standing prompt's cheap-legibility-probe rule exists for exactly this reason and I under-applied it.",
+    "expected_yield": "roughly 1,000-1,400 usable lines across 25 books, which would roughly double the 1,150 private rows already in the corpus",
+    "five_pool_book_sheet": {
+      "test": "batch-01 sheet-0001: 10 crops from al-zehra-by-syed-aulaad-haider-foq-bilgrami, the largest source in the pool (161 crops), taken by taking every nth row so it is not cherry-picked",
+      "result": "only 2-3 of 10 are reliably transcribable",
+      "why": "heavy ink bleed, degraded print, words running together, page rules cutting into the crop. The geometry is perfect and the legibility is poor.",
+      "correction": "my earlier 'about 60 % usable' figure came from a probe sheet that was mostly al-faqeeh periodical issues, which are much cleaner. Do NOT generalise it to the pool.",
+      "revised_yield": "the realistic yield from the whole 1,935-crop pool is probably 300-500 lines, not 1,000-1,400"
+    }
+  },
+  "books_that_sampled_clean": [
+    "al-faqeeh-shumara issues (periodical, both 1924 and 1925)",
+    "TozakyTaimouri",
+    "1924-september-al-faqeeh",
+    "20240523_20240523_0817"
+  ],
+  "books_that_sampled_poor": [
+    "al-zehra-by-syed-aulaad-haider-foq-bilgrami (largest source, ~25 % admission)"
+  ]
 }
