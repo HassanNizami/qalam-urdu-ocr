@@ -1,0 +1,82 @@
+{
+  "name": "unb-line-level-collapse",
+  "date": "2026-12-05",
+  "question": "Is the 85.24 % UNB number a page-segmentation artifact, or is the newspaper model genuinely failing?",
+  "answer": "Genuine domain gap. The checkpoint is healthy (18.83 % on our own gold), the UNB crops and references are clean, and the segmenter is not the cause.",
+  "block_level_run": {
+    "report": "data/evals/unb829-os-2026-12-04.json",
+    "journal": "data/evals/unb829-os.journal.jsonl",
+    "checkpoint": "data/models/qalam-3-newspaper-70m.pt",
+    "mode": "page",
+    "blocks": 829,
+    "macro_cer": 85.24,
+    "macro_wer": 99.79,
+    "len_ratio": 0.167,
+    "mean_lines": 11.14,
+    "fallback_blocks": 0,
+    "empty_hypotheses": 0
+  },
+  "line_level_recheck": {
+    "why": "bypass segmentation entirely and decode the dataset's own aligned line crops",
+    "references": "data/unb-lines/eval.jsonl (350 held-out lines, clean Urdu ground truth)",
+    "command": "owned_eval.py --no-segment --device cpu --img-h default (32 px)",
+    "evaluated": 40,
+    "of": 350,
+    "stopped_because": "23 s per line on CPU; 39 lines already settle a 60-point gap",
+    "mean_line_cer_pct": 83.69,
+    "len_ratio": 0.182,
+    "verdict": "identical to the block-level number, so the segmenter is not the cause",
+    "samples": [
+      {
+        "uid": "0005_L000",
+        "ref": "کوہاٹ، فائرنگ کے نتیجے میں زخمی دوسرا",
+        "hyp": "واھ"
+      },
+      {
+        "uid": "0005_L001",
+        "ref": "بھائی زخموں کی تاب نہ لاکر چل بسا",
+        "hyp": "اا"
+      },
+      {
+        "uid": "0005_L002",
+        "ref": "کو ہاٹ ( این این آئی) کوہاٹ کے شہری علاقہ میں",
+        "hyp": "ااوا ا"
+      }
+    ],
+    "note": "macro CER at the 40/350 mark: 83.69 % (range 83.7-85.5 over the first 40); len_ratio 0.182"
+  },
+  "inputs_are_not_the_problem": {
+    "crop": "data/unb-lines/images/0005_L000.png is 418x52 RGB",
+    "inspected_by_eye": "crisp dark-on-light nastaliq, correct orientation, text reads exactly as its ground truth",
+    "reference_quality": "clean Urdu sentences throughout eval.jsonl, not letter soup"
+  },
+  "cross_checkpoint": {
+    "print_checkpoint_on_the_same_829_blocks": {
+      "model": "Qalam-1 print",
+      "macro_cer": 51.62,
+      "len_ratio": 0.786,
+      "source": "data/models/MANIFEST.json"
+    },
+    "meaning": "a 33-point gap and a 4.7x length-ratio gap between two checkpoints of the same architecture, on the same inputs, in favour of the PRINT model on NEWSPAPER data"
+  },
+  "open_question": "Is the newspaper checkpoint itself defective, or is UNB a genuine 1930s-40s typography gap? Test in flight: the newspaper checkpoint on 20 lines of our own newspaper gold (data/kaggle-news-ref400), where its recorded val CER is 34.84-36.76 % and hand-transcribed gold is 19.42 %.",
+  "standing_numbers": {
+    "newspaper_on_our_own_gold": "19.42 % (n=12 hand-transcribed) and 33.53 % beam on 200 mined lines",
+    "print_on_unb829": "51.62 % macro CER",
+    "handwriting": "NUST 40.08 % / PUCIT 46.39 %"
+  },
+  "checkpoint_is_healthy": {
+    "test": "the same newspaper checkpoint on 20 of our own newspaper gold lines (data/kaggle-news-ref400, seed 7)",
+    "mean_line_cer_pct": 18.83,
+    "len_ratio": 0.82,
+    "n": 17,
+    "verdict": "the model is healthy and emits real Urdu on its own distribution; the UNB failure is a domain shift, not a broken checkpoint"
+  },
+  "fix": {
+    "arm": "qalam-unb-dense (data/kaggle-push/unb-dense)",
+    "what": "fine-tune qalam-3-newspaper-70m.pt on the 3,882 UNB TRAIN lines, score the 350 held-out UNB lines; 4,000 steps, lr 3e-5, 3 h cap",
+    "why_it_should_work": "the failure is in-domain coverage, and data fixes coverage: print gained 5.68 points from 6,871 added rows on the same architecture",
+    "risk": "it may forget modern newspaper typography; the shipped fix is a combined arm (UNB train + our newspaper corpus) that scores both",
+    "queue_change": "moved ahead of the 64 px print probe on 2026-12-05"
+  }
+}

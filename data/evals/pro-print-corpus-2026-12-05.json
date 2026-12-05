@@ -1,0 +1,140 @@
+{
+  "name": "pro-print-corpus",
+  "date": "2026-12-05",
+  "kernel": "hassannizami2012/qalam-pro-print-corpus-ipynb",
+  "kernel_version": 3,
+  "repo_commit": "29d647bb1842c2d569865d51d14e0a78f7bdd223",
+  "status": "GAIN_CONFIRMED_CI_ON_VAL_SPLIT_ONLY",
+  "headline": "Pro print: 36.80 -> 31.12 % micro CER on the 345-line held-out book mha_aab_e_hyaat_1913 (-5.68 points)",
+  "init_checkpoint": {
+    "dataset": "qalam-print-v5-ckpt",
+    "file": "qalam-1-print-v5-replay-70m.pt",
+    "bytes": 280595453,
+    "step": 22000
+  },
+  "recipe": {
+    "steps": 18000,
+    "batch": 8,
+    "lr": 0.00003,
+    "img_w": 800,
+    "img_h": 32,
+    "note": "no --img-h in this kernel, so 32 px is the pipeline default; the 160 px source crops are downscaled 5x",
+    "decoder": "greedy",
+    "amp": true,
+    "backbone": "hrnet_w48"
+  },
+  "data": {
+    "train_rows_total": 10837,
+    "repaired_alto_rows": 3966,
+    "corpus_rows_added": 6871,
+    "merge_ratio": 0.634,
+    "corpus_composition": {
+      "private": 3809,
+      "utrset": 2618,
+      "corpus": 444
+    },
+    "corpus_source_file": "data/kaggle-print-corpus-v2/corpus.jsonl",
+    "leakage_audit": {
+      "checked": "2026-12-05, locally, on all 6871 rows",
+      "val_books": [
+        "mha_aab_e_hyaat_1913",
+        "vqait_e_hind_1864"
+      ],
+      "rows_from_val_books": 0,
+      "result": "clean; image paths are crops/<archive-item>/... and none names either held-out book"
+    }
+  },
+  "repair_is_a_noop": {
+    "rows": 5196,
+    "kept": 3966,
+    "shifted": 5,
+    "dropped": 1230,
+    "mean_cer_before_pct": 17.52,
+    "mean_cer_after_pct": 17.49,
+    "conclusion": "boundary repair moves the labels by 0.03 points; it cannot be the cause of the gain and is not a lever"
+  },
+  "ref345": {
+    "book": "mha_aab_e_hyaat_1913",
+    "lines": 345,
+    "reference_own_error_pct": "4-6",
+    "base": {
+      "micro_cer": 36.79519278918377,
+      "micro_wer": 80.76109936575052,
+      "median_line_cer": 36.58536585365854,
+      "share_over_50_pct": 11.594202898550725
+    },
+    "pro": {
+      "micro_cer": 31.11667501251878,
+      "micro_wer": 73.40380549682875,
+      "median_line_cer": 30.64516129032258,
+      "share_over_50_pct": 5.217391304347826
+    },
+    "delta_points": -5.6785,
+    "paired_bootstrap": "NOT COMPUTED — the kernel bootstrapped the val split, not these 345 lines"
+  },
+  "val_split": {
+    "rows": 3709,
+    "books": [
+      "mha_aab_e_hyaat_1913",
+      "vqait_e_hind_1864"
+    ],
+    "line_cer_curve": {
+      "step_500": 36.43,
+      "step_9000": 32.71,
+      "step_13500": 32.57,
+      "step_16500": 32.51,
+      "step_18000": 32.55
+    },
+    "paired_bootstrap": {
+      "n_pairs": 3709,
+      "resamples": 10000,
+      "seed": 20261202,
+      "mean_delta_points": -4.7599,
+      "ci_low": -5.0642,
+      "ci_high": -4.4655,
+      "excludes_zero": true
+    }
+  },
+  "ship_rule": {
+    "bar": "paired-bootstrap 95 % lower bound >= 3 points",
+    "val_split_lower_bound": 5.0642,
+    "val_split_verdict": "PASSES",
+    "ref345_verdict": "UNDECIDED — no CI exists on the 345 lines; must be computed before the print claim is published"
+  },
+  "selection_artifact": {
+    "dev_rows": 386,
+    "dev_books": [
+      "1885_20230401",
+      "1924-january-al-faqeeh-shumara-number-001-merajuddin-ahmad-naqshbandi-1925",
+      "20211029_20211029_0356",
+      "McGillLibrary-rbsc_isl_nigaristan-i-rahat_PK6463G4N31891899-15641",
+      "abibaqaishr00ishruoft",
+      "alarbanftkdadala00ubai"
+    ],
+    "dev_macro_cer_pct": 56.95,
+    "finding": "this is NOT the val split; it is six unrelated books, several Arabic-language. It sits 26 points above the Urdu book. Do not read it as a print number and do not select checkpoints on it."
+  },
+  "cancelled_arm": {
+    "arms": "pro-print-ipynb (repair-only control)",
+    "reason": "repair is a measured no-op (5 of 3966 rows shifted), so the control could not attribute the gain",
+    "method": "kaggle kernels push -p <dir> --no-run cancels a QUEUED run; it went COMPLETE with 8 lines of nbconvert and never trained",
+    "consequence": "the claim is base-vs-pro. No claim is made that the corpus ALONE causes the gain."
+  },
+  "consult": {
+    "model": "claude-fable-5-2",
+    "verdict": "SHIP_WITH_FIXES",
+    "lever_order": [
+      "resolution 64 px x 1600 (E1, 6000-step probe)",
+      "more labelled rows at the winning resolution (E2, staged 10714 rows)",
+      "breadth over many books at 100-200 lines each (E3)"
+    ],
+    "closed": "more steps — 0.02 points per 1000 steps means another 18k buys ~0.4 points",
+    "ceiling_estimate": "26-28 % at 32 px with data alone; 22-25 % with 64 px plus breadth",
+    "blockers": [
+      "do not select on the 6-book dev set",
+      "compute the ref345 CI before publishing"
+    ]
+  },
+  "next": "pro-print-64 probe: init from the pro checkpoint, 64x1600, 6000 steps, 2.8 h cap, kill if internal val is not under 32.5 % by step 6000",
+  "gpu_hours_remaining_at_run": 25.63
+}

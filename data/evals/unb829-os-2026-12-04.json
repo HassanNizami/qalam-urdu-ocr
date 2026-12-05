@@ -1,0 +1,15 @@
+{
+  "checkpoint": "data/models/qalam-3-newspaper-70m.pt",
+  "blocks": 829,
+  "macro_cer": 85.24,
+  "macro_wer": 99.79,
+  "len_ratio": 0.167,
+  "s_per_block": 13.42,
+  "mode": "page",
+  "mean_lines": 11.14,
+  "fallback_blocks": 0,
+  "decoder": {
+    "type": "greedy"
+  },
+  "journal": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/evals/unb829-os.journal.jsonl"
+}
