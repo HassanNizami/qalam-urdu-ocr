@@ -177,7 +177,38 @@
       "why": "heavy ink bleed, degraded print, words running together, page rules cutting into the crop. The geometry is perfect and the legibility is poor.",
       "correction": "my earlier 'about 60 % usable' figure came from a probe sheet that was mostly al-faqeeh periodical issues, which are much cleaner. Do NOT generalise it to the pool.",
       "revised_yield": "the realistic yield from the whole 1,935-crop pool is probably 300-500 lines, not 1,000-1,400"
-    }
+    },
+    "per_book_probe": {
+      "method": "12 crops, 2 from each of 6 print-type books in the pool, taken at the 1/3 and 2/3 positions of each book (not cherry-picked); al-zehra excluded because it was already measured at ~25 %",
+      "admission_by_eye": "about 9 of 12 usable",
+      "good": [
+        "03_20200206khamkhanajaved-lalasriram-volume3",
+        "TarikhEImamEShafei",
+        "ShabhaeyPeshawar2of2",
+        "20211227_20211227_0537",
+        "Muqaddamaaurcase",
+        "KHAZEENAEMUAARIF"
+      ],
+      "bad": [
+        "al-zehra-by-syed-aulaad-haider-foq-bilgrami (25 %)"
+      ],
+      "failure_modes": [
+        "a crop that is only rule marks and a date, no text line",
+        "a bordered box of very small text",
+        "a line clipped at the left margin"
+      ],
+      "corrected_reading": "the pool is viable - al-zehra is the outlier, not the rule. Excluding it, the six probed books hold ~443 pool crops at roughly 75 % admission, about 330 usable lines.",
+      "pool_totals": {
+        "KHAZEENAEMUAARIF": 131,
+        "03_khamkhanajaved": 92,
+        "Muqaddamaaurcase": 75,
+        "20211227_20211227_0537": 74,
+        "TarikhEImamEShafei": 71,
+        "ShabhaeyPeshawar2of2": "remaining"
+      },
+      "final_yield_estimate": "roughly 300-500 usable print-type lines, consistent with the earlier revised figure. NOT the 1,000-1,400 I first guessed."
+    },
+    "route": "print corpus <- the six books above; newspaper/periodical corpus <- the al-faqeeh shumara issues, which are the cleanest sources in the pool"
   },
   "books_that_sampled_clean": [
     "al-faqeeh-shumara issues (periodical, both 1924 and 1925)",
