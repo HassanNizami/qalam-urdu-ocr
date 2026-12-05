@@ -1,0 +1,98 @@
+{
+  "name": "pro-print-64",
+  "date": "2026-12-05",
+  "kernel": "hassannizami2012/qalam-pro-print-64-ipynb",
+  "verdict": "NOT PURSUED - a persistent 11-point deficit with slower convergence; the 6-hour follow-up is not worth it against a 20-hour budget",
+  "question": "Does training at 64 x 1600 recover detail that 32 x 800 loses, on the same 14,680-row pool?",
+  "config": {
+    "steps": 6000,
+    "batch": 8,
+    "lr": 0.00003,
+    "img_w": 1600,
+    "img_h": 64,
+    "max_hours": 2.8,
+    "decoder": "greedy",
+    "data": "identical to pro-print-corpus-wide: 3,966 repaired ALTO + 10,714 corpus = 14,680 rows"
+  },
+  "val_curves_at_matched_steps": {
+    "note": "same data, same seed path, same step counts; only the input geometry differs",
+    "steps": [
+      500,
+      1000,
+      2000,
+      3000,
+      4000,
+      5000,
+      6000
+    ],
+    "at_32px": [
+      36.05,
+      35.83,
+      34.68,
+      34.18,
+      33.51,
+      33.09,
+      32.7
+    ],
+    "at_64px": [
+      53.71,
+      51.24,
+      46.93,
+      45.53,
+      44.92,
+      43.71,
+      43.79
+    ],
+    "gap_points": [
+      17.66,
+      15.41,
+      12.25,
+      11.35,
+      11.41,
+      10.62,
+      11.09
+    ],
+    "reading": "the deficit is not a startup artefact that closes with steps: it sits at 10.6-12.3 points from step 2,000 onward"
+  },
+  "convergence_rate": {
+    "at_32px_points_per_1000_steps": 0.45,
+    "at_64px_points_per_1000_steps": 0.93,
+    "window": "steps 2,000 to 5,500",
+    "implication": "64 px is falling faster but from 12 points behind; closing that at 0.93 per 1,000 needs roughly 12,000 more steps, i.e. about 18,000 total and roughly 6 GPU-hours"
+  },
+  "ref345_at_64px": {
+    "base_micro_cer": 73.83074611917877,
+    "pro_micro_cer": 41.772658988482725,
+    "frontier_at_32px_micro_cer": 30.3555,
+    "penalty_vs_frontier_points": 11.42
+  },
+  "artifact_warning": {
+    "value_seen_in_the_log": "delta_points -32.06, bootstrap CI [-26.93, -25.98]",
+    "why_it_is_useless": "the BASE column is a 32 px model evaluated on 64 px inputs, so it collapses to 73.83 %. The -32 point delta measures the cost of feeding a model the wrong geometry, not a gain from resolution. It must never be quoted as an improvement.",
+    "discount": "the ref345 paired bootstrap from this run is void as a resolution claim, even though it excludes zero"
+  },
+  "kill_rule": {
+    "rule": "Fable: kill if internal val is not under 32.5 % by step 6,000",
+    "observed": 43.69,
+    "outcome": "fails by 11.2 points; not continued"
+  },
+  "correction_to_my_first_reading": {
+    "first_conclusion": "I wrote that resolution was 'closed' because the crops were upscaled from ~85 px page-space lines",
+    "why_that_was_wrong": "sampling 60 stored crops from the print corpus shows native heights clustered at 100-130 px (range 70-131 in the sample), not upscaled 85 px slivers. There is real detail at 64 px.",
+    "what_the_data_supports": "the deficit is a convergence/geometry-adaptation cost, not an information limit. So resolution is UNPROVEN, not impossible."
+  },
+  "why_not_spend_the_6_hours": {
+    "budget": "20.25 GPU-h remain and two tiers are unfinished; 18,000 steps at 64 px costs roughly 6 h, 30 % of what is left",
+    "expected_value": "the extrapolation is at best break-even: even reaching the 32 px floor around 31.9 % would not approach the 27 % target",
+    "alternative": "the same 6 hours buy the newspaper archival fix and the combined arm, where the measured gap is 65 points, not 11"
+  },
+  "consequence_for_the_tier": {
+    "data_scaling": "CLOSED - 0.2 points per 1,000 corpus rows, and only ~2,900 rows remain available (2,542 unused UTRSet + ~330 harvest lines)",
+    "resolution": "UNPROVEN - would need ~6 GPU-h to settle, at best break-even",
+    "print_frontier": 30.3555,
+    "os_print": 37.26,
+    "gap_points": 6.9,
+    "target": 27,
+    "verdict": "print stands at 30.36 % with a bootstrapped 6.9-point gap. The <= 27 % target is not reachable within this budget; it would need either the 6-hour 64 px gamble or genuinely higher-resolution scans."
+  }
+}
