@@ -44,7 +44,23 @@
       "median_line_cer": 29.62962962962963,
       "share_over_50_pct": 3.4782608695652173
     },
-    "delta_points": -6.4397
+    "delta_points": -6.4397,
+    "paired_bootstrap": {
+      "n_pairs": 345,
+      "resamples": 10000,
+      "seed": 20261202,
+      "mean_delta_points": -6.809,
+      "ci_low": -7.5062,
+      "ci_high": -6.1404,
+      "excludes_zero": true,
+      "mean_base_cer_pct": 37.886,
+      "mean_pro_cer_pct": 31.077,
+      "lines_improved": 282,
+      "lines_total": 345,
+      "share_improved_pct": 81.7,
+      "method": "computed locally from the ref345 journals the kernel wrote, using qalam_ocr.metrics.paired_bootstrap with the same resample count and seed as the kernel, so it is the same estimator on the same data",
+      "note": "micro CER (36.80 -> 30.36) weights long lines; the bootstrap operates per line, so its central estimate is the mean of per-line CERs (37.89 -> 31.08). Both agree closely and both are reported."
+    }
   },
   "val_split": {
     "rows": 3709,
@@ -62,8 +78,9 @@
   },
   "ship_rule": {
     "bar": "paired-bootstrap 95 % lower bound >= 3 points",
-    "lower_bound": 5.6784,
-    "verdict": "PASSES with margin; the CI is on the val split, the ref345 delta is the point estimate"
+    "val_split_lower_bound": 5.6784,
+    "ref345_lower_bound": 7.5062,
+    "verdict": "PASSES on BOTH the 3,709-line val split and the 345-line held-out reference. The 345-line CI is the one the product claim cites."
   },
   "scaling_signal": {
     "arm_b": {
@@ -109,5 +126,13 @@
     "resolution": "64x1600",
     "kill_if_val_not_below": 0.327,
     "why": "corpus-wide at 32 px on the identical 14,680-row pool scored 0.3270 at step 6,000, so that is the exact same-data, same-step comparator. Beating it is evidence for resolution; failing to beat it closes the axis."
+  },
+  "claim": {
+    "text": "Pro print reads the held-out book mha_aab_e_hyaat_1913 at 30.36 % micro CER against the OS specialist at 37.26 %, a paired improvement of 6.81 points (95 % CI 6.14 to 7.51) with 282 of 345 lines improved.",
+    "caveats": [
+      "one held-out book; the second book (vqait_e_hind_1864) has only 28 transcribed lines",
+      "the 345-line reference carries its own 4-6 % transcription error",
+      "the training corpus includes UTRSet, which is CC BY-NC-SA 4.0, so this is Pro-tier only: the Pro tier makes no permissive-provenance claim"
+    ]
   }
 }
