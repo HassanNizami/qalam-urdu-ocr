@@ -1,0 +1,147 @@
+{
+  "name": "harvest-legibility-probe",
+  "date": "2026-12-05",
+  "question": "Is there labelable breadth left in the harvest for the print Pro corpus, and does our own OCR confidence predict legibility?",
+  "harvest_final_state": {
+    "driver": "COMPLETE, not stalled",
+    "accepted_items": 460,
+    "holdout_items": 10,
+    "seen": 562,
+    "evidence": "data/harvest/driver-api.log repeats 'start items=460 holdout=10 seen=562' then 'DONE accepted 460 holdout 10' each tick and exits; boot_start.sh restarts it and it finds nothing new",
+    "note": "the standing prompt's '193+ of 260 items' is stale"
+  },
+  "pool": {
+    "ledger_crops": 234200,
+    "books": 497,
+    "private_rows_already_in_the_corpus": 4253,
+    "unused_crops_stored_h_150_199": 109227,
+    "unused_crops_above_200px": 0,
+    "stored_height_histogram": {
+      "150-199": 109227,
+      "100-149": 43807,
+      "50-99": 49885,
+      "0-49": 26789
+    },
+    "reading": "every harvest crop is capped near 160-174 px; there is no higher-resolution tier to draw on"
+  },
+  "shortlist": {
+    "filter": "stored_h >= 150, stored_w <= 1150, word_count >= 4, mean_conf >= 45, >= 20 such crops, dev-set books excluded",
+    "books": 99,
+    "crops": 3661
+  },
+  "probe_1_biased": {
+    "method": "one crop per book, chosen as the HIGHEST mean_conf",
+    "result": "2 of 6 looked legible, and this produced a wrong conclusion until probe 2",
+    "samples": [
+      {
+        "book": "1_20231025_20231025_1040",
+        "mean_conf": 88.5,
+        "looked": "a sliver, one letter fragment"
+      },
+      {
+        "book": "McGillLibrary-rbsc_ms-rbd-urdu-0001-17014",
+        "mean_conf": 77.17,
+        "looked": "a single vertical bar"
+      }
+    ],
+    "lesson": "max mean_conf is an ANTI-signal for a usable line crop: the highest-confidence crops are the short, well-separated fragments."
+  },
+  "probe_2_fair": {
+    "method": "same 6 books, crop chosen by GEOMETRY instead: stored_h >= 150, 600 <= stored_w <= 1150, word_count >= 6, pick the crop nearest the book's median stored width",
+    "result": "6 of 6 books are LEGIBLE",
+    "verdicts": [
+      {
+        "book": "1_20231025_20231025_1040",
+        "verdict": "legible nastaliq, one line, with a page rule intruding at the right edge"
+      },
+      {
+        "book": "AlHisasUlHiseen",
+        "verdict": "legible bold nastaliq, but the crop holds only two headline-sized words"
+      },
+      {
+        "book": "McGillLibrary-rbsc_ms-rbd-urdu-0001-17014",
+        "verdict": "legible single line on a grey scan"
+      },
+      {
+        "book": "20220220_20220220_1624",
+        "verdict": "legible, but the crop holds THREE stacked lines - boxes are too tall and never split"
+      },
+      {
+        "book": "EedawhUlAdillah",
+        "verdict": "legible, inside a decorative rule box - the crop is a heading, not body text"
+      },
+      {
+        "book": "20240523_20240523_0817",
+        "verdict": "legible, two lines per crop, top row partly damaged"
+      }
+    ],
+    "chosen_confidences": [
+      47.17,
+      53.67,
+      53,
+      33.83,
+      47.5,
+      55.44
+    ]
+  },
+  "conclusion": {
+    "breadth_is_data_capped": "FALSE - this was my wrong first reading, retracted inside the same day",
+    "what_is_actually_wrong": "line segmentation. Books are legible and scans are adequate; the boxes are multi-line, heading-only, or intruded on by page rules, and the recorder then keeps fragments because fragments score high confidence",
+    "evidence_from_geometry": {
+      "1_20231025_20231025_1040": "median stored width 21 px, 92 % of crops have aspect < 3 - the segmenter emitted vertical strips",
+      "McGillLibrary-rbsc_ms-rbd-urdu-0001-17014": "median stored height 93 px, below the 150 px gate"
+    },
+    "next_step": "metadata triage first, then a targeted re-download: filter to books whose crops are single-line (aspect >= 4, stored_h == 160, page-space box height inside a tight per-book band), label a sample, and only re-fetch pages for books that still fail.",
+    "standing_levers": [
+      "resolution: the 64x1600 kernel (queued)",
+      "re-segmentation of the existing 460-item harvest (no new data needed)",
+      "new sources: a written permission for Rekhta or Panjab Digital Library, still needing a signature"
+    ],
+    "blocker_on_resegmentation": "NO PAGE IMAGES ARE STORED. data/harvest/<book>/ holds only line crops (<book> .../0000_L001.png at 916x160) plus a .txt sibling each; 1,016 files, zero page-sized images. So boxes cannot be re-split from what is on disk - the ledger keeps page-space x/y/w/h, which is enough to DROP bad crops but not to re-cut them. Re-cutting needs the pages re-fetched from archive.org for a targeted subset, not all 460 items.",
+    "disk_layout": {
+      "files_per_book_example": 1016,
+      "example_crop_px": "916x160",
+      "sibling": ".txt per crop",
+      "pages_present": false
+    }
+  },
+  "metadata_triage": {
+    "filter": "per book >= 30 crops with 600 <= stored_w <= 1150, stored_h >= 150, and page-space box height within 35 % of the book's median (a proxy for single-line boxes); dev books and already-used rows excluded",
+    "books_passing": 202,
+    "usable_crops": 14095,
+    "top_books": [
+      {
+        "book": "al-zehra-by-syed-aulaad-haider-foq-bilgrami",
+        "crops": 326,
+        "tight_share": 0.22
+      },
+      {
+        "book": "KHAZEENAEMUAARIF",
+        "crops": 276,
+        "tight_share": 0.43
+      },
+      {
+        "book": "03_20200206khamkhanajaved-lalasriram-volume3",
+        "crops": 199,
+        "tight_share": 0.36
+      },
+      {
+        "book": "1925-february-al-faqeeh-shumara-number-008",
+        "crops": 183,
+        "tight_share": 0.22
+      },
+      {
+        "book": "AlHisasUlHiseen",
+        "crops": 159,
+        "tight_share": 0.19
+      },
+      {
+        "book": "b31366466",
+        "crops": 158,
+        "tight_share": 0.17
+      }
+    ],
+    "reading": "the reservoir is far larger than the conf-filtered estimate of 3,661: about 14,095 candidate crops across 202 books, roughly 12x the 1,150 private rows already in the corpus",
+    "caveat": "tight share per book is only 0.17-0.43 even in the leaders, so admission still has to be measured, not assumed"
+  }
+}
