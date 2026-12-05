@@ -26,3 +26,8 @@ qalam_ocr_output.jsonl
 
 # Scrape crawl state and harvested page text (regenerable, large)
 /scrape/
+
+# Environment files holding secrets (API keys) — never commit
+.env
+.env.local
+.env.*.local
