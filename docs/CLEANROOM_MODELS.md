@@ -76,3 +76,46 @@ CDLA-Permissive-1.0; ALTO historical corpus with attribution; NUST-UHWR CC BY
 Pro-descendant weights were used for the four clean-room checkpoints. The original
 Qalam code is Apache-2.0; UTRNet-derived code/weights are CC BY-NC-SA 4.0 and
 come with the separate research checkpoint.
+
+## Local disk cleanup after backup
+
+Published and verified on 2026-12-30:
+
+- GitHub: https://github.com/HassanNizami/qalam-urdu-ocr (`main`)
+- Hugging Face models: https://huggingface.co/has-niz/qalam-urdu-ocr-cleanroom
+  (four `.pt` files: remote LFS SHA256 and byte sizes matched the manifest exactly)
+- `newsprint` research checkpoint: https://huggingface.co/has-niz/qalam-urdu-ocr
+
+The transient HF staging directory was removed. Local `data/` and `logs/` were left
+untouched (repository rule). To free the remaining local project space after you are
+satisfied with the remote copies, run from the repo root:
+
+```bash
+# Dry run: shows the ~63.8 GiB of ignored/untracked data + logs that would be removed.
+# Tracked evidence under data/evals/ (~0.8 MiB) stays.
+git clean -ndx -- data logs
+git clean -fdx -- data logs
+
+# Qalam scratch artifacts (model copies/eval intermediates, ~2.3 GiB) and small
+# worker scratch copies (~0.4 GiB); the published evidence is already in the HF repo.
+rm -rf ~/.deepai-code/scratch/qalam-os-artifacts
+rm -rf ~/.deepai-code/scratch/qalam-urdu-ocr-*worker \
+       ~/.deepai-code/scratch/qalam-urdu-ocr-research \
+       ~/.deepai-code/scratch/qalam-test-tmp-mem2
+
+# Optional: inspect cached Hugging Face downloads before clearing anything shared.
+du -sh ~/.cache/huggingface/hub/*
+```
+
+Restore a working local MCP setup later with:
+
+```bash
+git clone https://github.com/HassanNizami/qalam-urdu-ocr.git
+cd qalam-urdu-ocr
+python -m venv .venv && .venv/bin/pip install -e ".[mcp,data,pdf]"
+.venv/bin/hf download has-niz/qalam-urdu-ocr-cleanroom --include "*.pt" --local-dir data/models
+export QALAM_MODELS_DIR="$PWD/data/models"
+# optional newsprint (CC BY-NC-SA research backend):
+# git clone https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition data/external/utrnet/repo
+# .venv/bin/hf download has-niz/qalam-urdu-ocr utrnet-ft-step1000.pt --local-dir data/kaggle-push/ft-ckpt
+```

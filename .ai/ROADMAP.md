@@ -256,7 +256,7 @@ All six artifacts live under `research/urdu-pro-evidence-and-sources/z0-z5-resul
 
 ## OS-PUBLISH-001 — Publish clean-room models to Hugging Face and source to GitHub
 
-**Status:** ACTIVE 2026-12-30. User asked to push the project/models to Hugging Face and GitHub so local project space can be freed.
+**Status:** COMPLETE 2026-12-30. Pushed GitHub `main` commit `df6e06e1bb9fb0fa0cdcf2962c033bdb5023ee04` (198 files, 465k lines; no data/logs/models/secrets) and published public HF repo `has-niz/qalam-urdu-ocr-cleanroom` with all four owned `.pt` weights + model card/manifest/evidence; remote LFS SHA256 and byte sizes matched local manifest exactly. Cleaned 12.8 GiB stale `.git` temp objects + old verify pytest temp. Did not delete `data/`/`logs/`; exact cleanup (~63.8 GiB) + restore commands added to `docs/CLEANROOM_MODELS.md`. Final docs/state update committed after verify.
 
 **Short plan:**
 1. Exclude bulky local eval artefacts from Git via `.gitignore`; keep project source/tests/docs/evidence JSON in the GitHub commit.
