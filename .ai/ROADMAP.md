@@ -266,3 +266,15 @@ All six artifacts live under `research/urdu-pro-evidence-and-sources/z0-z5-resul
 5. Report measured-vs-SOTA comparison and exact safe local cleanup commands; do not delete repo `data/` or `logs/` without explicit owner action.
 
 **Files:** `.gitignore`, `README.md`, `docs/CLEANROOM_MODELS.md`, `.ai/ROADMAP.md`, `.ai/CEO_STATE.md`, Hugging Face model card/manifest/evidence (outside Git).
+
+## OS-XLAUNCH-001 — X launch + public score-claim corrections
+
+**Status:** COMPLETE 2026-12-30. Updated X profile @HassanNizami67 to professional creator/developer brand (name `Hassan Nizami | Qalam`, bio, website, user-supplied avatar, banner, Science & Technology category, X for Professionals/Creator), pinned corrected models+MCP post and published separate pipeline post with charts. Reposted after an independent audit caught and we removed unpaired/contaminated comparisons (NUST EasyOCR different subset, print ALTO subset/selection caveat, withdrawn in-sample newspaper paired-200, PUCIT v2 unpaired). Corrected public README/CLEANROOM/HF model cards so those caveats are explicit. Repo docs changes verified and pushed after full verify; no data/logs staged/deleted, no secrets.
+
+**Short plan:**
+1. Build light-background orange/purple/cyan benchmark graphics in Qaari model-card pattern from verified evidence only; include internal docs r6 dev/synthetic stats, UNB-829 open-baseline CER comparison with closed Gemini reference, and readable caveats.
+2. Update X profile with user-supplied avatar, professional banner, name/bio/website, Creator/Science & Technology professional account, and pin launch post.
+3. Publish two posts (models+MCP; full pipeline) <=280 X chars; independently audit claims, then fix/correct public docs and repost where needed; verify live URLs/media/profile via DOM/screenshots.
+4. Correct README.md, docs/CLEANROOM_MODELS.md, and HF model card/MODEL_CARDS for pairing/selection/in-sample caveats; run verify, commit/push, update HF, and record evidence in artifacts.
+
+**Files:** `README.md`, `docs/CLEANROOM_MODELS.md`, `.ai/ROADMAP.md`, `.ai/CEO_STATE.md`, Hugging Face `README.md`/`MODEL_CARDS.md`; launch assets/evidence under `scratch/qalam-os-artifacts/x-post/`.

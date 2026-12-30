@@ -31,10 +31,10 @@ MCP setup are in [docs/CLEANROOM_MODELS.md](docs/CLEANROOM_MODELS.md).
 
 | MCP model | HF file | Score | Evidence |
 | --- | --- | --- | --- |
-| `docs` | `qalam-os-docs.pt` | **2.6163%** balanced MMU dev600 text-disjoint CER; **3.5109%** clean OFL synthetic CER, **369/600 exact** | r6 clean-room high-res (64px), independent CPU re-runs matched; internal dev only |
-| `print` | `qalam-1-print-v5-replay-70m.pt` | **37.17%** ALTO held-out line CER (EasyOCR 44.81%) | `data/models/MANIFEST.json` |
-| `handwriting` | `qalam-2-handwriting-v2-70m.pt` | **40.08%** NUST / **46.39%** PUCIT CER (EasyOCR NUST 46.51%) | `data/models/MANIFEST.json` |
-| `newspaper` | `qalam-3-newspaper-70m.pt` | **33.53%** beam / **34.84%** greedy, 200 paired lines (EasyOCR 59.09%) | `data/models/MANIFEST.json` |
+| `docs` | `qalam-os-docs.pt` | **2.6163%** internal MMU dev600 (text-disjoint) CER; **3.5109%** clean 6-font OFL synthetic CER, **369/600 exact** | r6 clean-room high-res (64px); internal dev/synthetic only, not a locked test; independent CPU re-runs matched |
+| `print` | `qalam-1-print-v5-replay-70m.pt` | **37.17%** ALTO line CER (checkpoint-selection caveat; EasyOCR 44.81% was measured on a different held-out line subset — indicative, not paired) | `data/models/MANIFEST.json` |
+| `handwriting` | `qalam-2-handwriting-v2-70m.pt` | **40.08%** NUST (1,061 lines) / **46.39%** PUCIT (1,241 lines) internal writer-disjoint CER; EasyOCR 46.51% was on a 200-line NUST sample — not paired | `data/models/MANIFEST.json` |
+| `newspaper` | `qalam-3-newspaper-70m.pt` | **33.53%** beam / **34.84%** greedy on 200 newspaper val lines — **in-sample** per 2026-12-04 audit (not a held-out benchmark) | `data/models/MANIFEST.json`; `data/evals/news-headline-insample-2026-12-04.json` |
 
 `newsprint` remains the optional CC BY-NC-SA research UTRNet backend whose
 checkpoint and character LM are at

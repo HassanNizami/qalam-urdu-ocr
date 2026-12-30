@@ -15,9 +15,11 @@ Download these four files into one directory and point `QALAM_MODELS_DIR` at it:
 | MCP model | File in the HF repo | Bytes | SHA256 | Training data / score |
 | --- | --- | ---: | --- | --- |
 | `docs` | `qalam-os-docs.pt` | 135,735,389 | `c29728b96f86b06bc7a1aa3bf7ecca8ad511eeea6c49eeb076cf86961cd6948a` | r6 clean-room high-res (64px, 335-class, MMU-OCR-21 CDLA-Permissive-1.0 + clean OFL synthetic lines; dev600 texts excluded). **2.6163% corpus CER** on balanced MMU dev600 text-disjoint (262 edits / 10,014 chars); **3.5109% CER / 369/600 exact** on clean OFL synthetic 600-line eval. Independent CPU re-runs reproduced both. |
-| `print` | `qalam-1-print-v5-replay-70m.pt` | 280,595,453 | `13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7` | Qalam-1 print v5, 32% replay, 24k steps. **37.17% ALTO held-out line CER** (EasyOCR paired baseline 44.81%). |
-| `handwriting` | `qalam-2-handwriting-v2-70m.pt` | 280,595,453 | `2a7e39ce60d481c7c7e2984eefdf11c4db65fe2c5be3fddc3de9270207753f0c` | Qalam-2 handwriting v2. **40.08% NUST**, **46.39% PUCIT** (EasyOCR NUST 46.51%). |
-| `newspaper` | `qalam-3-newspaper-70m.pt` | 280,589,597 | `6ed6f6ea1c7af7cd1ae9173c608a36df67bc1d7c42c27c73bb1cdbe5277edb3b` | Qalam-3 newspaper. **33.53% beam / 34.84% greedy** on 200 paired lines (EasyOCR 59.09%). |
+| `print` | `qalam-1-print-v5-replay-70m.pt` | 280,595,453 | `13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7` | Qalam-1 print v5, 32% replay, 24k steps. **37.17% ALTO line CER** with the checkpoint-selection caveat; EasyOCR 44.81% was measured on a different held-out line subset — indicative, not paired. |
+| `handwriting` | `qalam-2-handwriting-v2-70m.pt` | 280,595,453 | `2a7e39ce60d481c7c7e2984eefdf11c4db65fe2c5be3fddc3de9270207753f0c` | Qalam-2 handwriting v2. **40.08% NUST** (1,061 lines), **46.39% PUCIT** (1,241 lines) internal writer-disjoint CER; EasyOCR 46.51% was on a 200-line NUST sample — not paired. |
+| `newspaper` | `qalam-3-newspaper-70m.pt` | 280,589,597 | `6ed6f6ea1c7af7cd1ae9173c608a36df67bc1d7c42c27c73bb1cdbe5277edb3b` | Qalam-3 newspaper. **33.53% beam / 34.84% greedy** on 200 newspaper val lines — **in-sample** per 2026-12-04 audit, not a held-out benchmark. |
+
+Score caveats: `docs` r6 numbers are internal dev/synthetic evaluations, not locked-test results; `print` has checkpoint-selection contamination disclosed in [MODEL_SCORE_REPORT.md](MODEL_SCORE_REPORT.md); the `newspaper` 200-line evaluation pool was found in training on 2026-12-04, so its absolute score must not be quoted as held-out.
 
 `newsprint` is the optional UTRNet-Large research backend (CC BY-NC-SA 4.0,
 not clean-room/permissive). Its fine-tuned checkpoint and character LM remain
@@ -66,9 +68,9 @@ on the 829-block UNB benchmark (with layout-selection thresholds chosen on that
 benchmark, disclosed in `docs/RESULTS.md`), while the UNB paper reports
 Gemini-2.5-Pro at **3.2% CER / 13.3% WER**. The new r6 model reaches
 **2.6163% CER** on the internal text-disjoint MMU dev600 line set and **3.5109%**
-on clean OFL synthetic lines; that is frontier-scale CER on these internal
-line sets, but it has **not** been evaluated on UNB-829 or a locked test set and
-uses different data/metrics, so it is not directly comparable to those numbers.
+on clean OFL synthetic lines; that is a strong internal line-set result, but it
+has **not** been evaluated on UNB-829 or a locked test set and uses different
+data/metrics, so it is not directly comparable to those numbers.
 
 Training data sources retain their own attribution/licences (MMU-OCR-21
 CDLA-Permissive-1.0; ALTO historical corpus with attribution; NUST-UHWR CC BY
