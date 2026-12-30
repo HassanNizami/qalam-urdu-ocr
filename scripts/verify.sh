@@ -1,43 +1,15 @@
 #!/usr/bin/env bash
-# verify.sh — hard backpressure for the agent loop (qalam-urdu-ocr).
+# verify.sh — repository checks for the Kimi/DeepSeek 1017 workflow.
 #
-#   exit 0 = clean
-#   exit 1 = checks failed once (fix before next edit)
-#   exit 2 = locked / circuit breaker tripped (consult required)
+#   exit 0 = all checks passed
+#   exit 1 = at least one check failed; read the printed log
 #
-# Always: resets daily budget counters, refreshes REPO_MAP.md, writes a
-# noise-filtered diff of THIS agent's work (vs refs/agent-baseline when it
-# exists) to .git/verify/last.diff, runs ruff on changed Python files + the
-# pytest suite, and a no-escape-hatch scan. Two consecutive failures create
-# .ESCALATE_LOCK and a compact .escalate_packet.txt.
-#
-#   ./scripts/verify.sh --baseline   freeze the current worktree (including the
-#                                    user's uncommitted work) as the diff base.
-#                                    Does not touch HEAD, the branch, or the real index.
+# Writes a filtered diff and logs under .git/verify. Never touches data/ or logs/.
 
 set -uo pipefail
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
-
-BUDGET="$ROOT/.consult_budget.json"
-LOCK="$ROOT/.ESCALATE_LOCK"
-PACKET="$ROOT/.escalate_packet.txt"
-STATE="$ROOT/.gate_state"
-TODAY="$(date +%F)"
-NOW="$(date +%s)"
-
-# Noise filter: never diff lockfiles, assets, datasets, or build output.
-DIFF_FILTER=(-- . ':!*lock*' ':!*.lock' ':!*.svg' ':!*.min.*' ':!dist/*' ':!build/*'
-  ':!data/*' ':!logs/*' ':!*.jsonl' ':!*.parquet' ':!*.safetensors' ':!*.ckpt'
-  ':!*.pt' ':!*.pth' ':!*.bin' ':!*.onnx' ':!*.npz' ':!*.npy')
-
-# Never intent-to-add datasets/artifacts into the index.
-EXCLUDES=(':(exclude)data' ':(exclude)data/**' ':(exclude)logs' ':(exclude)logs/**'
-  ':(exclude)build' ':(exclude)build/**' ':(exclude)dist' ':(exclude)dist/**'
-  ':(exclude)*.jsonl' ':(exclude)*.parquet' ':(exclude)*.safetensors'
-  ':(exclude)*.ckpt' ':(exclude)*.pt' ':(exclude)*.pth' ':(exclude)*.bin'
-  ':(exclude)*.onnx' ':(exclude)*.npz' ':(exclude)*.npy' ':(exclude)*.zip')
 
 GIT_DIR="$(git rev-parse --git-dir 2>/dev/null || true)"
 if [[ -z "$GIT_DIR" ]]; then
@@ -49,141 +21,100 @@ else
 fi
 mkdir -p "$ART" 2>/dev/null || ART="${TMPDIR:-/tmp}/verify-$$"
 mkdir -p "$ART"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$ART/run.lock"
+  if ! flock -n 9; then
+    echo "verify: another run holds $ART/run.lock; refusing to overlap" >&2
+    exit 3
+  fi
+fi
 
 LOG="$ART/last.log"
 DIFF="$ART/last.diff"
 STAT="$ART/last.stat"
 : > "$LOG"
-
 say() { printf '%s\n' "$*" | tee -a "$LOG"; }
 
-write_state() { # status fails
-  python3 - "$STATE" "$1" "$2" "$TODAY" "$NOW" "$DIFF" "$LOG" <<'PY'
-import json, sys
-p, status, fails, day, now, diff, log = sys.argv[1:8]
-with open(p, "w") as fh:
-    json.dump({"status": status, "exit": 0 if status == "pass" else 1,
-               "consecutive_fails": int(fails), "date": day, "at": int(now),
-               "diff": diff, "log": log}, fh, indent=2)
-    fh.write("\n")
-PY
-}
+DIFF_FILTER=(-- . ':!*lock*' ':!*.lock' ':!*.svg' ':!*.min.*' ':!dist/*' ':!build/*'
+  ':!data/*' ':!logs/*' ':!*.jsonl' ':!*.parquet' ':!*.safetensors' ':!*.ckpt'
+  ':!*.pt' ':!*.pth' ':!*.bin' ':!*.onnx' ':!*.npz' ':!*.npy')
+EXCLUDES=(':(exclude)data' ':(exclude)data/**' ':(exclude)logs' ':(exclude)logs/**'
+  ':(exclude)build' ':(exclude)build/**' ':(exclude)dist' ':(exclude)dist/**'
+  ':(exclude)*.jsonl' ':(exclude)*.parquet' ':(exclude)*.safetensors'
+  ':(exclude)*.ckpt' ':(exclude)*.pt' ':(exclude)*.pth' ':(exclude)*.bin'
+  ':(exclude)*.onnx' ':(exclude)*.npz' ':(exclude)*.npy' ':(exclude)*.zip')
 
-# ---- 0. optional baseline freeze ------------------------------------------
-if [[ "${1:-}" == "--baseline" ]]; then
-  IDX="$ART/baseline.index"
-  cp "$(git rev-parse --git-path index)" "$IDX" 2>/dev/null || git read-tree HEAD
-  export GIT_INDEX_FILE="$IDX"
-  # Full add (content, not -N) so write-tree includes untracked code/docs.
-  git add -A -- . "${EXCLUDES[@]}" 2>/dev/null
-  TREE="$(git write-tree)"
-  COMMIT="$(git commit-tree "$TREE" -p HEAD -m "agent baseline: $(date -Iseconds)")"
-  git update-ref refs/agent-baseline "$COMMIT"
-  unset GIT_INDEX_FILE
-  rm -f "$IDX"
-  echo "baseline: $(git rev-parse --short refs/agent-baseline) — diffs now show only agent work"
-  echo "files in baseline: $(git ls-tree -r --name-only refs/agent-baseline | wc -l)"
-  exit 0
-fi
+FAILED=()
+FIRST_FAIL_LOG=""
+CHANGED_PY=()
 
-# ---- 1. daily counter reset ------------------------------------------------
-python3 - "$BUDGET" "$TODAY" <<'PY' | tee -a "$LOG"
-import json, os, sys
-path, today = sys.argv[1], sys.argv[2]
-default = {"date": today, "neon_used": 0, "neon_max": 6, "fable_used": 0,
-           "fable_max": 6, "consecutive_fails": 0, "last_neon_at": 0,
-           "last_neon_topic": "", "last_neon_turns": 0, "last_fable_at": 0,
-           "last_fable_topic": "", "last_fable_turns": 0,
-           "theos_remaining": -1, "theos_spent": 0, "theos_daily": -1}
-try:
-    with open(path) as fh:
-        data = json.load(fh)
-except Exception:
-    data = {}
-
-if not os.path.exists(path):
-    data = dict(default)
-elif data.get("date") != today:
-    keep_fails = data.get("consecutive_fails", 0)
-    keep = {k: data.get(k, default[k]) for k in
-            ("neon_max", "fable_max", "theos_daily", "theos_spent")}
-    refill = int(keep["theos_daily"]) if int(keep["theos_daily"]) >= 0 else -1
-    data = dict(default, **keep, theos_remaining=refill,
-                consecutive_fails=keep_fails, date=today,
-                last_neon_at=0, last_neon_topic="", last_neon_turns=0,
-                last_fable_at=0, last_fable_topic="", last_fable_turns=0)
-else:
-    for k, v in default.items():
-        data.setdefault(k, v)
-
-with open(path, "w") as fh:
-    json.dump(data, fh, indent=2)
-    fh.write("\n")
-print(f"budget {data['date']}: neon {data['neon_used']}/{data['neon_max']}, "
-      f"fable {data['fable_used']}/{data['fable_max']}, fails {data['consecutive_fails']}")
-PY
-
-# ---- 2. refresh repo map ---------------------------------------------------
-if [[ -f scripts/repo-map.py ]]; then
-  if python3 scripts/repo-map.py --quiet >>"$LOG" 2>&1; then
-    say "map: REPO_MAP.md refreshed"
-  else
-    say "map: WARN repo-map.py failed"
-    tail -n 10 "$LOG"
-  fi
-fi
-
-# ---- 3. always produce filtered diff (agent work only) --------------------
+# ---- filtered diff ---------------------------------------------------------
 : > "$DIFF"; : > "$STAT"
 if [[ -n "$GIT_DIR" ]]; then
-  BASE="HEAD"
-  if git rev-parse --verify -q refs/agent-baseline >/dev/null; then
-    BASE="refs/agent-baseline"
-  fi
   IDX="$ART/verify.index"
   cp "$(git rev-parse --git-path index)" "$IDX" 2>/dev/null || git read-tree HEAD
   export GIT_INDEX_FILE="$IDX"
   git add -N -- . "${EXCLUDES[@]}" 2>/dev/null
-  git diff "$BASE" "${DIFF_FILTER[@]}" > "$DIFF" 2>/dev/null
-  git diff --stat "$BASE" "${DIFF_FILTER[@]}" > "$STAT" 2>/dev/null
-  CHANGED_PY=()
+  git diff HEAD "${DIFF_FILTER[@]}" > "$DIFF" 2>/dev/null
+  git diff --stat HEAD "${DIFF_FILTER[@]}" > "$STAT" 2>/dev/null
   while IFS= read -r f; do [[ -n "$f" ]] && CHANGED_PY+=("$f"); done \
-    < <(git diff --name-only --diff-filter=ACMR "$BASE" -- '*.py')
+    < <(git diff --name-only --diff-filter=ACMR HEAD -- '*.py')
   unset GIT_INDEX_FILE
   rm -f "$IDX"
-  say "diff: $(wc -l < "$DIFF") lines vs ${BASE} -> $DIFF"
-  if [[ "$BASE" == "HEAD" ]]; then
-    say "warn: no refs/agent-baseline — diff includes pre-existing uncommitted work; run ./scripts/verify.sh --baseline once"
-  fi
+  say "diff: $(wc -l < "$DIFF") lines vs HEAD -> $DIFF"
 else
-  CHANGED_PY=()
-  say "git: no repository — diff skipped"
+  say "git: no repository; diff skipped"
 fi
 
-# ---- 4. escalation lock ----------------------------------------------------
-if [[ -f "$LOCK" ]]; then
-  say "BLOCKED: .ESCALATE_LOCK exists — resolve the consult before editing."
-  [[ -f "$PACKET" ]] && say "packet: $PACKET"
-  say "next: read packet -> consult-neon / consult-fable -> apply PATCH_SPEC literally -> rm .ESCALATE_LOCK (or /unlock) -> re-run ./scripts/verify.sh"
-  exit 2
-fi
-
-# ---- 5. checks -------------------------------------------------------------
-VENV=""
-for v in "$ROOT/.venv" "$ROOT/../.venv"; do
-  [[ -x "$v/bin/python" ]] && VENV="$v" && break
+# ---- JSON syntax -----------------------------------------------------------
+JSON_FAIL=0
+for f in .ai/config.json .ai/state.json; do
+  if [[ -f "$f" ]]; then
+    if python3 -m json.tool "$f" >/dev/null 2>&1; then
+      say "PASS  json $f"
+    else
+      say "FAIL  json $f"
+      JSON_FAIL=1
+    fi
+  fi
 done
-PY="${VENV:+$VENV/bin/python}"; [[ -z "$PY" ]] && PY="$(command -v python3)"
-RUFF="${VENV:+$VENV/bin/ruff}"
-[[ -x "${RUFF:-}" ]] || RUFF="$(command -v ruff 2>/dev/null || true)"
-PYTEST="${VENV:+$VENV/bin/pytest}"
-[[ -x "${PYTEST:-}" ]] || PYTEST="$(command -v pytest 2>/dev/null || true)"
-[[ -n "$VENV" ]] && say "runtime: $VENV"
+if (( JSON_FAIL )); then FAILED+=("json"); FIRST_FAIL_LOG="$LOG"; fi
 
-FAILED=()
-FIRST_FAIL_LOG=""
+# ---- secret scan -----------------------------------------------------------
+if python3 - "$DIFF" ".env.example" >"$ART/secrets.log" 2>&1 <<'PY'
+import re, sys
+diff_path, env_example = sys.argv[1:3]
+pat = re.compile(r"(nvapi-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})")
+hits = []
+with open(diff_path, errors="ignore") as fh:
+    current = ""
+    for line in fh:
+        if line.startswith("+++ "):
+            current = line[6:].strip().removeprefix("b/")
+        elif line.startswith("+") and not line.startswith("+++") and pat.search(line):
+            hits.append(f"{current}: <redacted-key-like-token>")
+try:
+    example = open(env_example, encoding="utf-8").read()
+    for line in example.splitlines():
+        if line.startswith("NVIDIA_API_KEY=") and line.split("=", 1)[1].strip():
+            hits.append(".env.example: NVIDIA_API_KEY is not blank")
+except FileNotFoundError:
+    pass
+if hits:
+    print("secret-like token or non-blank tracked credential field:")
+    for hit in hits[:10]:
+        print(hit)
+    sys.exit(1)
+PY
+then
+  say "PASS  secrets (no key-like token in added lines; .env.example blank)"
+else
+  say "FAIL  secrets"
+  FAILED+=("secrets")
+  [[ -z "$FIRST_FAIL_LOG" ]] && FIRST_FAIL_LOG="$ART/secrets.log"
+fi
 
-# 5a. no escape hatches in added code lines
+# ---- escape-hatch scan -----------------------------------------------------
 if python3 - "$DIFF" >"$ART/guardrails.log" 2>&1 <<'PY'
 import re, sys
 pat = re.compile(r"(: any\b|as any\b|@ts-ignore|@ts-expect-error|eslint-disable|type: ignore|# noqa)")
@@ -211,10 +142,15 @@ then
 else
   say "FAIL  guardrails (escape hatch detected)"
   FAILED+=("guardrails")
-  FIRST_FAIL_LOG="$ART/guardrails.log"
+  [[ -z "$FIRST_FAIL_LOG" ]] && FIRST_FAIL_LOG="$ART/guardrails.log"
 fi
 
-# 5b. ruff on changed Python files only (pre-existing lint debt is not yours)
+# ---- ruff on changed Python ------------------------------------------------
+RUFF=""
+for candidate in "$ROOT/../.venv/bin/ruff" "$ROOT/.venv/bin/ruff"; do
+  [[ -x "$candidate" ]] && RUFF="$candidate" && break
+done
+[[ -z "$RUFF" ]] && RUFF="$(command -v ruff 2>/dev/null || true)"
 if [[ -n "$RUFF" && ${#CHANGED_PY[@]} -gt 0 ]]; then
   say "==> ruff check (${#CHANGED_PY[@]} changed py files)"
   if CI=1 "$RUFF" check "${CHANGED_PY[@]}" >"$ART/ruff.log" 2>&1; then
@@ -228,11 +164,15 @@ elif [[ -n "$RUFF" ]]; then
   say "ruff: skipped (no changed Python files)"
 fi
 
-# 5c. tests
-# pytest scratch lives in the verify artefacts dir, not /tmp (tmpfs); wipe stale copy each run.
+# ---- tests -----------------------------------------------------------------
+PYTEST=""
+for candidate in "$ROOT/../.venv/bin/pytest" "$ROOT/.venv/bin/pytest"; do
+  [[ -x "$candidate" ]] && PYTEST="$candidate" && break
+done
+[[ -z "$PYTEST" ]] && PYTEST="$(command -v pytest 2>/dev/null || true)"
 PYTEST_BASE="$ART/pytest"
 rm -rf -- "$PYTEST_BASE"
-if [[ -x "${PYTEST:-}" ]]; then
+if [[ -n "$PYTEST" ]]; then
   say "==> pytest -q"
   if CI=1 "$PYTEST" -q --basetemp="$PYTEST_BASE" >"$ART/pytest.log" 2>&1; then
     say "PASS  pytest"
@@ -241,9 +181,9 @@ if [[ -x "${PYTEST:-}" ]]; then
     FAILED+=("pytest")
     [[ -z "$FIRST_FAIL_LOG" ]] && FIRST_FAIL_LOG="$ART/pytest.log"
   fi
-elif "$PY" -c 'import pytest' >/dev/null 2>&1; then
-  say "==> $PY -m pytest -q"
-  if CI=1 "$PY" -m pytest -q --basetemp="$PYTEST_BASE" >"$ART/pytest.log" 2>&1; then
+elif python3 -c 'import pytest' >/dev/null 2>&1; then
+  say "==> python3 -m pytest -q"
+  if CI=1 python3 -m pytest -q --basetemp="$PYTEST_BASE" >"$ART/pytest.log" 2>&1; then
     say "PASS  pytest"
   else
     say "FAIL  pytest"
@@ -254,62 +194,86 @@ else
   say "pytest: not available"
 fi
 
-# ---- 6. verdict ------------------------------------------------------------
-if ((${#FAILED[@]} > 0)); then
-  FAILS="$(python3 - "$BUDGET" <<'PY'
-import json, sys
-p = sys.argv[1]
-with open(p) as fh:
-    d = json.load(fh)
-d["consecutive_fails"] = int(d.get("consecutive_fails", 0)) + 1
-with open(p, "w") as fh:
-    json.dump(d, fh, indent=2)
-    fh.write("\n")
-print(d["consecutive_fails"])
-PY
-)"
-  say "failing: ${FAILED[*]}"
-  [[ -n "$FIRST_FAIL_LOG" ]] && tail -n 25 "$FIRST_FAIL_LOG" | tee -a "$LOG"
-  write_state "fail" "$FAILS"
-
-  if (( FAILS >= 2 )); then
-    {
-      echo "# ESCALATION PACKET — $TODAY"
-      echo "## DIFF STAT"
-      cat "$STAT" 2>/dev/null || true
-      echo
-      echo "## DIFF (first 120 lines)"
-      head -n 120 "$DIFF" 2>/dev/null || true
-      echo
-      echo "## FAILING OUTPUT (last 25 lines)"
-      tail -n 25 "$FIRST_FAIL_LOG" 2>/dev/null || true
-    } > "$PACKET"
-    : > "$LOCK"
-    say "CIRCUIT BREAKER: $FAILS consecutive failures. Locked."
-    say "packet: $PACKET"
-    say "next: consult-neon (bug/logic) or consult-fable (architecture) -> apply PATCH_SPEC -> rm .ESCALATE_LOCK"
-    exit 2
+# ---- state and file checks -------------------------------------------------
+if [[ -f .ai/CEO_STATE.md ]]; then
+  STATE_LINES="$(wc -l < .ai/CEO_STATE.md)"
+  if (( STATE_LINES > 200 )); then
+    say "FAIL  CEO_STATE line count: $STATE_LINES > 200"
+    FAILED+=("state-size")
+  else
+    say "PASS  CEO_STATE line count: $STATE_LINES"
   fi
+else
+  say "FAIL  missing .ai/CEO_STATE.md"
+  FAILED+=("state-file")
+fi
+for f in scripts/ai/control.py scripts/ai/kimi_proxy.py scripts/ai/init_repo.py scripts/ai/install-global.sh scripts/ai/omp-update.sh; do
+  if [[ -x "$f" ]]; then
+    say "PASS  executable $f"
+  else
+    say "FAIL  not executable: $f"
+    FAILED+=("permissions-$f")
+  fi
+done
 
-  say "verify: FAIL ($FAILS/2) — fix before the next edit."
+# ---- global control plane --------------------------------------------------
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+GLOBAL_AI="$CONFIG_HOME/deepai-code/ai"
+for f in "$HOME/.agents/AGENTS.md" "$HOME/.agents/ai/control.py" "$HOME/.agents/ai/init_repo.py" "$HOME/.agents/bin/kimi-proxy" "$HOME/.config/systemd/user/kimi-proxy.service" "$HOME/.agents/bin/omp-update" "$HOME/.config/systemd/user/omp-update.timer" "$GLOBAL_AI/config.json" "$GLOBAL_AI/state.json"; do
+  if [[ -e "$f" ]]; then
+    say "PASS  global $f"
+  else
+    say "FAIL  missing global $f"
+    FAILED+=("global-$f")
+  fi
+done
+if [[ -f "$GLOBAL_AI/.env.local" ]]; then
+  PERMS="$(stat -c %a "$GLOBAL_AI/.env.local" 2>/dev/null || true)"
+  if [[ "$PERMS" == "600" ]]; then
+    say "PASS  global key file permissions 600"
+  else
+    say "FAIL  global key file permissions are ${PERMS:-unknown}; run chmod 600 $GLOBAL_AI/.env.local"
+    FAILED+=("global-key-perms")
+  fi
+else
+  say "FAIL  missing global key field: $GLOBAL_AI/.env.local"
+  FAILED+=("global-key-file")
+fi
+# Kimi runs on the app's custom endpoint. The app rewrites the omp models.json
+# from T3_PI_ENDPOINT_MODELS on discovery, so the 500k window must be pinned in
+# the settings spec as `id=500000`; a separate timer only patches residually.
+SETTINGS_JSON="$HOME/.deepai-code/userdata/settings.json"
+if [[ -f "$SETTINGS_JSON" ]]; then
+  if CHECK_STATE="$(python3 - "$SETTINGS_JSON" <<'PYCHECK'
+import json, sys
+data = json.load(open(sys.argv[1]))
+pi = data.get("providerInstances", {}).get("pi")
+if pi is None:
+    print("retired")
+    sys.exit(0)
+try:
+    spec = next(e["value"] for e in pi["environment"] if e["name"] == "T3_PI_ENDPOINT_MODELS")
+except Exception:
+    sys.exit(1)
+sys.exit(0 if spec.strip().endswith("=500000") else 1)
+PYCHECK
+  )"; then
+    if [[ "$CHECK_STATE" == "retired" ]]; then
+      say "PASS  kimi endpoint context check retired (pi provider removed; layered providers active)"
+    else
+      say "PASS  kimi endpoint context pinned to 500k in settings"
+    fi
+  else
+    say "FAIL  kimi endpoint context is not pinned to 500k in $SETTINGS_JSON (T3_PI_ENDPOINT_MODELS must end with =500000)"
+    FAILED+=("kimi-context-500k")
+  fi
+fi
+# ---- verdict ---------------------------------------------------------------
+if ((${#FAILED[@]} > 0)); then
+  say "failing: ${FAILED[*]}"
+  [[ -n "$FIRST_FAIL_LOG" ]] && tail -n 30 "$FIRST_FAIL_LOG" | tee -a "$LOG"
+  say "verify: FAIL — fix before the next edit."
   exit 1
 fi
-
-python3 - "$BUDGET" <<'PY' >/dev/null
-import json, sys
-p = sys.argv[1]
-with open(p) as fh:
-    d = json.load(fh)
-d["consecutive_fails"] = 0
-with open(p, "w") as fh:
-    json.dump(d, fh, indent=2)
-    fh.write("\n")
-PY
-
-if [[ -f "$LOCK" ]]; then
-  rm -f "$LOCK"
-  say "lock: cleared (checks clean)"
-fi
-write_state "pass" 0
 say "verify: PASS — clean."
 exit 0

@@ -1,0 +1,21 @@
+[Unit]
+Description=Kimi NIM rate-limit proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/deepai-code/ai/.env.local
+Environment=KIMI_MIN_INTERVAL_S=2.5
+Environment=KIMI_429_COOLDOWN_S=30
+Environment=KIMI_UPSTREAM_TIMEOUT_S=120
+Environment=KIMI_RETRY_DEADLINE_S=180
+Environment=KIMI_REASONING_EFFORT=max
+ExecStart=%h/.agents/bin/kimi-proxy
+Restart=always
+RestartSec=2
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=default.target

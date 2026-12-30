@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Keep the DeepAI app's custom-endpoint (omp) model at 500k context.
+# The app rewrites models.json from T3_PI_ENDPOINT_MODELS on every discovery.
+# Primary pin (2026-12-18): the app now understands `id=500000`, so settings.json
+# sets T3_PI_ENDPOINT_MODELS="moonshotai/kimi-k3.1-pro=500000". This timer is the
+# residual safety net for maxTokens and any rewrite that drops the window.
+set -euo pipefail
+python3 - "$HOME/.deepai-code/userdata/pi-endpoints/pi/models.json" <<'PY'
+import json, sys, pathlib
+p = pathlib.Path(sys.argv[1])
+if not p.exists():
+    sys.exit(0)
+try:
+    d = json.loads(p.read_text())
+except Exception:
+    sys.exit(0)
+changed = False
+for entry in d.get('providers', {}).get('endpoint', {}).get('models', []):
+    if entry.get('contextWindow') != 500000 or entry.get('maxTokens') != 16384:
+        entry['contextWindow'] = 500000
+        entry['maxTokens'] = 16384
+        changed = True
+if changed:
+    p.write_text(json.dumps(d, separators=(',', ':')))
+    print('omp-context: patched')
+PY

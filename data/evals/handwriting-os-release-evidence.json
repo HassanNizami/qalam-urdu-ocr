@@ -1,0 +1,37 @@
+{
+  "role": "OS handwriting specialist; ship unchanged with no Pro claim",
+  "checkpoint": {
+    "path": "data/models/qalam-2-handwriting-v2-70m.pt",
+    "source_name": "hand_w48_v2.pt",
+    "sha256": "2a7e39ce60d481c7c7e2984eefdf11c4db65fe2c5be3fddc3de9270207753f0c",
+    "bytes": 280595453,
+    "step": 9600,
+    "val_cer": 0.41857694668062523,
+    "backbone": "hrnet_w48",
+    "charset": 260,
+    "torch_load_weights_only": "PASS"
+  },
+  "evaluation": {
+    "source": "data/evals/w48-hand2-2026-12-01.json",
+    "nust": {
+      "macro_cer_percent": 40.08,
+      "blocks": 1061,
+      "previous_cer_percent": 44.28
+    },
+    "pucit": {
+      "macro_cer_percent": 46.39,
+      "blocks": 1241,
+      "previous_cer_percent": 50.59,
+      "note": "full 1,241-line writer-disjoint validation with clean checkpoint-keyed journal"
+    },
+    "combined_validation_cer": 0.4186,
+    "improvement_plateau": "flat after step 9,600; no additional step-only arm is justified"
+  },
+  "release_boundary": {
+    "os_weights_unchanged": true,
+    "pro_claim_allowed": false,
+    "hand_pro_launch_allowed_before_newspaper_retention": false,
+    "never_train_on_nust_or_pucit_evaluation_sets": true,
+    "commercial_or_sota_claim": false
+  }
+}

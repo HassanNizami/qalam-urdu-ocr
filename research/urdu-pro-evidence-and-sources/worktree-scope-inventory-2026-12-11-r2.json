@@ -1,0 +1,1115 @@
+{
+  "schema": "qalam-worktree-scope-inventory/v2",
+  "revision": 2,
+  "date": "2026-12-11",
+  "status": "RESEARCH_COMPLETE_CONTRACT_NOT_ISSUED",
+  "task": "WORKTREE-AUDIT",
+  "completion_claim": false,
+  "neon_verdict": "PENDING_NO_CONTRACT",
+  "supersedes": {
+    "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/worktree-scope-inventory-2026-12-11-r1.json",
+    "sha256": "a30302e72779fee248d9d6b93ec5ed51aec93fbe444f55c2f1adcba75dcd8e43"
+  },
+  "observation": {
+    "observed_at": "2026-12-11T13:14:24+05:00",
+    "worktree_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr",
+    "branch": "main",
+    "head": "da983b65ab67edccd1f3da0c7805b7c807f3fb57",
+    "counts_before_this_artifact": {
+      "tracked_modified": 18,
+      "tracked_deleted": 10,
+      "tracked_changed_total": 28,
+      "untracked_files_excluding_data_and_logs": 127,
+      "staged_files_all_paths": 0,
+      "staged_data_or_logs_files": 0,
+      "intent_to_add_all_paths": 0
+    },
+    "counts_after_this_artifact": {
+      "total_non_data_log_assignments": 156,
+      "untracked_files_excluding_data_and_logs": 128
+    },
+    "tracked_shortstat": "28 files changed, 2360 insertions(+), 1523 deletions(-)",
+    "this_artifact_adds_one_untracked_file": true,
+    "group_counts_denominator": "Every tracked changed plus untracked non-data/log path after this artifact; exactly one group per path.",
+    "group_counts_after_this_artifact": {
+      "runtime_safety": 25,
+      "policy_validators": 4,
+      "provenance_generator": 6,
+      "research_evidence": 71,
+      "operations_control": 32,
+      "release_docs": 8,
+      "retired_control": 10
+    },
+    "unmapped_paths": [],
+    "overlapping_assignments": []
+  },
+  "path_assignments_after_this_artifact": [
+    {
+      "status": "??",
+      "path": ".ai/CEO_STATE.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/README.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/ROADMAP.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/CHARTER.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/DAY.json",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/DECISIONS.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/INBOX.jsonl",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/TASKS.json",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".ai/neon/VERDICTS.jsonl",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": ".env.example",
+      "group": "operations_control"
+    },
+    {
+      "status": " M",
+      "path": ".gitignore",
+      "group": "operations_control"
+    },
+    {
+      "status": " D",
+      "path": ".pi/agents/worker.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " D",
+      "path": ".pi/extensions/escalate-guard.ts",
+      "group": "retired_control"
+    },
+    {
+      "status": " M",
+      "path": "AGENTS.md",
+      "group": "release_docs"
+    },
+    {
+      "status": " M",
+      "path": "LICENSE",
+      "group": "release_docs"
+    },
+    {
+      "status": " M",
+      "path": "NOTICE",
+      "group": "release_docs"
+    },
+    {
+      "status": " D",
+      "path": "REPO_MAP.md",
+      "group": "retired_control"
+    },
+    {
+      "status": "??",
+      "path": "docs/AI_OPERATIONS.md",
+      "group": "operations_control"
+    },
+    {
+      "status": " M",
+      "path": "docs/ALTO_SPLIT.md",
+      "group": "release_docs"
+    },
+    {
+      "status": "??",
+      "path": "docs/DECISIONS.md",
+      "group": "operations_control"
+    },
+    {
+      "status": " M",
+      "path": "docs/MASTER_SUMMARY.md",
+      "group": "release_docs"
+    },
+    {
+      "status": " D",
+      "path": "docs/consult-fable-print-arm-2026-12-02.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " D",
+      "path": "docs/consult-fable-print-gate-2026-12-02.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " D",
+      "path": "docs/consult-pro-print-gate-2026-12-02.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " D",
+      "path": "docs/consult-status-2026-12-02.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " D",
+      "path": "guardrails.md",
+      "group": "retired_control"
+    },
+    {
+      "status": " M",
+      "path": "pyproject.toml",
+      "group": "release_docs"
+    },
+    {
+      "status": "??",
+      "path": "release/PRINT_PRO_MODEL_CARD.md",
+      "group": "release_docs"
+    },
+    {
+      "status": " M",
+      "path": "release/RELEASE_CHECKLIST.md",
+      "group": "release_docs"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/brief.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-font-registry-candidate-2026-12-08.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-generator-attempt-exhaustion-implementation-spec-2026-12-09.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-owner-signoff-spec-2026-12-08.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-pd-print-source-proposal-tota-kahani-2026-12-09-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-pd-print-source-review-tota-kahani-2026-12-09-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-registry-template-2026-12-07.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-text-source-proposal-common-voice-ur-2026-12-09-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/corpus-digest-implementation-spec-2026-12-09.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/font-integrity-implementation-spec-2026-12-09.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/generator-provenance-integration-implementation-spec-2026-12-09.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/human-owner-attestation-pack-2026-12-11-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/human-owner-attestation-pack-2026-12-11-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/local-initializer-verification-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/owner-decision-2026-12-08-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/owner-operating-policy-2026-12-07.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/policy-remediation-implementation-spec-2026-12-07.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1/base_print_v5_22000.jsonl",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1/preflight.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1/print_pro.jsonl.partial",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r2/base_print_v5_22000.jsonl.partial",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r2/preflight.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r1.json.sha256",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r2.json.sha256",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-capture-implementation-spec-2026-12-08.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-source-proposal-2026-12-08-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/print-lineage-audit-2026-12-07.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/pro-candidate-experiment-spec-2026-12-07.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/provenance-closure-evidence-pack-2026-12-11-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/provenance-closure-evidence-pack-2026-12-11-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-authorization-phase7-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-effective-config-phase2-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-environment-phase5-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-image-reader-phase4-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-inventory-phase3-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-safe-loader-phase6-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-training-enforcement-closure-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-training-enforcement-decision-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/runtime-training-enforcement-implementation-spec-2026-12-10-r1.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/sources/claims.jsonl",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/sources/coverage.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/sources/dossier.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/sources/scrape-done.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/technical/claims.jsonl",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/technical/coverage.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/technical/dossier.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/technical/scrape-done.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/technical/seeds.txt",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/training-input-binding-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/training-manifest-split-isolation-implementation-spec-2026-12-10.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/unb-image-near-duplicate-audit-2026-12-06.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/worktree-scope-inventory-2026-12-11-r1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/worktree-scope-inventory-2026-12-11-r2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-executability-2026-12-07.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-implementation-spec-2026-12-07.md",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-preregistration-2026-12-07.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z0.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z1.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z2.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z3.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z4.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z5.json",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/control.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/init_repo.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/install-global.sh",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/kimi-proxy.service",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/kimi_proxy.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/neon_control.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-context",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-context.service",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-context.timer",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-update.service",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-update.sh",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/ai/omp-update.timer",
+      "group": "operations_control"
+    },
+    {
+      "status": " D",
+      "path": "scripts/consult-budget.py",
+      "group": "retired_control"
+    },
+    {
+      "status": "??",
+      "path": "scripts/pro_zero_training_diagnostics.py",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "scripts/qalam_clean_room_preflight.py",
+      "group": "policy_validators"
+    },
+    {
+      "status": "??",
+      "path": "scripts/qalam_policy_gate.py",
+      "group": "policy_validators"
+    },
+    {
+      "status": "??",
+      "path": "scripts/qalam_print_diagnostic_capture.py",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "scripts/qalam_train_input_binding.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " D",
+      "path": "scripts/repo-map.py",
+      "group": "retired_control"
+    },
+    {
+      "status": " M",
+      "path": "scripts/verify.sh",
+      "group": "operations_control"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/data/fonts.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/data/generate.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_ocr/data/provenance.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/train/cli.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/train/data.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/train/grpo.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/train/loop.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " M",
+      "path": "src/qalam_ocr/train/sft.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/__init__.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/authorization.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/binding.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/effective_config.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/environment.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/image_reader.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/inventory.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/runtime.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "src/qalam_train_guard/safe_loader.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/fixtures/ai/USAGE_LOG.md",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/fixtures/ai/config.json",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/fixtures/ai/state.json",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_ai_control.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_corpus_digest.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_font_integrity.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": " M",
+      "path": "tests/test_generate.py",
+      "group": "provenance_generator"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_neon_control.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_newspaper_operations.py",
+      "group": "operations_control"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_pro_zero_training_diagnostics.py",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_clean_room_preflight.py",
+      "group": "policy_validators"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_policy_gate.py",
+      "group": "policy_validators"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_print_diagnostic_capture.py",
+      "group": "research_evidence"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_authorization.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_effective_config.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_environment.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_image_reader.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_inventory.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_real_backend.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_runtime.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_guard_safe_loader.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": "??",
+      "path": "tests/test_qalam_train_input_binding.py",
+      "group": "runtime_safety"
+    },
+    {
+      "status": " M",
+      "path": "tests/test_train.py",
+      "group": "runtime_safety"
+    }
+  ],
+  "change_group_patterns": {
+    "runtime_safety": [
+      "src/qalam_train_guard/**",
+      "src/qalam_ocr/train/**",
+      "scripts/qalam_train_input_binding.py",
+      "tests/test_qalam_train_guard*.py",
+      "tests/test_qalam_train_input_binding.py",
+      "tests/test_train.py"
+    ],
+    "policy_validators": [
+      "scripts/qalam_policy_gate.py",
+      "scripts/qalam_clean_room_preflight.py",
+      "tests/test_qalam_policy_gate.py",
+      "tests/test_qalam_clean_room_preflight.py"
+    ],
+    "provenance_generator": [
+      "src/qalam_ocr/data/**",
+      "tests/test_generate.py",
+      "tests/test_corpus_digest.py",
+      "tests/test_font_integrity.py"
+    ],
+    "research_evidence": [
+      "research/urdu-pro-evidence-and-sources/**",
+      "scripts/qalam_print_diagnostic_capture.py",
+      "scripts/pro_zero_training_diagnostics.py",
+      "tests/test_qalam_print_diagnostic_capture.py",
+      "tests/test_pro_zero_training_diagnostics.py"
+    ],
+    "operations_control": [
+      ".ai/**",
+      "scripts/ai/**",
+      "scripts/verify.sh",
+      "docs/AI_OPERATIONS.md",
+      "docs/DECISIONS.md",
+      "tests/test_ai_control.py",
+      "tests/test_neon_control.py",
+      "tests/test_newspaper_operations.py",
+      "tests/fixtures/**",
+      ".gitignore",
+      ".env.example"
+    ],
+    "release_docs": [
+      "AGENTS.md",
+      "LICENSE",
+      "NOTICE",
+      "pyproject.toml",
+      "docs/ALTO_SPLIT.md",
+      "docs/MASTER_SUMMARY.md",
+      "release/**"
+    ],
+    "retired_control": [
+      ".pi/**",
+      "scripts/consult-budget.py",
+      "scripts/repo-map.py",
+      "REPO_MAP.md",
+      "guardrails.md",
+      "docs/consult-*.md"
+    ]
+  },
+  "index_integrity": {
+    "staged_files_all_paths": 0,
+    "staged_data_or_logs_files": 0,
+    "staged_non_data_log_paths_from_cached_name_check": [],
+    "intent_to_add_all_paths": 0,
+    "assume_unchanged_non_data_log_paths": [],
+    "skip_worktree_non_data_log_paths": [],
+    "other_non_data_log_index_tags": [],
+    "scope": "All-path staged/intent counts come from status metadata only; flag path lists exclude data/ and logs/."
+  },
+  "frozen_path_name_check": {
+    "result": "NO_CHANGED_PATH_UNDER_FROZEN_NAMES",
+    "semantic_proof": false,
+    "changed_hits": [],
+    "paths_checked": [
+      "src/qalam_ocr/metrics.py",
+      "src/qalam_ocr/normalization.py",
+      "src/qalam_ocr/bench/",
+      "src/qalam_ocr/ctc_beam.py",
+      "src/qalam_ocr/lm.py",
+      "tests/test_metrics.py",
+      "tests/test_normalization.py"
+    ],
+    "manifest_status": "Review-defined path set, not an owner-approved canonical frozen-path manifest.",
+    "limit": "No changed path under these names does not prove semantic stability of callers, configs, gates, or scoring inputs."
+  },
+  "wt_001": {
+    "severity": "MEDIUM_PROCESS_RISK",
+    "ignore_sha256": "add0675cf9e179fd9e4adf4cdcd7431d534727c7c10021779a7d747449737158",
+    "rules": [
+      {
+        "line": 17,
+        "rule": "/data/*"
+      },
+      {
+        "line": 18,
+        "rule": "!/data/evals/"
+      }
+    ],
+    "synthetic_check_ignore": [
+      {
+        "candidate": "data/other/synthetic",
+        "returncode": 0,
+        "match": ".gitignore:1:/data/*\tdata/other/synthetic"
+      },
+      {
+        "candidate": "data/evals/synthetic",
+        "returncode": 1,
+        "match": ""
+      }
+    ],
+    "recommended_disposition": "D0_PRESERVE_AND_DEFER",
+    "current_action": "No ignore edit, staging, or broad add. Keep exact per-path staging prohibition and zero staged data/log paths.",
+    "options_requiring_separate_contract": {
+      "D1": "Narrow visibility to an exact approved sentinel with synthetic ignore tests.",
+      "D2": "Remove the negation only after proving no tracked/intended sentinel depends on it.",
+      "D3": "Move intended public metadata outside data/ before removing the negation."
+    },
+    "note": "The synthetic candidates are literal test strings in a temporary repository, not real data paths or content."
+  },
+  "immutable_baselines": {
+    "EV-002": {
+      "preregistration": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-preregistration-2026-12-07.json",
+        "sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545"
+      },
+      "results": [
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z0.json",
+          "sha256": "12dff7fff8ceaba14d4eda7adf8c24244082a7d222a6ea7655795ecd37b61287"
+        },
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z1.json",
+          "sha256": "100241c995aae863c561f93b91aa2e0087bc64d1435fb6e07800a9502ccf97d5"
+        },
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z2.json",
+          "sha256": "df3919f8ec45b6b1f361a3a8c4c632d004ca01a1252015b6f2b20af4350c7356"
+        },
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z3.json",
+          "sha256": "09d3574e9b533f0664fa076342db9d69a2be7ca97066e6ca38a5157a47ecd6af"
+        },
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z4.json",
+          "sha256": "7f0ffe75650216cbdb284e9e705858dc457fc8d72813867298fe5fdca5d4543d"
+        },
+        {
+          "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z5.json",
+          "sha256": "27394b1057d4d8ab3bf4f94aca422f848d3d58411af6b4f0fedfbbd20ef1ffd1"
+        }
+      ],
+      "status": "COMPLETE_IMMUTABLE_NO_RERUN"
+    },
+    "POL-003": {
+      "validator": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/scripts/qalam_clean_room_preflight.py",
+        "sha256": "2d279394651a805ad835f664c6734ee7b57b0ba609a28a9c3f07c7160008cfa6"
+      },
+      "tests": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/tests/test_qalam_clean_room_preflight.py",
+        "sha256": "23b9b656b46add92d81dfcd259226ba30ed18e545e22c477a5395bf32f2593f1"
+      },
+      "status": "COMPLETE_INDEPENDENTLY_CLEAN_NO_RERUN"
+    },
+    "CAP-004": {
+      "r1_card": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r1.json",
+        "sha256": "79f974d1ebb5d24bc7afb25fabdb03c3afd5bb036ffdb625458ee05f5ecbfd23"
+      },
+      "r2_card": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r2.json",
+        "sha256": "5bba0ba53fa4be79807c282d178f4ee4c30c0ba19c43ae7a4f13945b17d67669"
+      },
+      "r1_baseline": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1/base_print_v5_22000.jsonl",
+        "sha256": "9c329d57f4e19079276c34f4bd85568038bc1da5647e143a7bd646d8bc5079cb"
+      },
+      "r1_print_pro_partial": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1/print_pro.jsonl.partial",
+        "sha256": "73d38249b51618283966c3afb16b80b491443e5c0fd904487725d669183c58a0"
+      },
+      "r2_baseline_partial": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r2/base_print_v5_22000.jsonl.partial",
+        "sha256": "e4405248c32177b296523932c094679a90252ddd3de720367cb3a84e54437e1a"
+      },
+      "r1_no_result_or_second_arm_trailer": true,
+      "r2_no_result_or_second_arm": true,
+      "status": "IMMUTABLE_PARTIAL_DIAGNOSTICS_NO_RESUME_REPAIR_OR_R3"
+    },
+    "restricted_model_quarantine": {
+      "model_card": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/release/PRINT_PRO_MODEL_CARD.md",
+        "sha256": "5662f20b3b0f338af56af8e0d388889838b916dbec14ad89d272d91e99476ff0"
+      },
+      "model_files_hashed_in_this_audit": false,
+      "status": "QUARANTINED_UNCERTIFIED"
+    },
+    "numeric_policy": {
+      "owner_policy": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/owner-operating-policy-2026-12-07.json",
+        "sha256": "981b047b4cbac14426bd3aac0867004a68b76daccc2d6e1879a8d9651cf73289"
+      },
+      "status": "UNCHANGED"
+    },
+    "neon_owner_control": {
+      "CHARTER.md": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/.ai/neon/CHARTER.md",
+        "sha256": "bc76d1b4001c6854b7979a0b7201ce4936ad9bc8f7ab576a7f71744a8a63475a"
+      },
+      "DAY.json": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/.ai/neon/DAY.json",
+        "sha256": "a03ef4956ce60b18df3c211a7d1b9df95399588be92295067ecec4d3cec49e33"
+      },
+      "TASKS.json": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/.ai/neon/TASKS.json",
+        "sha256": "cbe1f574b02002d38958ab33ed743a434c0e5573ddead8642a1b08c3e66a2915"
+      },
+      "VERDICTS.jsonl": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/.ai/neon/VERDICTS.jsonl",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "DECISIONS.md": {
+        "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/.ai/neon/DECISIONS.md",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "current_r2_research_artifacts": {
+    "attestation": {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/human-owner-attestation-pack-2026-12-11-r2.json",
+      "sha256": "8cbfe3a23bf7f62d4f66abcb54f60e004335f0c03807aca096b1cf690abe66c1"
+    },
+    "provenance": {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/provenance-closure-evidence-pack-2026-12-11-r2.json",
+      "sha256": "738e398c45f6b051b0486e88f686ae77939a9fb1cb3ec77a2ae4667c0a6cc050"
+    }
+  },
+  "agent_write_restrictions": {
+    "neon_owned_files": [
+      ".ai/neon/CHARTER.md",
+      ".ai/neon/DAY.json",
+      ".ai/neon/TASKS.json",
+      ".ai/neon/VERDICTS.jsonl",
+      ".ai/neon/DECISIONS.md"
+    ],
+    "allowed": "Propose through INBOX/apply Neon responses only; never include these files in Kimi cleanup or staging scopes."
+  },
+  "scope_limits": [
+    "Name-level and index-metadata audit, not semantic proof of every changed file.",
+    "Ignored untracked non-data/log paths are out of scope and not claimed inventoried.",
+    "No data/ or logs/ content, recursive diff, deletion, staging, or externally retained path list. All-path status metadata was used only for zero staged/intent counts.",
+    "The prior worker out-of-scope data names were discarded and are not present in this artifact; no repository-wide leak scan is claimed because the discarded names were not retained.",
+    "No commit, training, model inference, locked-test access, certification, or external action."
+  ],
+  "day_correction_required": "DAY outcome wording says zero drift; r2 supports only zero changed paths under the review-defined frozen names. Neon must narrow DAY through its owned plan response; Kimi did not edit DAY.",
+  "safe_commands_used": [
+    "git status --porcelain=v1 -z --untracked-files=all -- . :!data :!logs",
+    "git status --porcelain=v1 -z --untracked-files=no (counts only; forbidden names discarded)",
+    "git diff --cached --name-only -z -- . :!data :!logs",
+    "git diff --shortstat -- . :!data :!logs",
+    "git ls-files --others --exclude-standard -z -- . :!data :!logs",
+    "git ls-files -v/-t -z -- . :!data :!logs",
+    "synthetic temporary-repo git check-ignore --no-index only"
+  ],
+  "independent_readiness_review": {
+    "client_request_id": "worktree-attestation-readiness-r1",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max",
+    "runtime_mode": "full-access",
+    "result": "R2 resolves denominator ambiguity, missing exact assignments/index evidence, stale snapshot, WT-001 disposition and Neon-owned write restrictions. DAY wording remains Neon-owned. Raw redundant logs and cosmetic rescans were not added."
+  },
+  "consolidated_r2_review": {
+    "client_request_id": "closure-research-r2-consolidated-review",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max",
+    "runtime_mode": "full-access",
+    "result": "No worktree r2 blocker found. Attestation authority terms and provenance follow-up boundary findings were corrected and the two current r2 pins above were refreshed. This remains research input, not Neon ACCEPT."
+  },
+  "recommended_neon_contract_acceptance": [
+    "Validate r2 head/timestamp, exact path assignments, group uniqueness/counts, zero all-path staged and intent-to-add counts, and non-data/log index flags.",
+    "Accept only NO_CHANGED_PATH_UNDER_FROZEN_NAMES; require separately scoped semantic reviews and correct the DAY zero-drift wording.",
+    "Select WT-001 D0 preservation or explicitly contract D1/D2/D3; no ignore edit belongs to this audit.",
+    "Verify EV-002/POL-003/CAP-004/quarantine/numeric-policy baselines and Neon-owned hashes without reading restricted model/data/log content.",
+    "Record this r2 hash and final full-verify result in TEST_RESULTS.json; no cosmetic rerun of completed diagnostics.",
+    "WORKTREE-AUDIT requires Neon ACCEPT and authorizes no staging or commit."
+  ],
+  "verification_record": "Final r2 validation and full verify are recorded in TEST_RESULTS.json after this artifact is written; this artifact does not cite the mutable ledger hash."
+}

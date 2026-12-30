@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "kind": "local_structural_and_computational_image_diagnostic",
+  "date_utc": "2026-12-06",
+  "certification_eligible": false,
+  "sources": {
+    "train_jsonl_sha256": "4ecbcdbbe88068f124c6ab431e5d4369a6447fa49e3d648032a67a46af70afe6",
+    "eval_jsonl_sha256": "c245763bf85332225d3d8a6ea9cac32250a87e3b67d7417a224ca1f159631339",
+    "split_json_sha256": "53050dc611e73157d7d8c6b7e6520a7434b4cf62703493ceb7d4afbda6ed8fbf",
+    "block_image_name_content_set_sha256": "b64596c03b3b90c9d927b796ee16545b69b99307156c4bbae2b3847d76044700",
+    "block_image_set_construction": "For each sorted PNG basename, update SHA-256 with UTF-8 basename, NUL, then the 32-byte SHA-256 digest of the file contents."
+  },
+  "environment": {
+    "opencv": "5.1.0",
+    "pillow": "13.0.0",
+    "numpy": "2.5.4"
+  },
+  "line_split_audit": {
+    "train_rows": 3882,
+    "eval_rows": 350,
+    "train_unique_raw_images": 3843,
+    "eval_unique_raw_images": 350,
+    "train_unique_decoded_rgb_images": 3843,
+    "eval_unique_decoded_rgb_images": 350,
+    "cross_split_exact_raw_hash_groups": 0,
+    "cross_split_exact_decoded_rgb_hash_groups": 0,
+    "train_exact_duplicate_groups": 39,
+    "train_exact_duplicate_rows": 78,
+    "train_extra_exact_duplicate_rows": 39,
+    "train_exact_duplicate_groups_have_same_normalized_text": true,
+    "train_exact_duplicate_block_pairs": [
+      ["0252", "0523"],
+      ["0307", "0444"]
+    ],
+    "eval_exact_duplicate_groups": 0,
+    "train_unique_whitespace_normalized_texts": 3804,
+    "train_repeated_normalized_text_groups": 72,
+    "train_rows_in_repeated_normalized_text_groups": 150,
+    "eval_unique_whitespace_normalized_texts": 350
+  },
+  "full_block_audit": {
+    "block_png_files": 829,
+    "unique_raw_images": 824,
+    "unique_decoded_rgb_images": 824,
+    "exact_duplicate_pairs": [
+      {"blocks": ["0181", "0257"], "line_crop_roles": ["not_line_cropped", "not_line_cropped"]},
+      {"blocks": ["0252", "0523"], "line_crop_roles": ["train", "train"]},
+      {"blocks": ["0301", "0494"], "line_crop_roles": ["not_line_cropped", "not_line_cropped"]},
+      {"blocks": ["0307", "0444"], "line_crop_roles": ["train", "train"]},
+      {"blocks": ["0490", "0653"], "line_crop_roles": ["not_line_cropped", "not_line_cropped"]}
+    ],
+    "consequence": "The retained full-829 macro report counts at least five duplicated block images twice. No deduplicated replacement score is asserted here."
+  },
+  "cross_split_exact_text_and_image_alignment": {
+    "normalization": "Split each label on whitespace and join with one ASCII space.",
+    "exact_text_groups_with_train_and_eval_rows": 8,
+    "affected_eval_rows": 8,
+    "affected_eval_blocks": ["0082", "0114", "0160", "0183"],
+    "affected_eval_fraction": 0.022857142857142857,
+    "candidate_image_comparison_scope": "Every train/eval pair inside these eight exact-normalized-text groups; this is not an exhaustive all-pairs near-duplicate search.",
+    "sift": {
+      "nfeatures": 3000,
+      "contrastThreshold": 0.02,
+      "matcher": "OpenCV BFMatcher, k=2",
+      "ratio_test": 0.72,
+      "geometric_verification": "cv2.findHomography(..., cv2.RANSAC, 4.0)"
+    },
+    "aligned_comparison": "Warp the complete training grayscale image into eval coordinates with the fitted homography and linear interpolation, white border. Erode the valid source mask by 5x5 pixels. Report Pearson correlation and mean absolute grayscale error over valid pixels.",
+    "interpretation_limit": "High aligned correlation and numerous geometrically consistent local-feature matches establish computational near-duplication at the image-structure level. They do not identify why the corpus contains the duplicate, and no manual visual classification is claimed.",
+    "groups": [
+      {
+        "text": "کراچی (این این آئی) کراچی کی احتساب عدالت",
+        "eval_image": "0082_L003.png",
+        "training_images_with_same_text": ["0731_L003.png"],
+        "best_training_match": "0731_L003.png",
+        "homography_inliers": 69,
+        "aligned_grayscale_correlation": 0.9004,
+        "aligned_grayscale_mae": 13.62
+      },
+      {
+        "text": "کراچی (این این آئی) گورنر سندھ کامران خان",
+        "eval_image": "0114_L002.png",
+        "training_images_with_same_text": ["0319_L002.png", "0414_L002.png", "0797_L002.png"],
+        "best_training_match": "0319_L002.png",
+        "homography_inliers": 109,
+        "aligned_grayscale_correlation": 0.9695,
+        "aligned_grayscale_mae": 7.54
+      },
+      {
+        "text": "لاہور ( این این آئی) امیر جمعیت علمائے اسلام",
+        "eval_image": "0160_L002.png",
+        "training_images_with_same_text": ["0240_L002.png", "0332_L002.png"],
+        "best_training_match": "0332_L002.png",
+        "homography_inliers": 109,
+        "aligned_grayscale_correlation": 0.9687,
+        "aligned_grayscale_mae": 8.47
+      },
+      {
+        "text": "(ف) سٹی لاہور محمد افضل خان، جنرل سیکرٹری حافظ",
+        "eval_image": "0160_L003.png",
+        "training_images_with_same_text": ["0240_L003.png", "0332_L003.png"],
+        "best_training_match": "0240_L003.png",
+        "homography_inliers": 165,
+        "aligned_grayscale_correlation": 0.9856,
+        "aligned_grayscale_mae": 5.13
+      },
+      {
+        "text": "عرفان شجاع بٹ، سالار مولانا محمد عمیر مہمند، ڈپٹی",
+        "eval_image": "0160_L004.png",
+        "training_images_with_same_text": ["0240_L004.png", "0332_L004.png"],
+        "best_training_match": "0240_L004.png",
+        "homography_inliers": 155,
+        "aligned_grayscale_correlation": 0.9874,
+        "aligned_grayscale_mae": 4.53
+      },
+      {
+        "text": "سیکرٹری جنرل مولانا عبد الودود شاہد، صدر لائرز فورم",
+        "eval_image": "0160_L005.png",
+        "training_images_with_same_text": ["0240_L005.png", "0332_L005.png"],
+        "best_training_match": "0240_L005.png",
+        "homography_inliers": 161,
+        "aligned_grayscale_correlation": 0.9906,
+        "aligned_grayscale_mae": 4.88
+      },
+      {
+        "text": "آئیسکو نے ضروری مرمت کے باعث عارضی بجلی بندش کا شیڈول جاری کر دیا",
+        "eval_image": "0183_L000.png",
+        "training_images_with_same_text": ["0030_L000.png"],
+        "best_training_match": "0030_L000.png",
+        "homography_inliers": 167,
+        "aligned_grayscale_correlation": 0.9769,
+        "aligned_grayscale_mae": 6.41
+      },
+      {
+        "text": "کی صورت میں بجلی کی سپلائی مقررہ شیڈول سے پہلے بھی بحال کی جاسکتی ہے۔",
+        "eval_image": "0183_L015.png",
+        "training_images_with_same_text": ["0674_L009.png"],
+        "best_training_match": "0674_L009.png",
+        "homography_inliers": 204,
+        "aligned_grayscale_correlation": 0.9575,
+        "aligned_grayscale_mae": 7.18
+      }
+    ],
+    "result": "Every one of the eight exact-text-collision eval rows has a computationally aligned training near-duplicate. Seven best matches have aligned correlation at least 0.9575; the eighth is 0.9004. Zero exact cross-split file or decoded-pixel hashes were found."
+  },
+  "retention_decision": {
+    "preserve_raw_measurements": true,
+    "eval_350_status": "quarantined_selection_coupled_and_near_duplicate_contaminated",
+    "full_829_status": "training_contaminated_and_contains_exact_duplicate_blocks",
+    "remaining_342_eval_rows_cleared": false,
+    "reason_remaining_rows_not_cleared": "Only exact hashes were checked corpus-wide; local-feature alignment was restricted to the eight exact-text-collision groups. More importantly, all 350 rows participated in checkpoint selection.",
+    "allowed_use": "Explicitly labelled diagnostics only; not a locked test, not a modern or archival certification, and not evidence for a Pro improvement claim."
+  }
+}

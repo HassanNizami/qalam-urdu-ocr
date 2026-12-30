@@ -1,0 +1,188 @@
+{
+  "schema_version": "qalam-clean-room-text-source-proposal/1",
+  "artifact_role": "proposal_only_evidence_record",
+  "proposal_id": "clean-room-text-common-voice-ur-sentence-collector-2026-12-09-r1",
+  "created_at_utc": "2026-12-09T02:13:53Z",
+  "status": "PENDING_SOURCE_ATTESTATION_OWNER_APPROVAL_REQUIRED",
+  "legal_clearance": false,
+  "cc0_per_row_verified": false,
+  "distribution_channel_match": false,
+  "registry_eligible": false,
+  "owner_approved": false,
+  "training_authorized": false,
+  "corpus_text_persisted": false,
+  "contains_text_samples": false,
+  "locked_tests_read": false,
+  "candidate": {
+    "asset_id": "TEXT-COMMON-VOICE-UR-SENTENCE-COLLECTOR-R1",
+    "language_code": "ur",
+    "intended_use_if_separately_cleared": "synthetic_source_text_only",
+    "declared_dataset_license": "CC0-1.0",
+    "asset_license_clearance": false,
+    "source_repository": "https://github.com/common-voice/common-voice",
+    "source_commit": "7bcc6ce7cff6e08f50ca374275abacf8808d875f",
+    "source_path": "server/data/ur/sentence-collector.txt",
+    "pinned_raw_url": "https://raw.githubusercontent.com/common-voice/common-voice/7bcc6ce7cff6e08f50ca374275abacf8808d875f/server/data/ur/sentence-collector.txt",
+    "distribution_channel": "github_source_repository_not_mozilla_data_collective_release",
+    "canonical_mozilla_data_collective_release_verified": false,
+    "per_row_source_or_citation_fields_present": false,
+    "integrity": {
+      "size_bytes": 1149760,
+      "sha256": "3429f4d55618812b5f95cf1077cb053e30403ab1083d9feb08f99a385a3a2531",
+      "git_blob_sha1": "495c38518cd85c25c5b16b4b572b9dc779e48237",
+      "git_blob_identity_recomputed": true,
+      "utf8_strict": true,
+      "row_count": 16321,
+      "unique_row_count": 16321,
+      "empty_row_count": 0,
+      "trailing_newline": false,
+      "inventory_only_in_memory_fetch": true,
+      "local_asset_persisted": false
+    },
+    "urdu_directory_enumeration": {
+      "api_url": "https://api.github.com/repos/common-voice/common-voice/contents/server/data/ur?ref=main",
+      "queried_main_commit": "7bcc6ce7cff6e08f50ca374275abacf8808d875f",
+      "file_count": 1,
+      "files": [
+        "server/data/ur/sentence-collector.txt"
+      ],
+      "wikipedia_named_file_observed": false,
+      "inference": "directory_shape_only_not_per_row_provenance"
+    }
+  },
+  "official_license_evidence": {
+    "terms": {
+      "url": "https://commonvoice.mozilla.org/ur/terms",
+      "effective_date": "2025-10-31",
+      "retrieved_at_utc": "2026-12-09T02:12:48Z",
+      "http_status": 200,
+      "snapshot_unpinned": true,
+      "content_hash": null,
+      "evidence_channel": "official_page_search_excerpt",
+      "summary": "Mozilla describes dataset-level CC0 dedication and requires contributors to dedicate text and other contributions under CC0; current dataset distribution is through Mozilla Data Collective unless otherwise specified.",
+      "direct_html_observation": "The response was an application shell, not a stable legal-text snapshot; its bytes are not used as a terms-document hash."
+    },
+    "guidelines": {
+      "url": "https://commonvoice.mozilla.org/ur/guidelines",
+      "retrieved_at_utc": "2026-12-09T02:12:49Z",
+      "http_status": 200,
+      "snapshot_unpinned": true,
+      "content_hash": null,
+      "evidence_channel": "official_page_search_excerpt",
+      "summary": "The official guidelines require uploaded sentences to be public domain/CC0 and request a relevant citation.",
+      "direct_html_observation": "The response was an application shell, not a stable guideline-text snapshot; its bytes are not used as a guideline-document hash."
+    },
+    "repository_documents": [
+      {
+        "path": "README.md",
+        "pinned_url": "https://raw.githubusercontent.com/common-voice/common-voice/7bcc6ce7cff6e08f50ca374275abacf8808d875f/README.md",
+        "sha256": "8a64679b9ba392f0517ddb0c708f71f6cc9f4d792ef34bcea10c2b856313c001",
+        "git_blob_sha1": "15b9ff8a987ab6ea4d6f77bd0e1ab2ae11c4ea99",
+        "summary": "The repository describes both Sentence Collector submissions and Wikipedia extraction as sentence-text origins, alongside a dataset-level CC0 statement."
+      },
+      {
+        "path": "docs/SENTENCES.md",
+        "pinned_url": "https://raw.githubusercontent.com/common-voice/common-voice/7bcc6ce7cff6e08f50ca374275abacf8808d875f/docs/SENTENCES.md",
+        "sha256": "89847813e12f20920c6f60c5ea4f1742a4cd94f8e1abe986b876be4edcc667f6",
+        "git_blob_sha1": "e5cbeea1368e60be4f01578b47c00ac8fcf998fe",
+        "summary": "The documentation warns that older bulk imports can contain encoding corruption, copyright-restricted text, or other unsuitable material."
+      }
+    ]
+  },
+  "source_provenance_assessment": {
+    "dataset_level_cc0_evidence_exists": true,
+    "per_row_cc0_or_public_domain_provenance_verified": false,
+    "mixed_origin_risk": true,
+    "wikipedia_cc_by_sa_contamination_excluded": false,
+    "copyrighted_bulk_import_contamination_excluded": false,
+    "source_history_verified": false,
+    "filename_is_provenance": false,
+    "hash_check_is_rights_clearance": false,
+    "reason": "The exact file has verifiable bytes but no per-row source/citation fields. Dataset-level CC0 terms, a sentence-collector filename, and the absence of a Wikipedia-named Urdu file do not prove the origin or rights of every row."
+  },
+  "prohibited_inferences": [
+    "Dataset-level CC0 terms do not establish per-row CC0 or public-domain clearance for this file.",
+    "The sentence-collector.txt filename does not establish per-row provenance.",
+    "Wikipedia/CC-BY-SA or copyrighted bulk-import contamination is not ruled out.",
+    "A matching SHA256 or Git blob identity is integrity evidence, never rights clearance or promotion authority.",
+    "This proposal does not authorize ingestion, corpus persistence, rendering, training, pseudo-labels, distillation, or error-driven harvesting.",
+    "This proposal does not establish dev/val disjointness, model performance, certification, open-weight readiness, or a SOTA claim."
+  ],
+  "excluded_strata": [
+    "audio_and_recordings",
+    "common_voice_release_tsvs",
+    "wikipedia_and_wikisource_extractor_outputs",
+    "bulk_imports_without_row_level_citations",
+    "mined_news",
+    "restricted_pro_outputs_or_logits",
+    "locked_test_collections",
+    "unapproved_dev_val_manifests"
+  ],
+  "unblock_requirements": [
+    {
+      "gate": "canonical_per_row_source_citation_provenance",
+      "satisfied": false,
+      "required_evidence": "Canonical Mozilla Data Collective or equivalent authoritative per-row provenance demonstrating CC0/public-domain rights for every retained row."
+    },
+    {
+      "gate": "owner_legal_signoff",
+      "satisfied": false,
+      "required_evidence": "Explicit owner approval of the exact asset and evidence digest; no signature may be fabricated."
+    },
+    {
+      "gate": "approved_manifest_only_dev_val_disjointness",
+      "satisfied": false,
+      "required_evidence": "Disjointness verification using only approved manifests, with locked-test collections remaining zero-read."
+    },
+    {
+      "gate": "signed_registry_entry",
+      "satisfied": false,
+      "required_evidence": "A valid signed clean-room registry containing the exact cleared asset and every ancestor."
+    },
+    {
+      "gate": "ofl_font_signoff_for_synthetic_rendering",
+      "satisfied": false,
+      "required_evidence": "Individual font approval and registry signature for every exact OFL font file used by a rendering pipeline."
+    },
+    {
+      "gate": "generation_and_rendering_card",
+      "satisfied": false,
+      "required_evidence": "A separate approved immutable card for source normalization, rendering, shaping, seeds, outputs, and exclusions."
+    },
+    {
+      "gate": "separate_training_card",
+      "satisfied": false,
+      "required_evidence": "A separate approved training card binding registry digest, architecture, initialization, seed, hyperparameters, compute, stop criteria, outputs, and evaluation restrictions."
+    }
+  ],
+  "failed_checks": [
+    {
+      "check": "github_path_history",
+      "url": "https://api.github.com/repos/common-voice/common-voice/commits?path=server/data/ur/sentence-collector.txt",
+      "http_status": 500,
+      "attempts": 2,
+      "history_verified": false,
+      "inference": "none"
+    }
+  ],
+  "validation_policy": {
+    "mode": "offline_written_artifact_only",
+    "raw_corpus_refetch_allowed": false,
+    "temporary_corpus_files_allowed": false,
+    "corpus_stdout_allowed": false,
+    "required_assertions": [
+      "strict_json_and_exact_schema",
+      "all_clearance_and_authorization_flags_false",
+      "pinned_integrity_fields_match_inventory",
+      "no_text_sample_or_corpus_content_fields",
+      "no_arabic_script_corpus_text_in_proposal_or_state_update",
+      "failed_checks_and_unblock_requirements_remain_explicit"
+    ]
+  },
+  "next_actions": [
+    "Park this candidate with no further corpus fetch or ingestion.",
+    "If the owner chooses to pursue Common Voice Urdu, the sole Common Voice clearance path is to inspect canonical Mozilla Data Collective per-row source/citation metadata before any dataset download.",
+    "If authoritative per-row provenance is unavailable, reject this candidate and investigate a different CC0 source with verifiable row-level provenance.",
+    "Do not change this proposal into an approved registry asset by editing flags or hashes alone."
+  ]
+}

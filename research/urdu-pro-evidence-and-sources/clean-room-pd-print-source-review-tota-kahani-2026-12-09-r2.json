@@ -1,0 +1,306 @@
+{
+  "schema_version": "qalam-clean-room-print-source-review/1",
+  "artifact_role": "negative_evidence_review_addendum",
+  "addendum_id": "clean-room-print-tota-kahani-review-2026-12-09-r2",
+  "created_at_utc": "2026-12-09T11:02:59Z",
+  "status": "AUTOMATED_TRIAGE_BLOCKED_OWNER_VISUAL_AND_LEGAL_REVIEW_REQUIRED",
+  "candidate_status": "UNAPPROVED_CANDIDATE",
+  "parent_proposal": {
+    "path": "research/urdu-pro-evidence-and-sources/clean-room-pd-print-source-proposal-tota-kahani-2026-12-09-r1.json",
+    "sha256": "2fb4a1c4e88e0c95ec9300a5d13a411535d624e34fa015f34e33b5ba1c2ababe"
+  },
+  "supersedes_r1_proposal": false,
+  "alters_candidate_approval_state": false,
+  "roadmap_continuation_is_owner_signoff": false,
+  "legal_clearance": false,
+  "registry_eligible": false,
+  "owner_approved": false,
+  "training_authorized": false,
+  "ocr_quality_reviewed": false,
+  "transcript_corrected": false,
+  "labeled_images_ready": false,
+  "corpus_text_persisted": false,
+  "images_persisted": false,
+  "locked_tests_read": false,
+  "imprint_date_verified": false,
+  "title_page_inspected": false,
+  "title_page_and_colophon_inspected": false,
+  "source_license_field_present": false,
+  "archive_pd_label_relied_on": false,
+  "image_rights_cleared": false,
+  "ground_truth_available": false,
+  "overlap_checked": false,
+  "clean_lineage_verified": false,
+  "synthetic_rendering_authorized": false,
+  "ofl_fonts_signed": false,
+  "raw_ocr_prohibited_as_labels_or_rendering_text": true,
+  "scandata_review": {
+    "source_url": "https://archive.org/download/totakahani00haiduoft/totakahani00haiduoft_scandata.xml",
+    "sha256": "2f65c8267451172adc10aef9501a154c33aa06be3301a8827f20cc2a077f36c7",
+    "leaf_record_count": 90,
+    "delete_leaf_count": 2,
+    "accessible_image_count_after_deletes": 88,
+    "image_count_reconciliation_only": true,
+    "relevant_leaves": [
+      {
+        "leaf": 0,
+        "page_type": "Delete"
+      },
+      {
+        "leaf": 1,
+        "page_type": "Cover"
+      },
+      {
+        "leaf": 5,
+        "page_type": "Title"
+      },
+      {
+        "leaf": 6,
+        "page_type": "Copyright"
+      },
+      {
+        "leaf": 82,
+        "page_type": "Normal"
+      },
+      {
+        "leaf": 83,
+        "page_type": "Normal"
+      },
+      {
+        "leaf": 84,
+        "page_type": "Cover"
+      },
+      {
+        "leaf": 85,
+        "page_type": "Delete"
+      },
+      {
+        "leaf": 86,
+        "page_type": "Color Card"
+      },
+      {
+        "leaf": 87,
+        "page_type": "Color Card"
+      },
+      {
+        "leaf": 88,
+        "page_type": "White Card"
+      },
+      {
+        "leaf": 89,
+        "page_type": "White Card"
+      }
+    ],
+    "page_type_is_imprint_verification": false,
+    "body_persisted": false
+  },
+  "title_leaf_probe": {
+    "url": "https://archive.org/download/totakahani00haiduoft/page/n5_w1200.jpg",
+    "redirect_target_http_status": 200,
+    "observed_at_utc": "2026-12-09T10:42:01Z",
+    "reported_natural_dimensions": "1945x3587",
+    "probe_type": "url_reachability_only",
+    "evidentiary_weight": "none",
+    "visual_inspection_performed": false,
+    "title_page_inspected": false,
+    "ocr_or_inference_run": false,
+    "persisted_bytes": 0,
+    "screenshot_saved": false,
+    "content_hash": null,
+    "image_rights_or_imprint_verified": false,
+    "note": "The redirect target returned 200 ephemerally without image interpretation, OCR, inference, or persisted content."
+  },
+  "required_owner_visual_targets": [
+    {
+      "leaf": 1,
+      "page_type": "Cover",
+      "purpose": "publisher_and_imprint_review"
+    },
+    {
+      "leaf": 5,
+      "page_type": "Title",
+      "purpose": "title_edition_and_imprint_review"
+    },
+    {
+      "leaf": 6,
+      "page_type": "Copyright",
+      "purpose": "rights_and_printing_review"
+    },
+    {
+      "leaf": 82,
+      "page_type": "Normal",
+      "purpose": "final_text_colophon_review"
+    },
+    {
+      "leaf": 83,
+      "page_type": "Normal",
+      "purpose": "final_text_colophon_review"
+    },
+    {
+      "leaf": 84,
+      "page_type": "Cover",
+      "purpose": "back_cover_imprint_review"
+    }
+  ],
+  "owner_visual_review_authorized_now": false,
+  "custodian_or_legal_reuse_gate_precedes_visual_review": true,
+  "unpinned_failed_retrievals_not_relied_upon": [
+    {
+      "source": "worldcat_oclc_670382514",
+      "url": "https://search.worldcat.org/title/Tota-kahani/oclc/670382514",
+      "retrieved_at_utc": "2026-12-09T10:51:16Z",
+      "http_status": 403,
+      "retrieval_succeeded": false,
+      "content_hash": null,
+      "evidentiary_weight": "none",
+      "relied_upon_for_clearance": false,
+      "date_is_bracketed_catalog_only": true,
+      "may_reflect_composition_date_not_print_imprint": true,
+      "proves_imprint_date": false,
+      "raw_search_snippet_included": false
+    },
+    {
+      "source": "internet_archive_rights_help",
+      "url": "https://help.archive.org/help/rights/",
+      "retrieved_at_utc": "2026-12-09T10:51:16Z",
+      "error": "IncompleteRead",
+      "retrieval_succeeded": false,
+      "content_hash": null,
+      "evidentiary_weight": "none",
+      "relied_upon_for_clearance": false,
+      "partial_bytes_used": false,
+      "raw_search_snippet_included": false,
+      "ia_item_rights_warranty_exists": false
+    }
+  ],
+  "institutional_policy_evidence": {
+    "source": "university_of_toronto_collections_faq",
+    "url": "https://collections.library.utoronto.ca/explore/faq/getting_started",
+    "retrieved_at_utc": "2026-12-09T10:55:00Z",
+    "http_status": 200,
+    "size_bytes": 22269,
+    "sha256": "93ae0d3aa7f7e3efdff6cf0cc4ef389c1c87e7fcc08446f29295a7e6a2acf9d0",
+    "sha256_computed_at_fetch": true,
+    "body_persisted": false,
+    "ia_item_rights_field_present": false,
+    "custodian_reuse_cleared": false,
+    "policy_effect": "active_blocker_requires_custodian_or_legal_clearance"
+  },
+  "excluded_non_independent_sources": [
+    {
+      "source": "wikimedia_commons_same_scan_file_page",
+      "independent_of_ia_item": false,
+      "relied_upon": false,
+      "grants_rights_or_clearance": false,
+      "raw_tag_or_snippet_included": false
+    },
+    {
+      "source": "rekhta_bibliographic_page",
+      "independent_of_ia_item": false,
+      "relied_upon": false,
+      "grants_rights_or_clearance": false,
+      "raw_tag_or_snippet_included": false
+    }
+  ],
+  "rights_and_provenance_layers": [
+    {
+      "layer": "underlying_work",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false
+    },
+    {
+      "layer": "printed_edition_and_apparatus",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false
+    },
+    {
+      "layer": "digitization_and_page_images",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false
+    },
+    {
+      "layer": "machine_ocr_derivative",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false,
+      "ground_truth": false,
+      "training_labels_allowed": false,
+      "synthetic_rendering_text_allowed": false
+    }
+  ],
+  "blocked_downstream_pathways": [
+    {
+      "pathway": "real_scan_labeled_images",
+      "authorized": false
+    },
+    {
+      "pathway": "synthetic_rendered_text",
+      "authorized": false
+    }
+  ],
+  "required_next_gates_ordered": [
+    {
+      "order": 1,
+      "gate": "custodian_or_legal_reuse_verification_or_candidate_replacement",
+      "satisfied": false,
+      "external_contact_initiated": false,
+      "reason": "Unverified custodian or institutional reuse restrictions block image use even if a later visual review establishes an old imprint."
+    },
+    {
+      "order": 2,
+      "gate": "authorized_owner_visual_imprint_review",
+      "satisfied": false,
+      "targets": [
+        1,
+        5,
+        6,
+        82,
+        83,
+        84
+      ]
+    },
+    {
+      "order": 3,
+      "gate": "human_ground_truth_or_full_text_correction",
+      "satisfied": false
+    },
+    {
+      "order": 4,
+      "gate": "approved_manifest_only_overlap_check",
+      "satisfied": false,
+      "locked_tests_read": false
+    },
+    {
+      "order": 5,
+      "gate": "owner_signoff_and_signed_registry",
+      "satisfied": false
+    },
+    {
+      "order": 6,
+      "gate": "generation_correction_and_separate_training_cards",
+      "satisfied": false
+    }
+  ],
+  "validation_policy": {
+    "mode": "offline_written_artifact_only",
+    "raw_corpus_or_image_refetch_allowed": false,
+    "required_assertions": [
+      "strict_json_and_exact_schema",
+      "all_negative_flags_are_boolean_false",
+      "candidate_remains_unapproved_and_parent_is_not_superseded",
+      "failed_retrievals_have_no_substantive_evidentiary_weight",
+      "title_leaf_probe_is_reachability_only_with_zero_persisted_bytes",
+      "four_rights_layers_and_two_pathways_remain_blocked",
+      "no_arabic_script_corpus_content",
+      "no_new_candidate_image_pdf_html_or_text_artifacts",
+      "parent_common_voice_and_capture_hashes_unchanged",
+      "state_remains_at_most_200_lines"
+    ]
+  },
+  "next_actions": [
+    "Keep both downstream pathways blocked and make no new model-score claim.",
+    "Obtain custodian/legal reuse verification or replace this candidate with a rights-cleared source before further visual imprint work.",
+    "Do not contact a custodian, fetch more pages, run OCR, or persist candidate content without separate authorization.",
+    "If reuse is cleared, use the recorded cover, title, copyright, and final-text leaves for authorized visual imprint review.",
+    "Do not alter r1 or promote this addendum into approval by changing flags or hashes."
+  ]
+}

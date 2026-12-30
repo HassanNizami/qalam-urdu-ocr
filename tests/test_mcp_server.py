@@ -35,7 +35,9 @@ URDU_KAF = "\u06a9"
 ARABIC_KAF = "\u0643"
 
 EXPECTED_TOOLS = {
+    "urdu_models",
     "urdu_normalize",
+    "urdu_format_text",
     "urdu_score",
     "urdu_ocr_image",
     "urdu_ocr_pdf",
@@ -115,6 +117,21 @@ class ToolCallTests(unittest.IsolatedAsyncioTestCase):
         assert payload is not None, f"{name} returned no structured content"
         return payload
 
+    # -- urdu_models -------------------------------------------------------
+    async def test_models_lists_every_registry_model(self):
+        payload = await self.call("urdu_models", {})
+        self.assertTrue(payload["ok"])
+        rows = {row["name"]: row for row in payload["models"]}
+        self.assertEqual(
+            set(rows), {"newsprint", "docs", "print", "handwriting", "newspaper"})
+        self.assertEqual(payload["default_model"], "newsprint")
+        for row in rows.values():
+            self.assertIn("available", row)
+            self.assertIn("configured", row)
+            self.assertIn("backend_kind", row)
+            self.assertIn("license", row)
+            self.assertIn("notes", row)
+
     # -- urdu_normalize ----------------------------------------------------
     async def test_normalize_folds_arabic_kaf(self):
         payload = await self.call("urdu_normalize", {"text": ARABIC_KAF, "preset": "eval"})
@@ -136,6 +153,19 @@ class ToolCallTests(unittest.IsolatedAsyncioTestCase):
         payload = await self.call(
             "urdu_normalize", {"text": "\u0645\u064e\u062d", "preset": "lenient"})
         self.assertNotIn("\u064e", payload["normalized"])
+
+    # -- urdu_format_text --------------------------------------------------
+    async def test_format_text_cleans_spacing(self):
+        payload = await self.call("urdu_format_text", {"text": "سلام  ،دنیا"})
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["formatted"], "سلام، دنیا")
+        self.assertTrue(payload["changed"])
+
+    async def test_format_text_leaves_clean_text_unchanged(self):
+        payload = await self.call("urdu_format_text", {"text": "سلام دنیا"})
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["formatted"], "سلام دنیا")
+        self.assertFalse(payload["changed"])
 
     # -- urdu_score --------------------------------------------------------
     async def test_score_perfect_predictions(self):
@@ -233,6 +263,35 @@ class ToolCallTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(payload["abstained"])
         self.assertAlmostEqual(payload["blocks"][0]["confidence"], 0.31)
         self.assertFalse(accepted["abstained"])
+
+    async def test_ocr_image_format_output_and_raw_text(self):
+        class FormattingBackend:
+            name = "formatting"
+
+            def generate(self, images, prompt):
+                return ["سلام  ،دنیا" for _ in images]
+
+            def describe(self):
+                return {"backend": self.name}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = make_page(Path(tmp) / "page.png")
+            server_module._pipeline = PagePipeline(FormattingBackend())
+            try:
+                cleaned = await self.call("urdu_ocr_image", {
+                    "image_source": str(path), "mode": "direct",
+                    "normalize_output": False})
+                plain = await self.call("urdu_ocr_image", {
+                    "image_source": str(path), "mode": "direct",
+                    "normalize_output": False, "format_output": False})
+            finally:
+                reset_runtime()
+        self.assertTrue(cleaned["ok"], cleaned.get("error"))
+        self.assertEqual(cleaned["text"], "سلام، دنیا")
+        self.assertEqual(cleaned["raw_text"], "سلام  ،دنیا")
+        self.assertTrue(cleaned["formatting"]["changed"])
+        self.assertEqual(plain["text"], "سلام  ،دنیا")
+        self.assertFalse(plain["formatting"]["format_output"])
 
     async def test_ocr_image_missing_file_reports_error(self):
         payload = await self.call("urdu_ocr_image", {"image_source": "/nonexistent/x.png"})
@@ -391,10 +450,13 @@ class StdioHandshakeTests(unittest.TestCase):
             from mcp import ClientSession, StdioServerParameters
             from mcp.client.stdio import stdio_client
 
+            src = str(Path(__file__).resolve().parents[1] / "src")
+            existing = os.environ.get("PYTHONPATH", "")
+            pythonpath = src + (os.pathsep + existing if existing else "")
             params = StdioServerParameters(
                 command=sys.executable,
                 args=["-m", "qalam_ocr.mcp_server", "--echo-backend"],
-                env={**os.environ, "QALAM_BACKEND": "echo"},
+                env={**os.environ, "QALAM_BACKEND": "echo", "PYTHONPATH": pythonpath},
             )
             async with stdio_client(params) as (read, write):
                 async with ClientSession(read, write) as session:

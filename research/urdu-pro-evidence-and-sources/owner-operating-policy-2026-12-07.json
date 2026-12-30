@@ -1,0 +1,265 @@
+{
+  "schema_version": "qalam-owner-operating-policy/1",
+  "policy_id": "owner-provisional-policy-2026-12-07-r1",
+  "revision": 4,
+  "status": "owner_confirmed_operational_r2_retry_after_r1_interface_abort",
+  "decision_ref": {
+    "decision_id": "owner-decision-2026-12-08-r1",
+    "path": "research/urdu-pro-evidence-and-sources/owner-decision-2026-12-08-r1.json",
+    "sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa"
+  },
+  "delegation_ref": {
+    "decision_id": "owner-delegation-2026-12-08-r2",
+    "path": "research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r2.json",
+    "sha256": "6b969f3c91adba82579471e4d2b836651c990784ad316b05dcb1a4da8d3220e5"
+  },
+  "numeric_limits_locked": true,
+  "domains": [
+    "print",
+    "handwriting",
+    "newspaper"
+  ],
+  "retention_gates": {
+    "statistical_rule": "point_estimates_hard_gate; bootstrap_intervals_diagnostic_only",
+    "sign": "candidate_minus_baseline_in_absolute_percentage_points; negative_is_improvement",
+    "equal_cluster_macro_cer_regression_max_pp": 1.0,
+    "corpus_micro_cer_regression_max_pp": 1.0,
+    "paired_worst_cluster_or_publication_cer_regression_max_pp": 2.0,
+    "cross_domain_pooling": false,
+    "unified_pass_requires_all_three_domains": true
+  },
+  "absolute_tail_gates": {
+    "normalization": "pinned_eval_only; no normalization duplication",
+    "length_unit": "unicode_codepoints",
+    "empty_reference_rule": "raw_or_eval_empty_reference_makes_manifest_INVALID",
+    "denominator": "all_aligned_manifest_rows_after_empty_ref_preflight",
+    "eval_empty_output_rate_max_percent": 0.5,
+    "raw_empty_output": "diagnostic_only",
+    "length_ratio_under_0_5_rate_max_percent": 1.0,
+    "length_ratio_over_1_5_rate_max_percent": 1.0,
+    "row_rules": "2*pred_len<ref_len and 2*pred_len>3*ref_len; exact boundaries excluded",
+    "eval_empty_counts_in_under_length": true,
+    "rational_thresholds": "200*empty<=N; 100*under<=N; 100*over<=N"
+  },
+  "bootstrap_diagnostics": {
+    "replicates": 10000,
+    "generator": "numpy.random.Generator(numpy.random.PCG64(20261207))",
+    "draw": "rng.integers(0,K,size=(B,K),endpoint=False)",
+    "cluster_order": "unicode_codepoint_lexicographic",
+    "quantile_indices": "floor(q*(B-1)) for q=0.025,0.975",
+    "worst_cluster_bootstrap": "prohibited",
+    "gating_use": false,
+    "separate_locked_target_rule": "q975(candidate-baseline)<=-3.0pp for BOTH macro and micro; currently unauthorized"
+  },
+  "certification_eligibility": {
+    "cohort_role_required": "certification",
+    "minimum_independent_clusters": 15,
+    "preferred_independent_clusters": 20,
+    "maximum_single_cluster_reference_character_share": 0.2,
+    "fresh_aligned_predictions_required": true,
+    "historical_journals_rejected": true,
+    "locked_test_currently_authorized": false
+  },
+  "baseline_registry": {
+    "status": "APPROVED_FOR_OCR_PERFORMANCE_COMPARISON_ONLY",
+    "decision_ref": "owner-decision-2026-12-08-r1",
+    "decision_sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa",
+    "allowed_use": "black_box_scoring_only",
+    "training_authorized": false,
+    "model_selection_authorized": false,
+    "certification_eligible": false,
+    "unified_verdict_available": false,
+    "unified_verdict_reason": "no approved clean newspaper cohort or single frozen newspaper comparator configuration; no cross-domain certification cohort",
+    "training_distillation_pseudo_label_logit_or_error_harvest_use": false,
+    "records": [
+      {
+        "baseline_id": "BASE-PRINT-V5-22000",
+        "domain": "print",
+        "path": "data/models/qalam-1-print-v5-replay-70m.pt",
+        "model_sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+        "step": 22000,
+        "owner_approved": true,
+        "approved_by": "owner_in_current_deepai_thread",
+        "approved_at": "2026-12-08T00:43:55Z",
+        "expires_at": null,
+        "allowed_use": "black_box_scoring_only",
+        "training_authorized": false,
+        "certification_eligible": false,
+        "source_evidence": [
+          "research/urdu-pro-evidence-and-sources/print-lineage-audit-2026-12-07.json",
+          "docs/ALTO_SPLIT.md",
+          "release/PRINT_PRO_MODEL_CARD.md"
+        ],
+        "usage_permissions": "local artifact may be executed only as an OCR black-box comparator under an approved diagnostic card; owner approval is not a licence grant or provenance clearance",
+        "serving_config_sha256": null,
+        "policy_gate_manifest_ready": false,
+        "limitations": "selection-coupled restricted ancestry; not a clean certification baseline"
+      },
+      {
+        "baseline_id": "BASE-HAND-V2-9600",
+        "domain": "handwriting",
+        "path": "data/models/qalam-2-handwriting-v2-70m.pt",
+        "model_sha256": "2a7e39ce60d481c7c7e2984eefdf11c4db65fe2c5be3fddc3de9270207753f0c",
+        "step": 9600,
+        "owner_approved": true,
+        "approved_by": "owner_in_current_deepai_thread",
+        "approved_at": "2026-12-08T00:43:55Z",
+        "expires_at": null,
+        "allowed_use": "black_box_scoring_only",
+        "training_authorized": false,
+        "certification_eligible": false,
+        "source_evidence": [
+          "data/evals/handwriting-os-release-evidence.json",
+          "research/urdu-pro-evidence-and-sources/pro-candidate-experiment-spec-2026-12-07.md"
+        ],
+        "usage_permissions": "local artifact may be executed only as an OCR black-box comparator on a separately approved handwriting diagnostic cohort; NUST/PUCIT remain evaluation-only and locked reads are unauthorized",
+        "serving_config_sha256": null,
+        "policy_gate_manifest_ready": false,
+        "limitations": "NUST/PUCIT touched evaluation-only monitors; no training use"
+      },
+      {
+        "baseline_id": "BASE-NEWS-Q3-6600",
+        "domain": "newspaper",
+        "path": "data/models/qalam-3-newspaper-70m.pt",
+        "model_sha256": "6ed6f6ea1c7af7cd1ae9173c608a36df67bc1d7c42c27c73bb1cdbe5277edb3b",
+        "step": 6600,
+        "owner_approved": true,
+        "approved_by": "owner_in_current_deepai_thread",
+        "approved_at": "2026-12-08T00:43:55Z",
+        "expires_at": null,
+        "allowed_use": "black_box_scoring_only",
+        "training_authorized": false,
+        "certification_eligible": false,
+        "source_evidence": [
+          "research/urdu-pro-evidence-and-sources/pro-candidate-experiment-spec-2026-12-07.md",
+          ".ai/CEO_STATE.md"
+        ],
+        "usage_permissions": "local artifact may be executed only as an OCR black-box comparator after exact newspaper cohort and serving-config approval; UNB/ref400 remain prohibited for tuning or certification",
+        "serving_config_sha256": null,
+        "policy_gate_manifest_ready": false,
+        "limitations": "no approved clean newspaper cohort or single frozen comparator config; unified verdict blocked"
+      }
+    ]
+  },
+  "diagnostic_artifact_registry": {
+    "status": "OWNER_DELEGATED_DIAGNOSTIC_CAPTURE_ONLY",
+    "decision_ref": "owner-delegation-2026-12-08-r1",
+    "decision_sha256": "85fd9be7e6d11931acffdc1afe29e8a0cd9e409fb9fe0c03e36dbc2ccc94ab0c",
+    "records": [
+      {
+        "artifact_id": "PRINT-PRO-QUARANTINED",
+        "domain": "print",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+        "model_sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+        "step": 16500,
+        "owner_approved": true,
+        "approved_by": "Kimi_under_explicit_owner_delegation",
+        "approved_at": "2026-12-08T10:12:50Z",
+        "allowed_use": "diagnostic_capture_only",
+        "scoring_authorized": false,
+        "training_authorized": false,
+        "model_selection_authorized": false,
+        "certification_eligible": false,
+        "logit_capture_authorized": false,
+        "source_evidence": [
+          "release/PRINT_PRO_MODEL_CARD.md",
+          "research/urdu-pro-evidence-and-sources/print-lineage-audit-2026-12-07.json",
+          "research/urdu-pro-evidence-and-sources/print-diagnostic-source-proposal-2026-12-08-r1.json"
+        ],
+        "limitations": "quarantined selection-coupled restricted ancestry; fresh diagnostic capture only, not adoption or certification"
+      }
+    ]
+  },
+  "authorization": {
+    "baseline_comparison": "approved_for_three_named_artifacts_for_ocr_performance_comparison_only",
+    "fresh_inference": "print_val_select_3709_only_under_new_immutable_noncertifying_nonreproduction_diagnostic_card_with_full_guards",
+    "diagnostic_capture_execution": "fresh non-resume r2 confirmed operationally after r1 interface abort; original source/model approvals unchanged; requires reviewed r2 runner/card and preflight GO with 3709/3709 approved source coverage, detached local execution, then stop",
+    "clean_room_training": "blocked_until_versioned_permissive_asset_allowlist_owner_signoff_and_separate_training_card",
+    "locked_test_read": false,
+    "kaggle_or_publication_or_commit": false
+  },
+  "candidate_naming": {
+    "working_label": "clean-room-candidate-*",
+    "code_license": {
+      "spdx": "Apache-2.0",
+      "scope": "qalam_original_code_only",
+      "decision_ref": "owner-decision-2026-12-08-r1"
+    },
+    "third_party_license_rule": "third_party_datasets_fonts_and_model_weights_retain_their_own_applicable_licenses",
+    "future_clean_room_weights_license": "not_decided",
+    "release_license_review_required": true,
+    "open_source_ai_or_osaid_claim": false,
+    "restricted_pro_or_utrnet_rename_allowed": false,
+    "default_restricted_logit_capture": false
+  },
+  "dev_val_candidate": {
+    "cohort_id": "print-val-select-3709",
+    "status": "approved_for_troubleshooting_and_diagnostic_analysis_only",
+    "owner_approved": true,
+    "approved_by": "owner_in_current_deepai_thread",
+    "approved_at": "2026-12-08T00:43:55Z",
+    "expires_at": null,
+    "decision_ref": "owner-decision-2026-12-08-r1",
+    "decision_sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa",
+    "allowed_use": "diagnostic_analysis_only",
+    "prohibited": [
+      "training",
+      "fine_tuning",
+      "official_validation",
+      "model_selection",
+      "certification",
+      "publication",
+      "benchmark_headline"
+    ],
+    "cohort_role": "diagnostic_dev",
+    "certification_eligible": false,
+    "val_sha256": "53246446642f789e7b4e356903bfacf3b337291c9bb28d803151d58a53027d2f",
+    "val_eval_sha256": "48e01551ea99611b9c0a0d66b4d582ece04fefe47c015664f57a9eb161955867",
+    "historical_reproduction_allowed": false,
+    "z0_z1_z3_z4_kills_preserved": true,
+    "new_immutable_card_required": true,
+    "full_source_coverage_required": true,
+    "source_map_approval": {
+      "status": "approved_for_diagnostic_capture_only_non_reproduction",
+      "approved_by": "Kimi_under_explicit_owner_delegation",
+      "approved_at": "2026-12-08T10:12:50Z",
+      "decision_ref": "owner-delegation-2026-12-08-r1",
+      "decision_sha256": "85fd9be7e6d11931acffdc1afe29e8a0cd9e409fb9fe0c03e36dbc2ccc94ab0c",
+      "old_image_root": "/tmp/qalam-alto",
+      "new_image_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/logs/z0z5-2026-12-07/alto-regenerated",
+      "conversion_summary_sha256": "30aaa906a64b611b8be861beb1b14a91952f32bbdafb90c297e41df117ede258",
+      "source_proposal_sha256": "7ed2fc923b15776cc60bb2ccb3798ab79dd1d3a57e183799e1b697404205ca8e",
+      "source_tree_sha256": "356312323b3276f99e49320d988ea027e73156d66b8a77955459181fdbabcc41",
+      "row_count": 3709,
+      "training_authorized": false,
+      "historical_reproduction_allowed": false
+    }
+  },
+  "superseded_legacy_claims": [
+    {
+      "path": "docs/MASTER_SUMMARY.md",
+      "claim": "Wikisource/CC-BY-SA usable; only fonts create license risk",
+      "current": "DENIED: ShareAlike; text/LM/renderer also require clearance"
+    },
+    {
+      "path": "docs/PRODUCT_PLAN.md",
+      "claim": "urdu-ocr-1M and mined news usable for permissive model",
+      "current": "DENIED/QUARANTINED pending embedded font/text/scan/label rights"
+    },
+    {
+      "path": "docs/DATA_LICENCES.md",
+      "claim": "ALTO usable and archive.org public-domain books cleared",
+      "current": "DENIED until per-source license/public-domain evidence and owner signoff"
+    },
+    {
+      "path": "CREDITS.md",
+      "claim": "card-level license resolves embedded assets",
+      "current": "DENIED: every embedded font/text/asset requires evidence"
+    }
+  ],
+  "ev002": {
+    "run_card_sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545",
+    "rerun_allowed": false,
+    "closure_candidate": "CLOSED_NO_CANDIDATE_SUPERSEDED after final remediation review"
+  }
+}

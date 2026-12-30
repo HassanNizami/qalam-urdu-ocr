@@ -11,13 +11,13 @@ No vendor code is used here. Weights come from timm (ImageNet, Apache-2.0) only 
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 import timm
 import torch
 from torch import nn
 
-__all__ = ["BLANK", "build_charset", "HrnetCtcRecogniser", "decode_greedy"]
+__all__ = ["BLANK", "build_charset", "charset_extras", "HrnetCtcRecogniser", "decode_greedy"]
 
 BLANK = "<blank>"
 PROJ_DIM = 256
@@ -25,12 +25,14 @@ LSTM_HIDDEN = 256
 LSTM_LAYERS = 2
 
 
-def build_charset() -> list[str]:
+def build_charset(extra: Iterable[str] = ()) -> list[str]:
     """Return the CTC class list: blank at index 0, then space, then Urdu characters.
 
     Order: blank, space, every code point U+0600..U+06FF, then the extra marks
     U+200C, U+200D, U+06D4, U+061F, U+060C, U+061B and digits U+06F0..U+06F9. Several
     of the extras already sit inside U+0600..U+06FF, so they are deduplicated.
+    Optional ``extra`` appends single-character classes not already present, in
+    first-seen order. With no argument the frozen 260-class list is returned.
     """
     codepoints = [0x20, *range(0x0600, 0x0700), 0x200C, 0x200D, 0x06D4, 0x061F,
                   0x060C, 0x061B, *range(0x06F0, 0x06FA)]
@@ -40,7 +42,33 @@ def build_charset() -> list[str]:
         if cp not in seen:
             seen.add(cp)
             chars.append(chr(cp))
+    for ch in extra:
+        if not isinstance(ch, str) or len(ch) != 1:
+            raise ValueError(f"extra charset entries must be single characters, got {ch!r}")
+        cp = ord(ch)
+        if cp not in seen:
+            seen.add(cp)
+            chars.append(ch)
     return chars
+
+
+def charset_extras(charset: Sequence[str]) -> list[str]:
+    """Validate a checkpoint charset and return any appended extra classes.
+
+    The charset must begin with the frozen build_charset() list; entries after it
+    must be distinct single characters not already in the base list. Raises
+    ValueError for a missing or reordered base, duplicates, or malformed extras.
+    """
+    base = build_charset()
+    if list(charset[: len(base)]) != base:
+        raise ValueError("checkpoint charset differs from build_charset()")
+    extras = list(charset[len(base):])
+    seen = set(base)
+    for ch in extras:
+        if not isinstance(ch, str) or len(ch) != 1 or ch in seen:
+            raise ValueError(f"checkpoint charset has invalid extra entry {ch!r}")
+        seen.add(ch)
+    return extras
 
 
 class HrnetCtcRecogniser(nn.Module):

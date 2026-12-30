@@ -1,6 +1,7 @@
 # Qalam Urdu OCR
 
 [![Model on Hugging Face](https://img.shields.io/badge/model-has--niz%2Fqalam--urdu--ocr-yellow)](https://huggingface.co/has-niz/qalam-urdu-ocr)
+[![Clean-room models](https://img.shields.io/badge/models-has--niz%2Fqalam--urdu--ocr--cleanroom-blue)](https://huggingface.co/has-niz/qalam-urdu-ocr-cleanroom)
 
 A hardware-friendly Urdu (Nastaliq) OCR pipeline for printed newspaper text: a
 line segmenter, a UTRNet-Large recogniser fine-tuned on our own line crops, and a
@@ -13,7 +14,31 @@ Install with `pip install -e .` and `pip install -e ".[mcp]"`, run the MCP serve
 checkpoint, or score the UNB benchmark from the CLI. Step-by-step commands are in
 [QUICKSTART.md](QUICKSTART.md). Data and licence attribution are in [CREDITS.md](CREDITS.md).
 
+The MCP server exposes `urdu_models` (inventory of every configured model),
+`urdu_ocr_image` / `urdu_ocr_pdf` / `urdu_ocr_batch` with `model` in
+`newsprint`, `docs`, `print`, `handwriting`, `newspaper` or `auto`, plus
+`urdu_normalize`, `urdu_format_text` and `urdu_score`. See [QUICKSTART.md](QUICKSTART.md)
+for checkpoint environment variables and the model table.
+
 The research checkpoint is CC BY-NC-SA 4.0 and is not for commercial use.
+
+## Clean-room line models (HF: `has-niz/qalam-urdu-ocr-cleanroom`)
+
+Four permissive clean-room checkpoints are published for the MCP server's
+`docs`, `print`, `handwriting`, and `newspaper` models; download the files into
+one directory and set `QALAM_MODELS_DIR` to it. Details, hashes, evidence and
+MCP setup are in [docs/CLEANROOM_MODELS.md](docs/CLEANROOM_MODELS.md).
+
+| MCP model | HF file | Score | Evidence |
+| --- | --- | --- | --- |
+| `docs` | `qalam-os-docs.pt` | **2.6163%** balanced MMU dev600 text-disjoint CER; **3.5109%** clean OFL synthetic CER, **369/600 exact** | r6 clean-room high-res (64px), independent CPU re-runs matched; internal dev only |
+| `print` | `qalam-1-print-v5-replay-70m.pt` | **37.17%** ALTO held-out line CER (EasyOCR 44.81%) | `data/models/MANIFEST.json` |
+| `handwriting` | `qalam-2-handwriting-v2-70m.pt` | **40.08%** NUST / **46.39%** PUCIT CER (EasyOCR NUST 46.51%) | `data/models/MANIFEST.json` |
+| `newspaper` | `qalam-3-newspaper-70m.pt` | **33.53%** beam / **34.84%** greedy, 200 paired lines (EasyOCR 59.09%) | `data/models/MANIFEST.json` |
+
+`newsprint` remains the optional CC BY-NC-SA research UTRNet backend whose
+checkpoint and character LM are at
+https://huggingface.co/has-niz/qalam-urdu-ocr.
 
 ## What works today
 
@@ -100,7 +125,7 @@ page ─► segmenter ─► line crops ─► CTC recogniser ─► beam + char
 
 ## Licences
 
-- **Pipeline code** (`src/`, `tests/`, and the rest of `kaggle/`): MIT. See [LICENSE](LICENSE).
+- **Pipeline code** (`src/`, `tests/`, and the rest of non-derived `kaggle/` files): Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 - **Derived from UTRNet**, CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike):
   `kaggle/utrnet_eval.py`, `kaggle/qalam_utrnet_ft.py`, UTRNet's model code, the UTRNet-Large
   weights, and the fine-tuned checkpoint. These are research-only, non-commercial and

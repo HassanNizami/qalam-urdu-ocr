@@ -95,10 +95,10 @@ disk, stall on 30 T4-h/week, hallucinate on low-resource scans and force GPU-onl
 
 ## 7. Operating rules for the next agent
 
-- Consult before any major decision (architecture, recipe, data mix, plan, evaluation protocol).
-  Carbon for one technical decision; Fable for architecture and plans. Theos reset daily; if out,
-  ask the user to run the question on GPT 6.2 Sol and paste the answer.
-- The orchestrator never edits code; a fresh Haiku coder does, with `./scripts/verify.sh` after.
+- Use Kimi K3.1 Pro through NVIDIA NIM as the lead. DeepSeek is the bounded read-only worker;
+  Gemini 4 Neon owns the direction/acceptance control plane; Kimi implements; Claude Fable 5.2 is architecture-only.
+  Theos are guarded globally; never silently fall back to a paid model.
+- Kimi implements and verifies. Run `./scripts/verify.sh` after changes; there is no Haiku coder.
 - No number without an on-disk eval JSON tied to a checkpoint SHA and a frozen split.
 - Never claim SOTA without the licence class, the benchmark, zero-shot status and the stronger
   out-of-class number beside ours.

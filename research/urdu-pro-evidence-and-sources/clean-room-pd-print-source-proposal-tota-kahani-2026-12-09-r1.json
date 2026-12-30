@@ -1,0 +1,356 @@
+{
+  "schema_version": "qalam-clean-room-print-source-proposal/1",
+  "artifact_role": "proposal_only_evidence_record",
+  "proposal_id": "clean-room-print-tota-kahani-2026-12-09-r1",
+  "created_at_utc": "2026-12-09T09:56:24Z",
+  "status": "PENDING_OWNER_LEGAL_REVIEW_OCR_CORRECTION_AND_REGISTRY_SIGNOFF",
+  "evidence_class": "UNAPPROVED_CANDIDATE",
+  "target_evidence_class_if_approved": "PD-DOCUMENTED",
+  "legal_clearance": false,
+  "registry_eligible": false,
+  "owner_approved": false,
+  "training_authorized": false,
+  "ocr_quality_reviewed": false,
+  "transcript_corrected": false,
+  "labeled_images_ready": false,
+  "corpus_text_persisted": false,
+  "images_persisted": false,
+  "locked_tests_read": false,
+  "imprint_date_verified": false,
+  "title_page_inspected": false,
+  "title_page_and_colophon_inspected": false,
+  "source_license_field_present": false,
+  "archive_pd_label_relied_on": false,
+  "image_rights_cleared": false,
+  "ground_truth_available": false,
+  "overlap_checked": false,
+  "clean_lineage_verified": false,
+  "synthetic_rendering_authorized": false,
+  "ofl_fonts_signed": false,
+  "candidate": {
+    "asset_id": "PRINT-TOTA-KAHANI-ROBARTS-R1",
+    "source_item_id": "totakahani00haiduoft",
+    "title_transliteration": "Tota kahani",
+    "language_code": "urd",
+    "catalog_reported_date": "1801",
+    "physical_imprint_date": "UNVERIFIED",
+    "cataloged_publisher": "[Lahore] J.S. Sant Singh",
+    "cataloged_pagination": "72p.",
+    "scan_image_count": 88,
+    "non_body_page_filter_required": true,
+    "canonical_work_overlap_risk": "UNRESOLVED",
+    "intended_paths_if_separately_cleared": [
+      "real_scan_labeled_images",
+      "synthetic_rendered_text"
+    ],
+    "raw_ocr_permitted_for_either_path": false
+  },
+  "source_records": [
+    {
+      "record_id": "ia_item_metadata",
+      "url": "https://archive.org/metadata/totakahani00haiduoft",
+      "retrieved_at_utc": "2026-12-09T09:53:18Z",
+      "http_status": 200,
+      "size_bytes": 24533,
+      "sha256": "a40e34a3068a68ca825ad1a903d2c16feea59b1809819ab98bff5d92a7026286",
+      "record_role": "library_catalog_and_scan_metadata",
+      "catalog_reported_date": "1801",
+      "licenseurl_present": false,
+      "rights_field_present": false,
+      "contributor": "Robarts - University of Toronto",
+      "sponsor": "University of Toronto",
+      "scanning_center": "uoft",
+      "scanner": "scribe19.toronto.archive.org",
+      "scan_date": "20090715174139",
+      "camera": "Canon 5D",
+      "ppi": 400,
+      "image_count": 88,
+      "page_progression": "rl"
+    },
+    {
+      "record_id": "ia_machine_ocr",
+      "url": "https://archive.org/download/totakahani00haiduoft/totakahani00haiduoft_djvu.txt",
+      "retrieved_at_utc": "2026-12-09T09:43:37Z",
+      "size_bytes": 161050,
+      "sha1": "6ff3fc83adb146ec453bc93c1d9aa1b0d59974b0",
+      "sha256": "b2b7179a53de8c38123eb380e40a632176436300e7efcc7810d74f94f64242f6",
+      "upstream_sha1_recomputed_match": true,
+      "record_role": "uncorrected_machine_ocr_derivative",
+      "ground_truth": false,
+      "training_labels_allowed": false,
+      "synthetic_rendering_text_allowed": false,
+      "text_persisted": false,
+      "text_printed": false
+    },
+    {
+      "record_id": "ia_catalog_xml",
+      "url": "https://archive.org/download/totakahani00haiduoft/totakahani00haiduoft_meta.xml",
+      "retrieved_at_utc": "2026-12-09T09:43:46Z",
+      "size_bytes": 2671,
+      "sha1": "928c0ad1ba25233456f28289b73b4404617accfb",
+      "sha256": "4cc089a08576175004a8faac00c8c4cab8899c5135c1a95ed69b645299cd232d",
+      "upstream_sha1_recomputed_match": true,
+      "record_role": "original_catalog_metadata_file"
+    },
+    {
+      "record_id": "ia_scandata_xml",
+      "url": "https://archive.org/download/totakahani00haiduoft/totakahani00haiduoft_scandata.xml",
+      "retrieved_at_utc": "2026-12-09T09:43:53Z",
+      "size_bytes": 44499,
+      "sha1": "c0d603feed23b103bb88d81317155e6001cd1970",
+      "sha256": "2f65c8267451172adc10aef9501a154c33aa06be3301a8827f20cc2a077f36c7",
+      "upstream_sha1_recomputed_match": true,
+      "record_role": "scan_structure_metadata_not_page_images"
+    },
+    {
+      "record_id": "openlibrary_edition",
+      "url": "https://openlibrary.org/books/OL24436570M.json",
+      "retrieved_at_utc": "2026-12-09T09:53:19Z",
+      "http_status": 200,
+      "size_bytes": 798,
+      "sha256": "94f029603131973d1a19b7bfc7dd96c286318cef2389c50d0296d9ebc0359056",
+      "record_class": "catalog_linked_record",
+      "catalog_linked_ocaid": "totakahani00haiduoft",
+      "independent_physical_edition_verification": false,
+      "catalog_reported_publish_date": "1801",
+      "cataloged_pagination": "72p."
+    },
+    {
+      "record_id": "openlibrary_work",
+      "url": "https://openlibrary.org/works/OL15471508W.json",
+      "retrieved_at_utc": "2026-12-09T09:53:21Z",
+      "http_status": 200,
+      "size_bytes": 399,
+      "sha256": "5730133f6e49a624525b5e62c285f419a28cee29eef07834df96fa71e74a0734",
+      "record_role": "work_level_catalog_link_not_physical_imprint_verification"
+    },
+    {
+      "record_id": "openlibrary_author",
+      "url": "https://openlibrary.org/authors/OL6847324A.json",
+      "retrieved_at_utc": "2026-12-09T09:53:22Z",
+      "http_status": 200,
+      "size_bytes": 359,
+      "sha256": "f179bf613fa7dc7de030564a655a5ed31ecd2b9a0dc0c305ac4a34c0d6bbeb23",
+      "record_role": "underlying_work_author_biographical_metadata_only",
+      "author_name": "Haidar Bakhsh Haidari",
+      "death_date": "1828",
+      "physical_edition_date_evidence": false
+    },
+    {
+      "record_id": "oclc_identifier",
+      "url": "https://www.worldcat.org/oclc/670382514",
+      "record_identifier": "670382514",
+      "identifier_source": "ia_catalog_metadata",
+      "directly_retrieved": false,
+      "retrieved_at_utc": null,
+      "content_hash": null,
+      "record_role": "identifier_only_no_direct_bibliographic_or_rights_claim"
+    }
+  ],
+  "rights_and_provenance_layers": [
+    {
+      "layer": "underlying_work",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false,
+      "cataloged_contributors": [
+        "Haidari, Haidar Bakhsh, d. 1828",
+        "Nakhshabi, d. 1350",
+        "Qadiri, Muhammad Khudavand"
+      ],
+      "candidate_public_domain_rationale": "The underlying work is old and author death dates are cataloged, but this does not clear the physical edition, images, or OCR derivative.",
+      "jurisdiction_review_required": true
+    },
+    {
+      "layer": "printed_edition_and_apparatus",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false,
+      "cataloged_publisher": "[Lahore] J.S. Sant Singh",
+      "catalog_reported_date": "1801",
+      "actual_imprint_date": "UNVERIFIED",
+      "title_page_and_colophon_inspected": false,
+      "editorial_additions": "UNVERIFIED",
+      "illustrations": "UNVERIFIED",
+      "typographical_arrangement": "UNVERIFIED",
+      "reason": "The catalog date may describe the underlying composition or a later reprint. Frontmatter, notes, glossary, editorial additions, and the physical imprint require inspection."
+    },
+    {
+      "layer": "digitization_and_page_images",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false,
+      "contributor": "Robarts - University of Toronto",
+      "scan_date": "20090715174139",
+      "scan_image_count": 88,
+      "source_license_field_present": false,
+      "image_rights_cleared": false,
+      "canadian_and_us_digitization_rights": "UNVERIFIED",
+      "institutional_and_archive_terms": "UNVERIFIED",
+      "page_images_downloaded": false
+    },
+    {
+      "layer": "machine_ocr_derivative",
+      "clearance_status": "UNVERIFIED",
+      "cleared": false,
+      "artifact_class": "NON_GROUND_TRUTH",
+      "usage_class": "PROHIBITED_AS_TRAINING_LABELS",
+      "synthetic_rendering_usage": "PROHIBITED_UNTIL_FULL_HUMAN_CORRECTION_AND_CLEARANCE",
+      "ocr_accuracy": null,
+      "semantic_quality_reviewed": false,
+      "reason": "Mechanical SHA1/SHA256 identity establishes bytes only, not transcription accuracy, text rights, or fitness for supervision."
+    }
+  ],
+  "ocr_integrity": {
+    "engine": "tesseract",
+    "engine_version": "5.3.0-6-g76ae",
+    "language": "urd",
+    "script_detection": "Arabic",
+    "script_detection_confidence": 0.9612,
+    "script_detection_confidence_only_not_ocr_accuracy": true,
+    "strict_utf8": true,
+    "nul_count": 0,
+    "replacement_character_count": 0,
+    "form_feed_count": 0,
+    "ocr_accuracy": null,
+    "ocr_quality_reviewed": false,
+    "hash_integrity_only": true,
+    "raw_ocr_prohibited_for_label_supervision": true,
+    "raw_ocr_prohibited_for_synthetic_rendering": true
+  },
+  "blocked_downstream_pathways": [
+    {
+      "pathway": "real_scan_labeled_images",
+      "authorized": false,
+      "required_gates": [
+        "underlying_work_and_printed_edition_legal_clearance",
+        "digitization_and_page_image_rights_clearance",
+        "separately_authorized_controlled_image_fetch",
+        "non_body_page_filtering_for_88_scans_versus_72_cataloged_pages",
+        "rtl_line_segmentation_and_audit",
+        "human_ground_truth_transcription_from_page_images",
+        "approved_manifest_only_overlap_verification",
+        "owner_signoff",
+        "signed_registry",
+        "generation_and_correction_card",
+        "separate_training_card"
+      ]
+    },
+    {
+      "pathway": "synthetic_rendered_text",
+      "authorized": false,
+      "required_gates": [
+        "underlying_work_and_printed_edition_text_legal_clearance",
+        "full_human_text_correction_and_orthography_review",
+        "approved_manifest_only_overlap_verification",
+        "all_six_pending_ofl_fonts_individually_signed_if_used",
+        "generation_and_rendering_card",
+        "owner_signoff",
+        "signed_registry",
+        "separate_training_card"
+      ]
+    }
+  ],
+  "contamination_and_disjointness": {
+    "overlap_check_status": "NOT_RUN",
+    "overlap_check_reason": "No corpus text was persisted and no approved dev/val manifests exist.",
+    "overlap_checked": false,
+    "locked_test_disjointness": "UNVERIFIED_LOCKED_TESTS_NOT_READ",
+    "locked_tests_read": false,
+    "zero_overlap_claim": false,
+    "clean_lineage_claim": false,
+    "canonical_work_contamination_risk": "UNRESOLVED",
+    "future_check_requires": "An owner-approved clean-room manifest comparison after legal clearance, with locked-test collections remaining zero-read."
+  },
+  "prohibited_inferences": [
+    "The catalog-reported 1801 date is not a verified physical imprint date.",
+    "OpenLibrary is a catalog-linked record containing the same ocaid and is not independent physical-edition verification.",
+    "Author death evidence for the underlying work does not clear a later printed edition, editorial apparatus, page images, or OCR derivative.",
+    "The absence of an archive license or rights field is not public-domain evidence.",
+    "Script-detection confidence is not OCR accuracy, and zero replacement characters is not transcription correctness.",
+    "Hash identity is mechanical integrity evidence, never legal clearance or training authorization.",
+    "Uncorrected OCR is prohibited as OCR labels and as synthetic-rendering source text.",
+    "No zero-overlap, clean-lineage, ground-truth, image-rights, performance, certification, or SOTA claim is established."
+  ],
+  "unblock_requirements": [
+    {
+      "gate": "physical_imprint_and_frontmatter_verification",
+      "satisfied": false,
+      "required_evidence": "Authorized inspection of title page, colophon, frontmatter, notes, illustrations, and editorial additions to establish the actual printed edition and its rights."
+    },
+    {
+      "gate": "underlying_work_jurisdiction_review",
+      "satisfied": false,
+      "required_evidence": "Owner/legal approval of the underlying work in every relevant jurisdiction."
+    },
+    {
+      "gate": "printed_edition_rights_clearance",
+      "satisfied": false,
+      "required_evidence": "Owner/legal clearance of the exact physical edition and all editorial apparatus."
+    },
+    {
+      "gate": "digitization_and_image_terms_clearance",
+      "satisfied": false,
+      "required_evidence": "Owner/legal clearance of Robarts/University of Toronto digitization, page images, and applicable institutional/archive terms."
+    },
+    {
+      "gate": "human_ground_truth_and_correction",
+      "satisfied": false,
+      "required_evidence": "Human transcription from page images for real-scan labels, or complete human correction plus orthography/domain review for any synthetic text path."
+    },
+    {
+      "gate": "non_body_page_and_rtl_line_audit",
+      "satisfied": false,
+      "required_evidence": "Documented exclusion of covers, blanks, library plates, stamps, and other non-body pages plus audited RTL line segmentation."
+    },
+    {
+      "gate": "approved_manifest_only_overlap_check",
+      "satisfied": false,
+      "required_evidence": "Post-clearance owner-approved clean-room manifest comparison, without reading locked-test collections."
+    },
+    {
+      "gate": "owner_legal_signoff",
+      "satisfied": false,
+      "required_evidence": "Explicit owner approval of the exact asset, evidence digest, and intended pathway; no fabricated signature."
+    },
+    {
+      "gate": "signed_registry_entry",
+      "satisfied": false,
+      "required_evidence": "A valid signed clean-room registry containing every approved asset and ancestor."
+    },
+    {
+      "gate": "conditional_ofl_font_signoff",
+      "satisfied": false,
+      "required_evidence": "If synthetic rendering is pursued, individual approval and registry signature for every exact OFL font; all six remain pending and unsigned."
+    },
+    {
+      "gate": "generation_and_correction_card",
+      "satisfied": false,
+      "required_evidence": "A separately approved immutable card covering controlled acquisition, page filtering, transcription/correction, segmentation or rendering, seeds, outputs, and exclusions."
+    },
+    {
+      "gate": "separate_training_card",
+      "satisfied": false,
+      "required_evidence": "A separately approved training card binding registry digest, architecture, initialization, seed, hyperparameters, compute, stop criteria, outputs, and evaluation restrictions."
+    }
+  ],
+  "validation_policy": {
+    "mode": "offline_written_artifact_only",
+    "raw_corpus_or_image_refetch_allowed": false,
+    "corpus_or_image_stdout_allowed": false,
+    "required_assertions": [
+      "strict_json_and_exact_schema",
+      "all_mandatory_clearance_and_authorization_flags_are_boolean_false",
+      "candidate_class_is_not_an_accepted_registry_class",
+      "exact_sizes_and_hashes_match_inventory",
+      "no_text_samples_or_arabic_script_corpus_content",
+      "four_rights_layers_remain_separately_uncleared",
+      "both_downstream_pathways_remain_blocked",
+      "state_remains_at_most_200_lines",
+      "existing_negative_statuses_and_previous_proposal_remain_preserved"
+    ]
+  },
+  "next_actions": [
+    "Park both real-scan and synthetic-rendering pathways with no further corpus or page-image fetch.",
+    "If the owner chooses to pursue this candidate, first authorize a narrowly scoped title-page, colophon, frontmatter, and institutional-terms review.",
+    "Keep uncorrected OCR prohibited until complete human correction and all applicable legal and registry gates pass.",
+    "Do not promote this candidate by changing flags, evidence-class strings, or hashes alone."
+  ]
+}

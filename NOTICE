@@ -36,8 +36,11 @@ transcripts are not redistributed here.
 
 Relicensing
 -----------
-The MIT licence in LICENSE covers only the pipeline code written for this project,
-excluding the derived files listed above.
+The Apache-2.0 licence in LICENSE covers only the original pipeline code written for
+this project, excluding the derived files listed above. The owner selected Apache-2.0
+for Qalam original code on 2026-12-08 (`owner-decision-2026-12-08-r1`). Third-party
+datasets, fonts, and model weights retain their own applicable licences; this decision
+does not relicense them or grant redistribution rights.
 
 Research-only, non-commercial, CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike;
 the upstream README states ShareAlike; the upstream LICENSE also carries an

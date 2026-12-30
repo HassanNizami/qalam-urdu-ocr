@@ -1,0 +1,116 @@
+{
+  "schema": "qalam.clean-room-training-run/v1",
+  "run_id": "qalam-os-mmu-pretrain-r4-335",
+  "created_date": "2026-12-25",
+  "owner_authorization": {
+    "source": "Direct user request on 2026-12-18 to start Kaggle training and 2026-12-25 to continue building models as sole owner",
+    "kaggle_private_gpu_training": true,
+    "locked_test_access": false
+  },
+  "data": {
+    "canonical_name": "MMU-OCR-21 Urdu Printed Text Corpus",
+    "canonical_url": "https://www.kaggle.com/datasets/tayyabnasir22/mmuocr21",
+    "canonical_license": "Community Data License Agreement - Permissive - Version 1.0",
+    "public_mirror": "deepcopy/MMU-OCR-21-Urdu-TextLines",
+    "mirror_export": "https://huggingface.co/datasets/deepcopy/MMU-OCR-21-Urdu-TextLines/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet",
+    "local_file": "mmu-train-0000.parquet",
+    "config": "default",
+    "rows": 301623,
+    "image_size": "128x32 RGBA PNG",
+    "font_layout": "three contiguous 100,541-row font blocks: UrduTehreer, JameelNooriNastaleeq, NafeesWebNaskh",
+    "columns_used": [
+      "image",
+      "text"
+    ],
+    "charset_extra_file": "charset-extra.txt",
+    "charset": {
+      "base_classes": 260,
+      "extra_count": 75,
+      "total_classes": 335,
+      "extra_characters": "!\"%&'()+/0123456789@ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnoprstuvwxyʼ‘ﷲﷺﺅ",
+      "why": "r3 error analysis over 600 balanced-dev rows: 361 of 412 edits (87.6%) came from reference characters outside the 260-class charset; only 51 edits were other errors"
+    },
+    "validation": {
+      "rule": "zero-based stream index % 50 == 0 is held out; every 10th held-out row is scored (stream index % 500 == 0)",
+      "rows_scored": 600,
+      "font_mix": {
+        "UrduTehreer": 202,
+        "JameelNooriNastaleeq": 201,
+        "NafeesWebNaskh": 197
+      },
+      "role": "MMU_INTERNAL_DEV_ALL_FONTS",
+      "legacy_r2_slice": "stream indices 0..9950 step 50, 200 UrduTehreer-only rows; not used for r4 checkpoint selection",
+      "test_split_read": false,
+      "locked_test_read": false
+    }
+  },
+  "model": {
+    "architecture": "timm HRNet first feature map + 256 projection + 2-layer BiLSTM + CTC",
+    "backbone": "hrnet_w32",
+    "pretrained": false,
+    "ancestor_checkpoint": {
+      "source": "own clean-room r3 checkpoint (no restricted Pro or UTRNet weights)",
+      "file": "mmu-r3-init.pt",
+      "sha256": "0b1cc0b61973533853b2c4284f9ef42c62e266bf32c4f53faca86da3dcb7e8b4",
+      "step": 49000,
+      "charset_classes": 260,
+      "logged_val_corpus_cer": 0.041,
+      "restricted_pro_or_utrnet_weights": false
+    },
+    "restricted_pro_or_utrnet_weights": false
+  },
+  "training": {
+    "steps": 50000,
+    "batch": 16,
+    "backbone": "hrnet_w32",
+    "accum": 1,
+    "imgW": 160,
+    "lr": 0.0003,
+    "val_every": 1000,
+    "val_size": 600,
+    "val_skip": 10,
+    "shuffle": "global",
+    "max_hours": 3.0,
+    "seed": 0,
+    "charset_extra_file": "charset-extra.txt",
+    "init_checkpoint": "mmu-r3-init.pt"
+  },
+  "metric": {
+    "name": "corpus_cer_on_mmu_internal_dev_600_balanced",
+    "definition": "sum(Levenshtein(reference, greedy_ctc_hypothesis)) / sum(reference_characters) over 600 held-out rows spanning all three MMU fonts",
+    "macro_cer": false,
+    "certification_score": false,
+    "comparable_to_locked_or_quarantined_benchmarks": false
+  },
+  "r3_diagnosis": {
+    "r3_dev_cer": 0.041042540443379266,
+    "r3_best_step": 49000,
+    "r3_edits": 412,
+    "edits_from_missing_charset_chars": 361,
+    "other_edits": 51,
+    "exact_rows": 411,
+    "total_rows": 600,
+    "r4_changes": [
+      "extended 335-class charset covering all 75 corpus characters absent from build_charset()",
+      "warm-start from r3 checkpoint: shared weights copied, head rows expanded for the 75 new classes",
+      "50000 fine-tuning steps at lr=3e-4 with cosine schedule and max-hours=3.0"
+    ]
+  },
+  "artifacts": {
+    "mmu-train-0000.parquet": {
+      "sha256": "f97a262bf2d10659a1fa658a7a809926f2ded6889d455fe987b3e124c6e34e85"
+    },
+    "charset-extra.txt": {
+      "sha256": "c1afa95911c79dedf5845d11a9ec921d7cfecacdf306b171e3547122fbc92831"
+    },
+    "mmu-r3-init.pt": {
+      "sha256": "0b1cc0b61973533853b2c4284f9ef42c62e266bf32c4f53faca86da3dcb7e8b4"
+    },
+    "owned_pretrain.py": {
+      "sha256": "94c463d5700dd97d82dc14fbca504b9a0368122b5ae964be16a21bc20dcd168d"
+    },
+    "qalam_urdu_ocr-0.3.3-py3-none-any.whl": {
+      "sha256": "94e29ec9a31d4b891ef96cf0a0eae188520efefb29dbed706b1822e1fe6e3ee0"
+    }
+  }
+}

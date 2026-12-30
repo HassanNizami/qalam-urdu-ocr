@@ -312,16 +312,21 @@ class TransformersBackend:
 def build_backend(kind: str | None = None, **kwargs) -> OcrBackend:
     """Construct a backend from ``QALAM_BACKEND`` or *kind*.
 
-    Known kinds: ``echo`` (tests), ``transformers``, ``utrnet`` (the UTRNet-Large
-    state dict; ``model_id`` is read as its checkpoint path), ``llamacpp`` (Phase 4),
-    ``vllm`` (Phase 4). Unknown kinds fail loudly instead of silently falling back
-    to a wrong model.
+    Known kinds: ``echo`` (tests), ``transformers``, ``owned`` (Qalam's
+    HRNet+BiLSTM+CTC checkpoint; ``model_id`` is its path), ``utrnet`` (the
+    UTRNet-Large state dict; ``model_id`` is read as its checkpoint path),
+    ``llamacpp`` (Phase 4), ``vllm`` (Phase 4). Unknown kinds fail loudly instead
+    of silently falling back to a wrong model.
     """
     kind = (kind or os.environ.get("QALAM_BACKEND", "transformers")).lower()
     if kind == "echo":
         return EchoBackend()
     if kind == "transformers":
         return TransformersBackend(**kwargs)
+    if kind == "owned":
+        from .owned_backend import OwnedBackend
+
+        return OwnedBackend(**kwargs)
     if kind == "utrnet":
         from .utrnet_backend import UtrnetBackend
 

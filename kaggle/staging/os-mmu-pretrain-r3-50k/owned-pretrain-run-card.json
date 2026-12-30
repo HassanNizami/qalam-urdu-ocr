@@ -1,0 +1,94 @@
+{
+  "schema": "qalam.clean-room-training-run/v1",
+  "run_id": "qalam-os-mmu-pretrain-r3-50k",
+  "created_date": "2026-12-25",
+  "owner_authorization": {
+    "source": "Direct user request on 2026-12-18 to start Kaggle training and 2026-12-25 to continue building models",
+    "kaggle_private_gpu_training": true,
+    "locked_test_access": false
+  },
+  "data": {
+    "canonical_name": "MMU-OCR-21 Urdu Printed Text Corpus",
+    "canonical_url": "https://www.kaggle.com/datasets/tayyabnasir22/mmuocr21",
+    "canonical_license": "Community Data License Agreement - Permissive - Version 1.0",
+    "public_mirror": "deepcopy/MMU-OCR-21-Urdu-TextLines",
+    "mirror_export": "https://huggingface.co/datasets/deepcopy/MMU-OCR-21-Urdu-TextLines/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet",
+    "local_file": "mmu-train-0000.parquet",
+    "config": "default",
+    "rows": 301623,
+    "image_size": "128x32 RGBA PNG",
+    "font_layout": "three contiguous 100,541-row font blocks: UrduTehreer, JameelNooriNastaleeq, NafeesWebNaskh",
+    "columns_used": [
+      "image",
+      "text"
+    ],
+    "validation": {
+      "rule": "zero-based stream index % 50 == 0 is held out; every 10th held-out row is scored (stream index % 500 == 0)",
+      "rows_scored": 600,
+      "font_mix": {
+        "UrduTehreer": 202,
+        "JameelNooriNastaleeq": 201,
+        "NafeesWebNaskh": 197
+      },
+      "role": "MMU_INTERNAL_DEV_ALL_FONTS",
+      "legacy_r2_slice": "stream indices 0..9950 step 50, 200 UrduTehreer-only rows; not used for r3 checkpoint selection",
+      "test_split_read": false,
+      "locked_test_read": false
+    }
+  },
+  "model": {
+    "architecture": "timm HRNet first feature map + 256 projection + 2-layer BiLSTM + CTC",
+    "backbone": "hrnet_w32",
+    "pretrained": false,
+    "ancestor_checkpoint": null,
+    "restricted_pro_or_utrnet_weights": false
+  },
+  "training": {
+    "steps": 50000,
+    "batch": 16,
+    "backbone": "hrnet_w32",
+    "accum": 1,
+    "imgW": 160,
+    "lr": 0.0005,
+    "val_every": 1000,
+    "val_size": 600,
+    "val_skip": 10,
+    "shuffle": "global",
+    "max_hours": 3.0,
+    "seed": 0
+  },
+  "metric": {
+    "name": "corpus_cer_on_mmu_internal_dev_600_balanced",
+    "definition": "sum(Levenshtein(reference, greedy_ctc_hypothesis)) / sum(reference_characters) over 600 held-out rows spanning all three MMU fonts",
+    "macro_cer": false,
+    "certification_score": false,
+    "comparable_to_locked_or_quarantined_benchmarks": false
+  },
+  "r2_diagnosis": {
+    "r2_dev_cer": 0.32654284002396644,
+    "r2_best_step": 20000,
+    "r2_val_slice": "200 UrduTehreer-only rows (stream indices 0..9950 step 50)",
+    "r2_issues": [
+      "font-ordered parquet with a 1024-row shuffle buffer trained fonts sequentially",
+      "stream wrapped back to UrduTehreer near step 18474, confounding the 32.65% dev CER",
+      "128x32 images were padded to imgW=800, wasting five-sixths of sequence width"
+    ],
+    "r3_changes": [
+      "global per-pass resampling of all local parquet rows preserving the every-50th holdout",
+      "balanced 600-row validation slice spanning all three fonts",
+      "imgW=160 matching 128-pixel source lines with 32 pixels of padding",
+      "50000 steps with cosine schedule and max-hours=3.0"
+    ]
+  },
+  "artifacts": {
+    "mmu-train-0000.parquet": {
+      "sha256": "f97a262bf2d10659a1fa658a7a809926f2ded6889d455fe987b3e124c6e34e85"
+    },
+    "owned_pretrain.py": {
+      "sha256": "74c3013ddfca433eef19533829f5ad897f64512c492b3ab53c1611a96b6dc3b5"
+    },
+    "qalam_urdu_ocr-0.3.3-py3-none-any.whl": {
+      "sha256": "56f7acb0becf8e391fc3cfbfd8cc31b7d4f87f0f1d77aa0367ca30240a68a815"
+    }
+  }
+}

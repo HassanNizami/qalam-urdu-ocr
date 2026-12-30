@@ -16,7 +16,8 @@ from qalam_ocr.mcp_server.server import reset_runtime
 
 EXISTING = Path(__file__).resolve()
 ENV_NAMES = ("QALAM_UTRNET_CKPT", "QALAM_UTRNET_REPO", "QALAM_MODEL_NEWSPRINT",
-             "QALAM_MODEL_DOCS", "QALAM_BACKEND")
+             "QALAM_MODEL_DOCS", "QALAM_MODEL_PRINT", "QALAM_MODEL_HANDWRITING",
+             "QALAM_MODEL_NEWSPAPER", "QALAM_BACKEND", "QALAM_MODELS_DIR")
 
 
 class BackendWiringTests(unittest.TestCase):
@@ -48,6 +49,24 @@ class BackendWiringTests(unittest.TestCase):
             server_module._get_backend()
         build.assert_called_once_with(model_id=str(EXISTING))
         self.assertNotIn("kind", build.call_args.kwargs)
+
+    def test_configured_docs_passes_owned_kind_and_path(self):
+        os.environ["QALAM_MODEL_DOCS"] = str(EXISTING)
+        with mock.patch.object(server_module, "build_backend",
+                               side_effect=lambda **kw: EchoBackend()) as build:
+            server_module._get_backend("docs")
+        build.assert_called_once_with(kind="owned", model_id=str(EXISTING))
+
+    def test_configured_print_and_handwriting_pass_owned_kind_and_path(self):
+        for name, env in (("print", "QALAM_MODEL_PRINT"),
+                          ("handwriting", "QALAM_MODEL_HANDWRITING"),
+                          ("newspaper", "QALAM_MODEL_NEWSPAPER")):
+            os.environ[env] = str(EXISTING)
+            with mock.patch.object(server_module, "build_backend",
+                                   side_effect=lambda **kw: EchoBackend()) as build:
+                server_module._get_backend(name)
+            build.assert_called_once_with(kind="owned", model_id=str(EXISTING))
+            os.environ.pop(env, None)
 
     def test_unconfigured_newsprint_keeps_legacy_call(self):
         with mock.patch.object(server_module, "build_backend",

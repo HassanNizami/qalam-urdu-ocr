@@ -1,0 +1,163 @@
+{
+  "arms_fixed_before_capture": true,
+  "automation_escalation": {
+    "ask_owner_once_in_plain_language": true,
+    "boss_request_scope": "single_issue_no_search_inline_evidence",
+    "boss_unavailable_trigger": [
+      "non_2xx",
+      "403_theos_insufficient",
+      "timeout",
+      "guard_deny"
+    ],
+    "if_boss_unavailable": "record_unavailability_and_Kimi_chooses_best_conservative_authorized_option",
+    "if_unanswered_ask_boss_once": true,
+    "include_recommendation": true,
+    "max_boss_requests_per_question": 1,
+    "never_bypass_explicit_prohibitions": true
+  },
+  "best_results_meaning": "richest diagnostic evidence, not a performance comparison, adoption choice, or model-selection decision",
+  "capture_contract": {
+    "arms": [
+      {
+        "allowed_use": "black_box_scoring_only",
+        "arm_id": "base_print_v5_22000",
+        "model_id": "BASE-PRINT-V5-22000",
+        "path": "data/models/qalam-1-print-v5-replay-70m.pt",
+        "role": "restricted_baseline_comparator",
+        "sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+        "step": 22000
+      },
+      {
+        "allowed_use": "diagnostic_capture_only",
+        "arm_id": "print_pro",
+        "model_id": "PRINT-PRO-QUARANTINED",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+        "role": "quarantined_diagnostic_arm",
+        "sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+        "step": 16500
+      }
+    ],
+    "book_counts": {
+      "mha_aab_e_hyaat_1913": 3234,
+      "vqait_e_hind_1864": 475
+    },
+    "card_path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r2.json",
+    "certification_allowed": false,
+    "cohort_id": "print-val-select-3709",
+    "cohort_role": "diagnostic_dev",
+    "historical_reproduction": false,
+    "interpretation_allowed": false,
+    "locked_test_read_allowed": false,
+    "logit_capture": false,
+    "manifests": [
+      {
+        "name": "val",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val.jsonl",
+        "sha256": "53246446642f789e7b4e356903bfacf3b337291c9bb28d803151d58a53027d2f"
+      },
+      {
+        "name": "val_eval",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val-eval.jsonl",
+        "sha256": "48e01551ea99611b9c0a0d66b4d582ece04fefe47c015664f57a9eb161955867"
+      }
+    ],
+    "model_selection_allowed": false,
+    "official_validation_allowed": false,
+    "output_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r2",
+    "row_count": 3709,
+    "run_id": "cap004-print-val-select-3709-2026-12-08-r2",
+    "schema": "qalam-print-diagnostic-capture/1",
+    "scoring": false,
+    "serving": {
+      "batch": 1,
+      "beam": null,
+      "blank": 0,
+      "canvas_value": 255,
+      "charset": "build_charset()",
+      "content_origin_after_flip": "x=0,y=0",
+      "decoder": "greedy",
+      "deterministic_algorithms": true,
+      "device": "cpu",
+      "dtype": "float32",
+      "grayscale": true,
+      "horizontal_flip": true,
+      "image_height": 32,
+      "image_width": 800,
+      "intensity_scale": "divide_by_255",
+      "interop_threads": 1,
+      "layout": null,
+      "lm": null,
+      "normalization": "none",
+      "num_classes": 260,
+      "pretrained": false,
+      "resample": "bicubic",
+      "seed": 0,
+      "strict_state_dict_load": true,
+      "threads": 1,
+      "width_multiple": 32
+    },
+    "training_allowed": false,
+    "uid_sequence": "r00000..r03708"
+  },
+  "choices": {
+    "print_pro_artifact": {
+      "allowed_use": "diagnostic_capture_only",
+      "artifact_id": "PRINT-PRO-QUARANTINED",
+      "certification_authorized": false,
+      "logit_capture_authorized": false,
+      "model_selection_authorized": false,
+      "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+      "rationale": "Capturing the existing quarantined artifact beside the frozen v5 baseline gives the owner the most useful troubleshooting evidence without training, adoption, performance selection, or certification.",
+      "scoring_authorized_by_this_choice": false,
+      "selected_by": "Kimi_under_explicit_owner_delegation",
+      "sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+      "training_authorized": false,
+      "value": "approve"
+    },
+    "source_map_and_tree": {
+      "allowed_use": "diagnostic_capture_only_non_reproduction",
+      "conversion_summary": {
+        "path": "logs/z0z5-2026-12-07/conversion-summary.json",
+        "sha256": "30aaa906a64b611b8be861beb1b14a91952f32bbdafb90c297e41df117ede258"
+      },
+      "new_image_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/logs/z0z5-2026-12-07/alto-regenerated",
+      "old_image_root": "/tmp/qalam-alto",
+      "rationale": "This is the only complete 3,709/3,709 fresh source with exact UID, path, image, and conversion bindings, giving the richest troubleshooting evidence without claiming historical reproduction or selecting a model by results.",
+      "selected_by": "Kimi_under_explicit_owner_delegation",
+      "source_proposal": {
+        "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-source-proposal-2026-12-08-r1.json",
+        "row_count": 3709,
+        "sha256": "7ed2fc923b15776cc60bb2ccb3798ab79dd1d3a57e183799e1b697404205ca8e",
+        "tree_sha256": "356312323b3276f99e49320d988ea027e73156d66b8a77955459181fdbabcc41"
+      },
+      "value": "approve"
+    }
+  },
+  "decided_at": "2026-12-08T19:51:33Z",
+  "decided_by": "owner_in_current_deepai_thread",
+  "decision_channel": "explicit_owner_message_in_bound_deepai_thread",
+  "decision_id": "owner-delegation-2026-12-08-r2",
+  "delegated_to": "Kimi_K3.1_Pro_current_thread",
+  "model_selected_by_results": false,
+  "owner_decision_ref": {
+    "decision_id": "owner-decision-2026-12-08-r1",
+    "sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa"
+  },
+  "owner_instruction": "The owner said continue repeatedly after the r1 interface abort and preservation plan were reported. Treat this solely as operational confirmation for one fresh detached non-resume r2 under unchanged owner decision 1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa and unchanged source/model delegation 85fd9be7e6d11931acffdc1afe29e8a0cd9e409fb9fe0c03e36dbc2ccc94ab0c. R1 baseline SHA256 9c329d57f4e19079276c34f4bd85568038bc1da5647e143a7bd646d8bc5079cb is complete; R1 Print-Pro partial SHA256 73d38249b51618283966c3afb16b80b491443e5c0fd904487725d669183c58a0 contains 160 valid rows and no trailer/result. Preserve all r1 bytes; never resume or overwrite them.",
+  "plain_language_decision": "Run one fresh r2 from row zero for both already fixed diagnostic arms with a new run ID, card, preflight, and output root. The original owner decision and delegation above remain the substantive authority; this r2 changes no source, model, serving, scoring, or permission choice. Use detached local execution to avoid another interactive-tool abort, then stop without scoring, interpretation, selection, training, certification, or publication.",
+  "schema": "qalam-owner-delegation/1",
+  "thread_id": "e43855b2-c6e3-4cb7-8cdb-e57443b9ca46",
+  "unchanged_prohibitions": [
+    "training",
+    "fine_tuning",
+    "official_validation",
+    "model_selection",
+    "certification",
+    "locked_test_read",
+    "kaggle_mutation",
+    "commit_or_push",
+    "external_publication",
+    "schedule_mutation",
+    "ev002_rerun"
+  ]
+}

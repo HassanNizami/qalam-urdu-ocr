@@ -1,0 +1,241 @@
+{
+  "schema": "qalam-provenance-closure-evidence/v1",
+  "date": "2026-12-11",
+  "task": "CLOSURE-PROVENANCE",
+  "status": "EVIDENCE_READY_NEON_CONTRACT_AND_VERDICT_PENDING",
+  "completion_claim": false,
+  "scope": "Six existing integrity/provenance shards only. No new implementation, rights clearance, font/corpus approval, rendering, training, inference, scoring, certification, commit, upload, Kaggle action, locked-test access, or schedule change.",
+  "verification": {
+    "focused": {
+      "command": "PYTHONPATH=$PWD/src ../.venv/bin/pytest tests/test_generate.py tests/test_corpus_digest.py tests/test_font_integrity.py tests/test_qalam_clean_room_preflight.py tests/test_qalam_train_input_binding.py tests/test_train.py --basetemp=/tmp/ocr-prov-r1",
+      "result": "PASS",
+      "tests": 694,
+      "subtests": 10
+    },
+    "ruff": "PASS on all six-shard source/test files",
+    "py_compile": "PASS on generate.py, provenance.py, fonts.py, qalam_train_input_binding.py, binding.py, and train/data.py",
+    "full_verify": {
+      "result": "PASS",
+      "command": "./scripts/verify.sh"
+    },
+    "runtime_integration_evidence": {
+      "reference": ".ai/neon/TEST_RESULTS.json",
+      "focused_tests": 697,
+      "subtests": 8,
+      "runtime_test_sha256": "418bf2ab159b46573289268f264d5de86470a62ad2cf3a3ae85a554e9f717300",
+      "coverage_relevance": "Includes signed-runtime inventory-record consumers and direct/effective config enforcement not present in tests/test_train.py."
+    },
+    "test_environment_note": "An initial fixture basename beginning qalam-pro was correctly denied by the restricted-token policy. The recorded passing run used neutral /tmp/ocr-prov-r1; no validator or test was weakened."
+  },
+  "shards": [
+    {
+      "id": "generator_attempt_exhaustion",
+      "spec": {
+        "path": "research/urdu-pro-evidence-and-sources/clean-room-generator-attempt-exhaustion-implementation-spec-2026-12-09.md",
+        "sha256": "f09688732a9fe29356c29c9cfca0cb882a0d636929f9ba61b0912e4c8765bd8a"
+      },
+      "source": {
+        "path": "src/qalam_ocr/data/generate.py",
+        "sha256": "229d78b27936f792d588e76b20129475da93e47329a40c8b44003ac40d671b53"
+      },
+      "tests": {
+        "path": "tests/test_generate.py",
+        "sha256": "90ba06556766424420bccc25b92c5c274edbf2cd53f4ee2d4039253844c14ab4"
+      },
+      "acceptance_evidence": [
+        "Short-fall raises counts-only RenderError with requested/produced/attempts; no silent short dataset.",
+        "Attempt-count, count-zero, determinism, blank-image QA, and source-text redaction tests are present and included in the passing focused run.",
+        "Current bytes are the post-generator-provenance integration anchors; pre-integration source/test hashes were ac4e4afa7666e7c997c34ccdf62f5cca9755d9225b0696bf111eb1b641dc4885 and 8bba7c80bed92395b12cbba30efea0709a2d83a7892d913bc3088d14d90802c9."
+      ],
+      "worker_finding_disposition": "The missing baseline chain is supplied here from the recorded A1 to A3 sequence; no code change or cosmetic rerun is required.",
+      "rights_or_training_approval": false
+    },
+    {
+      "id": "corpus_digest",
+      "spec": {
+        "path": "research/urdu-pro-evidence-and-sources/corpus-digest-implementation-spec-2026-12-09.md",
+        "sha256": "4019f66a8ddfcfc77a4eba714dadeb3a7d6dbe856c572d776d8a877e0f53b183"
+      },
+      "source": {
+        "path": "src/qalam_ocr/data/provenance.py",
+        "sha256": "718804df34b9cdb3e64161635819b3286b46055125456778ee1de161c49855c4"
+      },
+      "tests": {
+        "path": "tests/test_corpus_digest.py",
+        "sha256": "60e51a0b642ae928afeb1cc83b77616c0941466c2fb7f933044484d4338af62e"
+      },
+      "acceptance_evidence": [
+        "Domain-separated qalam-corpus-digest/v1 framing binds ordered UTF-8 documents, lengths, boundaries, duplicates, counts, and per-document hashes without normalization or source-text retention.",
+        "Reference vector, strict text-likes/subclasses/surrogates, empty/single-empty, order, one-pass, mutation isolation, and exception-chain sanitation tests are included in the passing focused run.",
+        "Reference corpus digest remains aad7df814c741fe1b1e2064d8ad4366d1792424a2ac1d9a81043ca6cda885478."
+      ],
+      "clarification_for_neon": {
+        "id": "PROV-CLARIFY-001",
+        "kind": "spec_wording_not_observed_behavior_defect",
+        "detail": "The spec says one aligned constant for schema and domain separation; the implementation has CORPUS_SCHEMA_VERSION and DOMAIN with exactly aligned values. Tests establish the required framing and context behavior. Neon should accept this as a wording clarification or request a derived DOMAIN under a new contract; no silent implementation change was made."
+      },
+      "rights_or_training_approval": false
+    },
+    {
+      "id": "generator_provenance_integration",
+      "spec": {
+        "path": "research/urdu-pro-evidence-and-sources/generator-provenance-integration-implementation-spec-2026-12-09.md",
+        "sha256": "2e0c517f196cfe1031719e9ab5d0e996f29b822a9c872974fb6d607e7eb9a47a"
+      },
+      "source": {
+        "path": "src/qalam_ocr/data/generate.py",
+        "sha256": "229d78b27936f792d588e76b20129475da93e47329a40c8b44003ac40d671b53"
+      },
+      "tests": {
+        "path": "tests/test_generate.py",
+        "sha256": "90ba06556766424420bccc25b92c5c274edbf2cd53f4ee2d4039253844c14ab4"
+      },
+      "acceptance_evidence": [
+        "Eight scalar fields bind generator version, integer plan seed, exact ordered corpus digest/counts, and selected pinned font hash.",
+        "Single-pass materialization, multi-font binding, manifest scalar retention, no nested documents/raw text, invalid-input fail-closed behavior, and deterministic replay tests are included in the passing focused run.",
+        "The spec explicitly permits importing the reviewed corpus_digest primitive from .provenance while limiting worker edits to generate.py and test_generate.py."
+      ],
+      "worker_finding_disposition": "Importing .provenance is explicitly authorized by the spec and is not an ownership violation. Eager digest validation is the specified fail-closed behavior.",
+      "rights_or_training_approval": false
+    },
+    {
+      "id": "font_integrity",
+      "spec": {
+        "path": "research/urdu-pro-evidence-and-sources/font-integrity-implementation-spec-2026-12-09.md",
+        "sha256": "e3f495a3f699b36293838d061cf6818b65e49fe0807884906a77d10c37340d29"
+      },
+      "source": {
+        "path": "src/qalam_ocr/data/fonts.py",
+        "sha256": "2bab6cda216b434745237fe347415e92d07f7d2322769b18fd73f771650dbe9e"
+      },
+      "tests": {
+        "path": "tests/test_font_integrity.py",
+        "sha256": "b33f3823f9bb57541c7c3737afe6551ad1502b7d8bc2dc7a5ee96f322b4735be"
+      },
+      "acceptance_evidence": [
+        "Six official font URLs are pinned to commit 4662aa00aa3cbe69de11428b65ead922c2ab9683 and exact hashes; lockfiles are audit-only.",
+        "Cache/load/coverage decisions verify bytes before Pillow/fontTools; downloads are verified in memory before writes; mismatch preserves valid targets and lockfiles.",
+        "Synthetic font-integrity tests are included in the passing focused run. Historical records state all six cached real hashes matched; no real font or data path was read in this closure pass."
+      ],
+      "clarification_for_neon": {
+        "id": "PROV-CLARIFY-002",
+        "kind": "new_hardening_scope_not_original_spec_failure",
+        "detail": "Path.is_file() follows a symlink to a matching regular file. The original spec does not explicitly require no-symlink cache entries. Neon should either document that behavior or contract a no-symlink hardening change. No cache rule was changed in this evidence pack."
+      },
+      "rights_or_training_approval": false,
+      "font_registry_status": "PENDING_UNSIGNED_NO_RENDERING_OR_TRAINING_APPROVAL"
+    },
+    {
+      "id": "training_input_binding_and_local_initializer",
+      "specs": [
+        {
+          "path": "research/urdu-pro-evidence-and-sources/training-input-binding-implementation-spec-2026-12-10.md",
+          "sha256": "f1e54ea2e85a8d2a75ae8e13ec906c8d397e6c62eb53a9b078dba19d465fde58"
+        },
+        {
+          "path": "research/urdu-pro-evidence-and-sources/local-initializer-verification-implementation-spec-2026-12-10.md",
+          "sha256": "0d936884ba594f6d0e064875dc23bb95257251b72c9e168eef4e372a194347db"
+        }
+      ],
+      "sources": [
+        {
+          "path": "scripts/qalam_train_input_binding.py",
+          "sha256": "f77bcb3e85ab1f1617df234f970104fafbe96433faa7279c7de7822716749455",
+          "role": "thin compatibility shim"
+        },
+        {
+          "path": "src/qalam_train_guard/binding.py",
+          "sha256": "d7054e6a9ba82e0383296e4bc0cce4b94c727622e0e2dbcdda911caf41545758",
+          "role": "stdlib-only core"
+        }
+      ],
+      "tests": {
+        "path": "tests/test_qalam_train_input_binding.py",
+        "sha256": "17e008306e956c322c4fa2613f976ed7c1a75d86686a97b38dd5357a0aea04db"
+      },
+      "acceptance_evidence": [
+        "Standalone match|deny report has no training_allowed output; strict JSON/config/path/manifest/filesystem/resume checks remain fail closed.",
+        "Raw initializer files use initializer.sha256; directory trees use separate tree_sha256 and domain-separated deterministic framing.",
+        "Phase-1 shim/core refactor is independently reviewed and Neon HEALTHY, with 14 differential cases and 101 byte/exit checks recorded in CEO_STATE activity 56.",
+        "Current binding, local initializer, expected-report, no-clobber, symlink/special-file, and source-redaction tests are included in the passing focused run."
+      ],
+      "worker_finding_disposition": "The shim/core layout is the separately approved Phase-1 refactor, not an unapproved scope change. Historical pre-change differential evidence is recorded outside the two original spec files.",
+      "clarification_for_neon": {
+        "id": "PROV-CLARIFY-003",
+        "kind": "platform_profile_limit",
+        "detail": "_write_report uses getattr(os, 'O_NOFOLLOW', 0). Current Linux provides O_NOFOLLOW and tests pass; a platform without it has no no-follow output guarantee. Neon should either restrict the supported profile to O_NOFOLLOW platforms or contract an explicit fail-closed portability change."
+      },
+      "rights_or_training_approval": false
+    },
+    {
+      "id": "manifest_split_isolation",
+      "spec": {
+        "path": "research/urdu-pro-evidence-and-sources/training-manifest-split-isolation-implementation-spec-2026-12-10.md",
+        "sha256": "792297ad9945f61a3ff6baee0dedb5770543e80d404f4bfc2752d5ff4b781798"
+      },
+      "source": {
+        "path": "src/qalam_ocr/train/data.py",
+        "sha256": "4861243fdaf2655ca18b1bb10f90664a4ff08f8c279dfb28c656041ba529e817"
+      },
+      "tests": {
+        "path": "tests/test_train.py",
+        "sha256": "c3513d6716176e9c3a34637fd31bbd552c5ebc676e5876cbf4ae35b279722781"
+      },
+      "acceptance_evidence": [
+        "Train/val discovery excludes test manifests before open/parse; test is exclusive; shared manifests retain train/val behavior; ambiguous non-test multi-split paths deny.",
+        "Origin-relative containment, filesystem symlink closure, missing/orphan label handling, and exact train-union-val validator parity are covered by the passing focused run.",
+        "Current data.py also supports signed-runtime inventory records. That later integration is covered by the separate 697-test runtime evidence and tests/test_qalam_train_guard_runtime.py, not by tests/test_train.py alone."
+      ],
+      "worker_finding_disposition": "The older F1 hash fbbdd576 is superseded by the later approved runtime integration hash 4861243f. The alternate build_inventory_records path is covered by the runtime test suite, so it is not unreviewed.",
+      "locked_test_read": false,
+      "rights_or_training_approval": false
+    }
+  ],
+  "delegated_research": [
+    {
+      "client_request_id": "closure-provenance-generator-corpus-r1",
+      "scope": "Generator attempt-exhaustion, corpus digest, generator provenance",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "max",
+      "runtime_mode": "full-access"
+    },
+    {
+      "client_request_id": "closure-provenance-fonts-binding-r1",
+      "scope": "Font integrity, training-input binding/local initializer, manifest split isolation",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "max",
+      "runtime_mode": "full-access"
+    }
+  ],
+  "kimi_integration_review": {
+    "hashes_independently_recomputed": true,
+    "fresh_focused_tests_executed": true,
+    "worker_scope_only_false_gaps_resolved": [
+      "Phase-1 shim/core ownership and differential evidence",
+      "Generator .provenance import explicitly allowed by spec",
+      "Current data.py runtime integration and runtime test coverage",
+      "A1-to-A3 pre/post integration hash chain",
+      "Execution evidence now supplied by 694 focused tests + 10 subtests and post-artifact full verify"
+    ],
+    "production_files_changed_in_this_pass": false
+  },
+  "recommended_neon_contract_acceptance": [
+    "Confirm all six current source/test/spec hash sets and the 694-test + 10-subtest focused command, Ruff, py_compile, and full verify evidence.",
+    "Confirm fail-closed behavior and scope limits for each shard without rerunning completed EV-002, CAP-004, or cosmetic implementation work.",
+    "Resolve PROV-CLARIFY-001 as accepted wording clarification or a separately contracted derived-constant change; do not silently edit corpus semantics.",
+    "Resolve PROV-CLARIFY-002 by documenting symlink-following font cache behavior or contracting no-symlink hardening; no font approval follows either way.",
+    "Resolve PROV-CLARIFY-003 by restricting the supported output profile to O_NOFOLLOW platforms or contracting portable fail-closed output behavior.",
+    "Recognize the separately approved Phase-1 shim/core layout and the later signed-runtime data.py integration rather than requiring their reimplementation.",
+    "Record that no shard grants source, licence, clean-room, font, corpus, training, rendering, inference, certification, commit, or schedule approval.",
+    "CLOSURE-PROVENANCE completes only with Neon ACCEPT; this evidence pack is not a verdict."
+  ],
+  "unchanged_gates": {
+    "EV_002": "COMPLETE_IMMUTABLE_NO_RERUN",
+    "POL_003": "EXISTING_VALIDATORS_AND_QUARANTINES_UNCHANGED",
+    "CAP_004": "R1_R2_IMMUTABLE_NO_RESUME_OR_R3",
+    "numeric_policy": "UNCHANGED",
+    "locked_tests": "NOT_AUTHORIZED_OR_READ",
+    "real_training_or_inference": "NOT_RUN",
+    "certified_candidates": 0
+  }
+}

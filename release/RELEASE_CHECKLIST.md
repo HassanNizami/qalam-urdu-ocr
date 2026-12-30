@@ -26,11 +26,12 @@ Never push:
 - [ ] `logs/`
 - [ ] any `*.pt`, `*.pth`, `*.safetensors`, `*.ckpt`, `*.bin`
 - [ ] `charlm6.json` and other LM files (HF only, after the gate)
-- [ ] agent state: `.agent_todo.md`, `.consult_budget.json`, `.escalate_packet.txt`,
-      `.gate_state`, `.ESCALATE_LOCK`, `.pi/`, `AGENTS.md`, `guardrails.md`, `REPO_MAP.md`,
-      `dist/`, `build/`
+- [ ] local/global AI state: `~/.config/deepai-code/ai/` (including `.env.local`),
+      `~/.agents/`, project `.ai/`, `opencode.json`, `dist/`, `build/`
+- [ ] `AGENTS.md` and `docs/DECISIONS.md` may be published only after a manual privacy review;
+      they must contain no credentials or private machine paths that you do not intend to share.
 - [ ] Secret scan before push (should print nothing):
-      `git grep -n -i -E "kaggle_key|hf_[A-Za-z0-9]{20,}|api[_-]?key\s*=" -- . ':!data' ':!logs'`
+      `git grep -n -i -E "kaggle_key|hf_[A-Za-z0-9]{20,}|nvapi-[A-Za-z0-9_-]{16,}|api[_-]?key\s*=" -- . ':!data' ':!logs'`
 
 ## 2. Hugging Face (weights and model card)
 

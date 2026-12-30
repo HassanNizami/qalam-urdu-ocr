@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "date": "2026-12-05",
+  "theos": {
+    "spent_today": 0,
+    "remaining_estimate": 250,
+    "confirmed_remaining": null,
+    "confirmed_at": null
+  },
+  "prompts_since_checkpoint": 0,
+  "prompts_since_audit": 0,
+  "total_engineering_prompts": 0,
+  "paid_calls_today": 0,
+  "per_model_today": {},
+  "last_free_checkpoint": "2026-12-05T16:05:00+05:00",
+  "last_paid_audit": null,
+  "last_health_check": null,
+  "notes": "Initial state. The local spend counter is an estimate, not the official DeepAI meter."
+}

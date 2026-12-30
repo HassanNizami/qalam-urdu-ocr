@@ -1,0 +1,46 @@
+# F5-F9 technical shard seed frontier (every URL below was added to and fetched by
+# the crawl state outside the repo: /home/hassan/.deepai-code/scratch/qalam-urdu-ocr-research/technical-state
+# PDFs that the browser could not parse were fetched with a polite curl (>=1.2 s delay) and
+# their extracted text was inserted with `scrape put`.
+https://arxiv.org/abs/2306.15782
+https://arxiv.org/html/2306.15782v1
+https://abdur75648.github.io/UTRNet/
+https://github.com/abdur75648/UTRNet-High-Resolution-Urdu-Text-Recognition
+https://aclanthology.org/2026.lrec-1.235.pdf
+https://pmc.ncbi.nlm.nih.gov/articles/PMC11101039/
+https://pmc.ncbi.nlm.nih.gov/articles/PMC5122597/
+https://peerj.com/articles/cs-1964/
+https://link.springer.com/article/10.1007/s10032-015-0250-2
+https://link.springer.com/article/10.1186/s13640-017-0208-z
+https://arxiv.org/html/2608.22366v1
+https://arxiv.org/html/2604.00725v2
+https://arxiv.org/pdf/2308.09671
+https://arxiv.org/abs/2110.05909
+https://arxiv.org/html/2404.18722
+https://ar5iv.labs.arxiv.org/html/2104.07787
+https://arxiv.org/pdf/1906.01969v1.pdf
+https://www.isca-archive.org/interspeech_2017/zenkel17_interspeech.pdf
+https://ocr-d.de/en/spec/ocrd_eval
+https://ocr-d.de/en/spec/page.html
+https://www.loc.gov/standards/alto/techcenter/structure.html
+https://www.loc.gov/standards/alto/description.html
+https://openaccess.thecvf.com/content/WACV2025W/VISIONDOCS/papers/Huttner_Low-Rank_Adaptation_vs._Fine-Tuning_for_Handwritten_Text_Recognition_WACVW_2025_paper.pdf
+https://arxiv.org/html/2510.11842
+https://arxiv.org/html/2609.40089
+https://arxiv.org/html/2404.12734
+https://github.com/clovaai/deep-text-recognition-benchmark/
+https://github.com/clovaai/deep-text-recognition-benchmark/issues/433
+https://mindee.github.io/doctr/latest/models/recognition.html
+https://kraken.re/main/user_guide/training_segmentation.html
+https://kraken.re/6.0.0/advanced/segmentation.html
+https://huggingface.co/genshiai-daichi/baberu-ocr/blob/main/quantization-results.md
+https://github.com/PaddlePaddle/Paddle/issues/24461
+https://github.com/PaddlePaddle/PaddleOCR/pull/14895
+https://github.com/PaddlePaddle/PaddleOCR/discussions/14655
+https://www.cle.org.pk/Publication/papers/2014/Framework%20of%20Urdu%20Nastalique%20Optical%20Character%20Recognition%20System.pdf
+https://shehryar-malik.github.io/assets/theses/fyp/pdfs/FYP-Paper.pdf
+# ATTEMPTED AND BLOCKED:
+https://cvit.iiit.ac.in/images/ConferencePapers/2020/AdaptingOCR_Deepayan_DAS2020_final.pdf  # DNS failure ERR_NAME_NOT_RESOLVED
+https://www.dfki.de/fileadmin/user_upload/import/2448_publ-INMIC06.pdf  # HTTP 403 (curl and crawler)
+https://dl.acm.org/doi/fullHtml/10.1145/3476887.3476888  # HTTP 307 redirect loop
+https://doi.org/10.1109/icpics66386.2025.11347239  # DOI landing page not rendered; abstract only in search index

@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "generated_at": "2026-12-05T16:05:00+05:00",
+  "theos": {
+    "daily_allowance": 250,
+    "routine_target": 125,
+    "soft_warning": 150,
+    "hard_stop": 190,
+    "reserve": 60,
+    "checkpoint_every": 10,
+    "prompt_policy": "file-change-or-complex",
+    "enforce_budget": true
+  },
+  "paid_models": {},
+  "free_models": {
+    "deepai/deepseek-v4.1-flash": {
+      "role": "worker",
+      "label": "DeepSeek V4.1 Flash 1017",
+      "provider": "deepai",
+      "theos_per_request": 0,
+      "note": "The subagent model everywhere, thinking=max. 0 Theo per request.",
+      "thinking": "max"
+    },
+    "deepai/deepseek-v4.1-flash-fast": {
+      "role": "not-free",
+      "label": "DeepSeek V4.1 Flash 1017 Fast",
+      "theos_per_request": 2,
+      "note": "Fast variant is metered; do not use as the free worker."
+    },
+    "deepai/muse-ember": {
+      "role": "retired-worker",
+      "label": "Muse Ember 1.1 (DeepAI)",
+      "provider": "deepai",
+      "theos_per_request": 0,
+      "note": "Retired as subagent 2026-12-16; DeepSeek V4.1 Flash 1017 (thinking max) is the subagent everywhere."
+    },
+    "deepai/deepseek-v4.1-flash-1214": {
+      "role": "retired-worker",
+      "label": "DeepSeek V4.1 Flash 1214",
+      "provider": "deepai",
+      "theos_per_request": 0.1,
+      "note": "Retired as subagent 2026-12-16; DeepSeek V4.1 Flash 1017 (thinking max, 0 Theo) is the subagent everywhere."
+    }
+  },
+  "lead": {
+    "provider": "nvidia-nim",
+    "model": "moonshotai/kimi-k3.1-pro",
+    "base_url": "https://integrate.api.nvidia.com/v1",
+    "chat_path": "/chat/completions",
+    "credential_env": "NVIDIA_API_KEY",
+    "theos_per_request": 0,
+    "note": "NVIDIA NIM has its own rate limits and quota. Entitlement is unverified until health --live passes.",
+    "proxy_url": "http://127.0.0.1:43117/v1",
+    "proxy_health": "http://127.0.0.1:43117/health",
+    "min_interval_s": 1.5,
+    "reasoning_effort": "max",
+    "provider_instance": "pi",
+    "provider_model": "endpoint/moonshotai/kimi-k3.1-pro"
+  },
+  "worker": {
+    "app_provider": "deepai",
+    "app_model": "deepai/deepseek-v4.1-flash",
+    "thinking": "max",
+    "theos_per_request": 0,
+    "note": "DeepSeek V4.1 Flash 1017 with thinking=max is the subagent model everywhere (0 Theo)."
+  },
+  "catalog": {
+    "deepai_cache": "~/.deepai-code/caches/deepai.json",
+    "deepseek_cache": "~/.deepai-code/caches/deepai-deepseek.json",
+    "checked_at": "2026-12-05T11:00:00Z",
+    "source": "live DeepAI provider cache; prices are per-request estimates, not a guarantee"
+  },
+  "subagent": {
+    "provider": "deepai",
+    "model": "deepai/deepseek-v4.1-flash",
+    "label": "DeepSeek V4.1 Flash 1017",
+    "thinking": "max",
+    "theos_per_request": 0
+  }
+}

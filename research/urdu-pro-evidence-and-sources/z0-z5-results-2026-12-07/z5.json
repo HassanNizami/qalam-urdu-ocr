@@ -1,0 +1,158 @@
+{
+  "blockers": [
+    "Z0 offline integrity: z0_kill: protocol_mean_line_delta:mean_delta_points: computed -5.286829279028922 vs rounded retained -5.3452 (tolerance 5.0000001000000005e-05)"
+  ],
+  "command": "PYTHONPATH=src ../.venv/bin/python scripts/pro_zero_training_diagnostics.py z5 --run-card /home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-preregistration-2026-12-07.json --output /home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z5.json --z0-result /home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z0.json --z4-result /home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z4.json",
+  "comparison_executed": false,
+  "created_utc": "2026-12-07T15:27:44Z",
+  "data": {
+    "segmentation": "journals are single-line outputs, so no page-versus-oracle segmentation control exists",
+    "transcripts": "counts and UIDs only",
+    "z0": {
+      "offline_integrity_kills": [
+        "z0_kill: protocol_mean_line_delta:mean_delta_points: computed -5.286829279028922 vs rounded retained -5.3452 (tolerance 5.0000001000000005e-05)"
+      ],
+      "status": "kill"
+    }
+  },
+  "environment": {
+    "implementation": "CPython",
+    "normalizer_sha256": "7759852ab64cd8f370f4a770d37c7ee03c6f4b770ffefd02f3330b2171e153c9",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+    "python": "3.14.4",
+    "scorer_sha256": "0695e58b07893aaf6fd9adca2a96e7eccd78b17ab5f0a3e79f64533d49ea511e"
+  },
+  "global_invariants": {
+    "never_modify_retained_inputs": true,
+    "never_overwrite_results": true,
+    "no_external_upload": true,
+    "no_fresh_inference": true,
+    "no_inference": true,
+    "no_kaggle": true,
+    "no_locked_test": true,
+    "no_network": true,
+    "no_training": true
+  },
+  "inputs": [
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val.jsonl",
+      "role": "val_select_raw_images_and_targets",
+      "sha256": "53246446642f789e7b4e356903bfacf3b337291c9bb28d803151d58a53027d2f"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val-eval.jsonl",
+      "role": "val_select_uid_reference_manifest",
+      "sha256": "48e01551ea99611b9c0a0d66b4d582ece04fefe47c015664f57a9eb161955867"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/journal-base.jsonl",
+      "role": "retained_base_predictions",
+      "sha256": "eb794d482fe7980364e89b2ef5c197904610c971c4e19131c7dacc731f124eba"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/journal-pro.jsonl",
+      "role": "retained_pro_predictions",
+      "sha256": "f3c3c00cb986623d6bbae038261290dcfed905d153e0c14de96bdb1702c72d84"
+    }
+  ],
+  "interpretation_allowed": true,
+  "interpretation_notes": [
+    "val-select audit only: it is not evidence that untested character classes are safe",
+    "Print Pro stays quarantined/uncertified; UTRSet/UTRNet stays CC BY-NC-SA 4.0",
+    "fresh inference is outside EV-002 and needs separate owner authorization"
+  ],
+  "kill_rules_fired": [],
+  "prior_results": {
+    "run_card_sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545",
+    "z0": {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z0.json",
+      "run_card_sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545",
+      "sha256": "12dff7fff8ceaba14d4eda7adf8c24244082a7d222a6ea7655795ecd37b61287",
+      "test_id": "z0"
+    },
+    "z4": {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-results-2026-12-07/z4.json",
+      "run_card_sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545",
+      "sha256": "7f0ffe75650216cbdb284e9e705858dc457fc8d72813867298fe5fdca5d4543d",
+      "test_id": "z4"
+    }
+  },
+  "run_card_comparison": "Compute deterministic EVAL Levenshtein S/D/I decomposition and tails for both retained arms; keep human page-oracle comparison blocked without genuine human boxes and gold.",
+  "run_card_kill_rules": [
+    "Require S+D+I == edit_distance, M+S+D == len(reference), and M+S+I == len(hypothesis) for every row.",
+    "Block decomposition if Z0 offline journal integrity kills; persist mechanical counts after Z4 target kills but prohibit recognizer interpretation.",
+    "Human-oracle comparison remains blocked without genuine human page-line boxes/gold; ALTO or model boxes are not substitutes."
+  ],
+  "run_card_path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/z0-z5-preregistration-2026-12-07.json",
+  "run_card_sha256": "29320a1d2cad6a9d81be3912cc1aaf172022fc93be0dcc7246e5dba73bb1d545",
+  "run_id": "ev002-z0z5-2026-12-07-r1",
+  "schema_version": "ev-002/z0-z5-diagnostics/2",
+  "source_files": [
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/kaggle-push/pro-print-corpus-wide-ipynb/run.py",
+      "sha256": "b63dcd896ef3141b97ee3a21ad3a87a43d10571b0c6e92b4520c4b34a3478189"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/data/kaggle-push/w48-ft/run.py",
+      "sha256": "f17459ab9750c2739cc068e9c3c887653690c915d6ab29c21f6d4b1c478ddc48"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/kaggle/alto_lines.py",
+      "sha256": "6b93e3b45f19991c72cfbf38bc0e183c15a8a4eeca119a407ad597d1680afc45"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/kaggle/owned_eval.py",
+      "sha256": "68d7e97bfce958860d3810b1e6454cf7b5a52ef1f9546fd685da79e88406f650"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/kaggle/owned_finetune.py",
+      "sha256": "cca084acbdce20d21d62ada716c8fa41bb4b21487b3b264406a0bc63aaf410ab"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/kaggle/owned_pretrain.py",
+      "sha256": "f0c0492287e69c5a677ea0defca38b62a3560a4bc10a9d6ef08f6a8b35d660ed"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/kaggle/protocol.py",
+      "sha256": "5f91f896083df0dc9280b4a57914d44f421df871ce4ba71ac851d5c35419698f"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/scripts/pro_zero_training_diagnostics.py",
+      "sha256": "2c4cd5fcd0b392080491af5197adf0c00effeefdf223793e50de54394e359e35"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/bench/stitch.py",
+      "sha256": "34cb7628952580269e2ae9eba9ba5c91ffe74dce1d94a1f6ca359811e7cfb5c7"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/ctc_beam.py",
+      "sha256": "5a13ac37b0de647f09a56329572a30d61165fbb55ddb1b4ffec61e8bc5e29dcf"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/engine/hrnet_ctc.py",
+      "sha256": "50ce4b3234c0a19d02c84463682102f5a468a48c499d2e4fac147e3981b91f7b"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/engine/owned_recogniser.py",
+      "sha256": "de31c2b4434eb881af870cb7708fe63bcf9337b18f35eacdd557a14d0f1a0eff"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/metrics.py",
+      "sha256": "0695e58b07893aaf6fd9adca2a96e7eccd78b17ab5f0a3e79f64533d49ea511e"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/normalization.py",
+      "sha256": "7759852ab64cd8f370f4a770d37c7ee03c6f4b770ffefd02f3330b2171e153c9"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/src/qalam_ocr/predict.py",
+      "sha256": "37c73adf8c22ed75a499b6a3bce87baf2b91a616c44a34341f6057f20a19a417"
+    },
+    {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/tests/test_pro_zero_training_diagnostics.py",
+      "sha256": "d4cbc9dbd17e39304807844f063854b649ed3dcbfa0a5a1b753d081eb985d462"
+    }
+  ],
+  "status": "blocked",
+  "test_id": "z5"
+}

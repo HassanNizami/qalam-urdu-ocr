@@ -1,0 +1,32 @@
+{
+  "schema_version": "qalam-clean-room-registry/1",
+  "registry_id": "clean-room-candidate-registry-TEMPLATE-UNAPPROVED",
+  "generated_utc": "2026-12-07T00:00:00Z",
+  "allowlist_version": "cleanroom-allowlist-2026-12-07",
+  "target_license": "Apache-2.0",
+  "assets": [],
+  "denylist": [
+    "utrnet",
+    "utrset",
+    "charlm6",
+    "qalam-pro",
+    "w48",
+    "qalam-1",
+    "qalam-2",
+    "qalam-3",
+    "wikisource-cc-by-sa",
+    "urdu-ocr-1m",
+    "alto-unlicensed",
+    "mined-news",
+    "archive-pd-unverified"
+  ],
+  "approved_dev_val_manifests": [],
+  "locked_test_collections": [
+    "unb",
+    "ref400",
+    "ref345",
+    "nust",
+    "pucit",
+    "utrset"
+  ]
+}

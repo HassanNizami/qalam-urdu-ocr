@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import pytest
 import torch
 
 from qalam_ocr.engine.hrnet_ctc import (
     BLANK,
     HrnetCtcRecogniser,
     build_charset,
+    charset_extras,
     decode_greedy,
 )
 
@@ -57,3 +59,30 @@ def test_build_charset_deterministic_and_well_formed():
     assert len(first) == len(set(first))
     for cp in (0x200C, 0x200D, 0x06D4, 0x061F, 0x060C, 0x061B, 0x06F0, 0x06F9):
         assert chr(cp) in first
+
+
+def test_build_charset_extra_appends_unique_single_chars():
+    base = build_charset()
+    assert len(base) == 260
+    extended = build_charset(["1", "\u0627", "1", "("])
+    assert extended[:len(base)] == base
+    assert extended[len(base):] == ["1", "("]
+    assert len(extended) == len(set(extended))
+    with pytest.raises(ValueError, match="single characters"):
+        build_charset(["12"])
+
+
+def test_charset_extras_validates_base_and_extras():
+    base = build_charset()
+    assert charset_extras(base) == []
+    assert charset_extras(base + ["1", "A"]) == ["1", "A"]
+    for bad in (
+        base[:-1],
+        base[:-1] + ["x"],
+        base + ["\u0627"],
+        base + ["1", "1"],
+        base + [""],
+        base + ["<blank>"],
+    ):
+        with pytest.raises(ValueError):
+            charset_extras(bad)

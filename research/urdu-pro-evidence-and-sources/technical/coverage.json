@@ -1,0 +1,202 @@
+{
+  "shard": "technical (F5-F9)",
+  "generated_at": "2026-12-06",
+  "corrected_at": "2026-12-06",
+  "review_round": 2,
+  "access_date": "2026-12-06",
+  "crawl_state": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr-research/technical-state",
+  "done_attestation": "scrape-done.json",
+  "crawl": {
+    "pages": 93,
+    "target": 90,
+    "dataset_sha": "9bb3b675594f28b011e2e3db249782211790bd07",
+    "verified_at": "2026-12-06T19:52:39Z",
+    "verify_exit": 0,
+    "missing": 0,
+    "errors": 15,
+    "distinct_hosts": 20,
+    "note": "93 is the honest non-navigation count after deleting 11 polluted arxiv navigation pages (contact/search/audio/prevnext/list) from an original 102 fetched pages. The target was then fixed at 90; the earlier 102 target is not evidence. A final independent verify on 2026-12-06 returned exit 0 with 93 pages, target 90, missing 0, errors 15 and dataset SHA 9bb3b675594f28b011e2e3db249782211790bd07."
+  },
+  "claims_total": 36,
+  "claims_with_verbatim_quote": 34,
+  "claims_with_counter_evidence": 36,
+  "status_counts": {
+    "verified": 0,
+    "single-source": 34,
+    "exhausted": 2,
+    "disputed": 0
+  },
+  "confidence_counts": {
+    "high": 20,
+    "medium": 15,
+    "low": 1
+  },
+  "status_rule": "status=verified requires corroboration from at least two genuinely independent domains; mirrors, reprints, multiple quotes, arXiv/ACL versions of one paper, and distinct papers on one host do not meet that domain bar. Fourteen round-2 records that drew on a single paper or counted the same paper/version twice were downgraded to single-source. Lead review also downgraded F5-c03: its distinct author groups provide source-family breadth but both papers are hosted on PMC, so no claim remains verified.",
+  "facets": {
+    "F5": {
+      "title": "Geometry, preprocessing and failure attribution",
+      "claims": 5,
+      "verified": 0,
+      "sources": 6,
+      "domains": [
+        "ar5iv.labs.arxiv.org",
+        "arxiv.org",
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "independent_domains": 3,
+      "bar_met": true,
+      "bar_note": "Facet-level source/domain breadth is met, but no claim has independent-domain corroboration: F5-c03's two distinct papers share the PMC host. No matched 32-vs-46/64px ablation at a fixed checkpoint exists. QC reading: PARTIAL.",
+      "counter_evidence": "yes (both directions: preprocessing helps/hurts, resolution improves/harms)",
+      "unknown": "no matched 32-vs-46/64px ablation on a fixed CTC checkpoint exists in the literature found"
+    },
+    "F6": {
+      "title": "CTC decoding, LM, confidence, metrics",
+      "claims": 9,
+      "verified": 0,
+      "sources": 5,
+      "domains": [
+        "aclanthology.org",
+        "arxiv.org",
+        "github.com",
+        "link.springer.com",
+        "www.mdpi.com"
+      ],
+      "independent_domains": 5,
+      "bar_met": true,
+      "bar_note": "Nine claims span five independent sources/domains, but every claim is a single-paper or single-codebase result after removing double-counted same-paper corroboration. No Urdu/Nastaliq paired decoder result exists. QC reading: PARTIAL.",
+      "counter_evidence": "yes (LM gain is Arabic handwriting not Nastaliq; beam width low-sensitivity; comparable studies deliberately decode greedily; a production gate mixes greedy and beam)",
+      "unknown": "no Urdu-specific alpha/beta/beam sweep published; no Nastaliq LM-vs-greedy paired result"
+    },
+    "F7": {
+      "title": "Fine-tuning, replay, freezing, retention",
+      "claims": 7,
+      "verified": 0,
+      "sources": 5,
+      "domains": [
+        "arxiv.org",
+        "cvit.iiit.ac.in",
+        "doi.org",
+        "github.com",
+        "openaccess.thecvf.com",
+        "pmc.ncbi.nlm.nih.gov"
+      ],
+      "independent_domains": 6,
+      "bar_met": true,
+      "bar_note": ">=3 sources/2 domains met, but no claim has independent-domain corroboration and 2 of 7 records are exhausted/unreadable. QC reading: PARTIAL.",
+      "counter_evidence": "yes (LoRA fails to beat full FT; replay 5-10% vs 50%; single-domain overfit)",
+      "unknown": "no published OCR study measures source-domain retention while adapting to a new print domain with CER and a paired bootstrap"
+    },
+    "F8": {
+      "title": "Page-to-line segmentation and document structure",
+      "claims": 7,
+      "verified": 0,
+      "sources": 5,
+      "domains": [
+        "aclanthology.org",
+        "arxiv.org",
+        "kraken.re",
+        "link.springer.com"
+      ],
+      "independent_domains": 4,
+      "bar_met": true,
+      "bar_note": "MET on source/domain counts, but all seven claims are single-source and the two strongest quantitative sources (IJDAR, UrduDoc) are abstract-level or licence-on-request. No error-attribution measurement. QC reading: PARTIAL.",
+      "counter_evidence": "yes (Kraken default scoped to undegraded surfaces; block detection easy vs reading order documented but not quantified)",
+      "unknown": "no line-baseline-level (P/R/F1) Urdu Nastaliq newspaper number found; no segmentation-vs-recognition error attribution study for Urdu"
+    },
+    "F9": {
+      "title": "Deployment, efficiency, reproducible controls",
+      "claims": 8,
+      "verified": 0,
+      "sources": 5,
+      "domains": [
+        "arxiv.org",
+        "github.com",
+        "huggingface.co"
+      ],
+      "independent_domains": 3,
+      "bar_met": true,
+      "bar_note": ">=3 sources/2 domains met but no claim has independent-domain corroboration; vendor/measurement cards are single-host. QC reading: PARTIAL.",
+      "counter_evidence": "yes (aggregate accuracy stable while 16-25% of lines flip; int8 loses 11.5pts unless ops excluded)",
+      "unknown": "no published latency/CER tradeoff for UTRNet-Large on CPU; no measured int8 result for this model"
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "added": "19 seeds (UTRNet, decoder/LM, replay, layout, metrics, quantization)",
+      "new_domains": 9,
+      "new_source_families": 6
+    },
+    {
+      "round": 2,
+      "added": "17 seeds (LREC-26 UNB, ET-Network, MDLSTM Nastaliq, docTR, Kraken, Arabic VLM)",
+      "new_domains": 6,
+      "new_source_families": 5
+    },
+    {
+      "round": 3,
+      "added": "6 seeds (controlled Arabic decoder study, decoding-aware MDPI, indecis/TTA)",
+      "new_domains": 3,
+      "new_source_families": 3
+    },
+    {
+      "round": 4,
+      "added": "2 arxiv PDFs (test-time adaptation)",
+      "new_domains": 0,
+      "new_source_families": 1
+    },
+    {
+      "round": 5,
+      "added": "2 sources (LREC-26 arXiv HTML, indecis-ocr beam.go)",
+      "new_domains": 0,
+      "new_source_families": 1
+    },
+    {
+      "round": 6,
+      "added": "Review/correction only: no new crawl, no new source, no saturation claim",
+      "new_domains": 0,
+      "new_source_families": 0
+    }
+  ],
+  "saturation": {
+    "claimed": false,
+    "reason": "No new source family was added in this correction round. Earlier rounds added a controlled decoder study and a confidence-gated production decoder, but numeric/evidence saturation was NOT reached: no public Urdu-Nastaliq matched geometry/decoder ablation, no line-level segmentation attribution, and no retention-measured OCR adaptation study was found. Page-count completion is not saturation."
+  },
+  "blocked_sources": [
+    {
+      "url": "https://cvit.iiit.ac.in/images/ConferencePapers/2020/AdaptingOCR_Deepayan_DAS2020_final.pdf",
+      "reason": "DNS ERR_NAME_NOT_RESOLVED on 2 attempts"
+    },
+    {
+      "url": "https://www.dfki.de/fileadmin/user_upload/import/2448_publ-INMIC06.pdf",
+      "reason": "HTTP 403 (curl and crawler) - robots/WAF; not bypassed"
+    },
+    {
+      "url": "https://dl.acm.org/doi/fullHtml/10.1145/3476887.3476888",
+      "reason": "HTTP 307 redirect loop; ACM blocks direct fetch"
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s44443-026-00970-6/tables/10",
+      "reason": "JavaScript client challenge (WAF). NOT bypassed. Beam-width table values recorded only from the prose summary."
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s10032-015-0250-2",
+      "reason": "Paywalled body; abstract only"
+    },
+    {
+      "url": "https://doi.org/10.1109/icpics66386.2025.11347239",
+      "reason": "DOI landing page not rendered; abstract-level only"
+    }
+  ],
+  "review_corrections": [
+    "Downgraded seven verified/1-domain records (F6-c05, F6-c06, F6-c07, F7-c05, F8-c02, F8-c03, F8-c04) to single-source.",
+    "Lead review downgraded F5-c03 to single-source and corrected its domain/corroboration counts to one: distinct PMC papers are not independent-domain corroboration.",
+    "Also removed inflated independent_domains=2 counts caused by quoting the same paper twice: F6-c09/c10 (one Springer paper), F6-c11/c12 (one MDPI paper), F8-c06 (one LREC paper), F8-c07 (one Springer paper), F9-c08 (arXiv and ACL are the same paper).",
+    "Removed every unsupported Qalam web-score comparison and every unmeasured causal explanation; local scores are retained only in the dossier as explicitly labelled unit-mismatched, selection/training-contaminated diagnostics.",
+    "Corrected F6-c07's numerical direction (UTRNet improves 0.741 -> 0.306 while other baselines degrade) and flagged the source's prose-versus-table contradiction.",
+    "Replaced F8-c03's dominance claim with 'reading order is a documented failure mode' and removed the unsupported 15% end-to-end ligature figure from F8-c07.",
+    "Documented the local partition contamination: full 829-block UNB is not locked (380 training blocks); the 350-line/39-block subset participated in checkpoint selection and has 8 exact normalized duplicate text strings pending audit.",
+    "Updated the copied DONE attestation to the final verify (2026-12-06T19:52:39Z) and recorded the 11-page navigation deletion history."
+  ],
+  "done_attestation_note": "scrape-done.json is a byte-identical copy of the crawl-state DONE.json produced by the final `scrape verify` exit 0. The prior 18:58:40Z copy was superseded."
+}

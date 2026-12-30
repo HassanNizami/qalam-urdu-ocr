@@ -117,6 +117,50 @@ class PipelineDirectTests(unittest.TestCase):
         self.assertEqual(result.backend["backend"], "echo")
 
 
+class FormattingBackend:
+    """Backend emitting text with correctable punctuation/whitespace spacing."""
+
+    name = "formatting"
+
+    def __init__(self, text: str = "سلام  ،دنیا") -> None:
+        self.text = text
+
+    def generate(self, images, prompt):
+        return [self.text for _ in images]
+
+    def describe(self):
+        return {"backend": self.name}
+
+
+class PipelineFormattingTests(unittest.TestCase):
+    def test_format_output_cleans_text_and_keeps_raw(self):
+        pipeline = PagePipeline(FormattingBackend())
+        image = Image.new("RGB", (300, 80), "white")
+        plain = pipeline.run(image, mode="direct", normalize_output=False)
+        self.assertEqual(plain.text, "سلام  ،دنیا")
+        self.assertFalse(plain.formatting["format_output"])
+        cleaned = pipeline.run(
+            image, mode="direct", normalize_output=False, format_output=True)
+        self.assertEqual(cleaned.text, "سلام، دنیا")
+        self.assertEqual(cleaned.raw_text, "سلام  ،دنیا")
+        self.assertTrue(cleaned.formatting["changed"])
+        self.assertEqual(cleaned.blocks[0].raw_text, "سلام  ،دنیا")
+        self.assertEqual(cleaned.blocks[0].text, "سلام، دنیا")
+
+    def test_format_output_in_columns_mode(self):
+        pipeline = PagePipeline(FormattingBackend())
+        result = pipeline.run(
+            two_column_page(), mode="columns", normalize_output=False, format_output=True)
+        self.assertEqual(result.formatting["changed_blocks"], 6)
+        self.assertTrue(all(block.text == "سلام، دنیا" for block in result.blocks))
+        self.assertTrue(all(block.raw_text == "سلام  ،دنیا" for block in result.blocks))
+
+    def test_to_dict_includes_formatting(self):
+        result = PagePipeline(FormattingBackend()).run(
+            Image.new("RGB", (300, 80), "white"), mode="direct", format_output=True)
+        self.assertIn("formatting", result.to_dict())
+
+
 class PipelineColumnsTests(unittest.TestCase):
     def setUp(self):
         self.pipeline = PagePipeline(EchoBackend())
@@ -161,6 +205,17 @@ class PipelineColumnsTests(unittest.TestCase):
     def test_auto_keeps_small_line_direct(self):
         result = self.pipeline.run(Image.new("RGB", (400, 60), "white"), mode="auto")
         self.assertEqual(result.resolved_mode, "direct")
+
+    def test_auto_keeps_inked_line_crop_direct(self):
+        from PIL import ImageDraw
+
+        image = Image.new("RGB", (128, 32), "white")
+        draw = ImageDraw.Draw(image)
+        for x in (8, 32, 56, 80, 104):
+            draw.rectangle([x, 8, x + 10, 24], fill="black")
+        result = self.pipeline.run(image, mode="auto")
+        self.assertEqual(result.resolved_mode, "direct")
+        self.assertEqual(len(result.blocks), 1)
 
     def test_tall_single_column_page_uses_columns(self):
         tall = Image.new("RGB", (500, 2000), "white")

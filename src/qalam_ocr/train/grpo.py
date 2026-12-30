@@ -19,8 +19,14 @@ from typing import Any
 from ..metrics import character_error_rate
 from ..normalization import EVAL
 from .config import TrainConfig
-from .data import build_records, validate_data_root
-from .sft import require_train_deps
+from .data import build_inventory_records
+from .sft import (
+    _begin_grant_execution,
+    _grant_config,
+    _grant_image_loader,
+    _require_grant,
+    require_train_deps,
+)
 
 __all__ = ["cer_reward", "run_grpo", "GRPO_EXTRA"]
 
@@ -58,13 +64,41 @@ def _reward_fn(reference: Sequence[str], completions: Sequence[Any]) -> list[flo
             for ref, hyp in zip(reference, completions, strict=False)]
 
 
-def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
-    """Run GRPO on prompt/reference pairs from *data_root* (optional stage).
+def _grpo_training_kwargs(config: TrainConfig, deps: Any) -> dict[str, Any]:
+    """Build GRPO options with automatic pickle checkpoints disabled."""
+    return {
+        "output_dir": str(config.output_dir),
+        "learning_rate": float(config.lr),
+        "num_train_epochs": float(config.epochs),
+        "per_device_train_batch_size": config.batch_size,
+        "gradient_accumulation_steps": config.grad_accum,
+        "gradient_checkpointing": config.gradient_checkpointing,
+        "logging_steps": 10,
+        "save_strategy": "no",
+        "report_to": [],
+        "seed": config.seed,
+        "bf16": bool(config.bf16) and deps.torch.cuda.is_available(),
+        "max_prompt_length": config.max_seq_len,
+    }
 
-    The dataset carries the reference transcription in a ``reference`` column so the
-    reward function stays pure and offline: no parser, no external metric service,
-    no network calls during training.
-    """
+
+def run_grpo(
+    config: TrainConfig,
+    data_root: str | Path,
+    *,
+    grant: object = None,
+) -> dict[str, Any]:
+    """Run GRPO only after a signed one-shot grant and bound records."""
+    grant = _require_grant(grant)
+    grant = _begin_grant_execution(
+        grant,
+        stage='grpo',
+        loop=config.loop,
+        config=config,
+        data_root=data_root,
+        started=False,
+    )
+    config = _grant_config(grant)
     try:
         import trl
         from datasets import Dataset
@@ -77,13 +111,12 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
         ) from exc
 
     deps = require_train_deps()
-    root = validate_data_root(data_root)
-    records = build_records(root, "train", limit=config.limit, max_chars=config.max_chars)
+    records = build_inventory_records(
+        grant.context, "train", limit=config.limit, max_chars=config.max_chars)
     if not records:
-        raise ValueError(f"no usable GRPO records under {root}")
+        raise ValueError("no usable bound GRPO records")
 
-    from PIL import Image
-
+    image_loader = _grant_image_loader(grant)
     prompts: list[list[dict[str, Any]]] = []
     references: list[str] = []
     images: list[Any] = []
@@ -95,7 +128,7 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
             "content": [{"type": "image"}, {"type": "text", "text": prompt}],
         }])
         references.append(str(messages[1]["content"]))
-        images.append(Image.open(str(record["images"][0])).convert("RGB"))
+        images.append(image_loader(record))
 
     dataset = Dataset.from_dict({
         "prompt": prompts,
@@ -103,7 +136,7 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
         "reference": references,
     })
 
-    model, processor = _load_for_grpo(config)
+    model, processor = _load_for_grpo(config, grant)
 
     def reward(completions: list[Any], reference: list[str] | None = None,
                **_: Any) -> list[float]:
@@ -111,20 +144,7 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
             return [0.0 for _ in completions]
         return _reward_fn(reference, completions)
 
-    grpo_kwargs: dict[str, Any] = {
-        "output_dir": str(config.output_dir),
-        "learning_rate": float(config.lr),
-        "num_train_epochs": float(config.epochs),
-        "per_device_train_batch_size": config.batch_size,
-        "gradient_accumulation_steps": config.grad_accum,
-        "gradient_checkpointing": config.gradient_checkpointing,
-        "logging_steps": 10,
-        "save_strategy": "epoch",
-        "report_to": [],
-        "seed": config.seed,
-        "bf16": bool(config.bf16) and deps.torch.cuda.is_available(),
-        "max_prompt_length": config.max_seq_len,
-    }
+    grpo_kwargs = _grpo_training_kwargs(config, deps)
     try:
         grpo_args = GRPOConfig(**grpo_kwargs)
     except TypeError:  # older TRL spells some of these differently
@@ -138,7 +158,7 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
         train_dataset=dataset,
         processing_class=processor,
     )
-    trainer.train(resume_from_checkpoint=config.resume_from)
+    trainer.train()
 
     output_dir = Path(config.output_dir).expanduser()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -151,15 +171,9 @@ def run_grpo(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
     }
 
 
-def _load_for_grpo(config: TrainConfig) -> tuple[Any, Any]:
-    """GRPO starts from the SFT adapter when one is given, else the base model."""
-    from .sft import load_model_and_processor
+def _load_for_grpo(config: TrainConfig, grant: object = None) -> tuple[Any, Any]:
+    """GRPO starts only from the grant's verified local model tree."""
+    grant = _require_grant(grant)
+    from .sft import _EXECUTION, load_model_and_processor
 
-    model, processor = load_model_and_processor(config)
-    if config.resume_from:
-        from peft import PeftModel
-
-        adapter_dir = Path(config.resume_from).expanduser()
-        if (adapter_dir / "adapter_config.json").is_file():
-            model = PeftModel.from_pretrained(model, str(adapter_dir), is_trainable=True)
-    return model, processor
+    return load_model_and_processor(config, grant, _execution_started=_EXECUTION)

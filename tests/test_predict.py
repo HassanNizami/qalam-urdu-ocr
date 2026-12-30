@@ -41,7 +41,7 @@ def _random_line(width: int, height: int, seed: int) -> Image.Image:
 
 def _save_checkpoint(path: Path, charset: list[str]) -> dict[str, torch.Tensor]:
     torch.manual_seed(0)
-    model = HrnetCtcRecogniser(len(build_charset()), pretrained=False, backbone="hrnet_w32")
+    model = HrnetCtcRecogniser(len(charset), pretrained=False, backbone="hrnet_w32")
     state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
     torch.save({"model": state, "charset": charset, "step": 1, "val_cer": 1.0,
                 "backbone": "hrnet_w32"}, path)
@@ -63,6 +63,23 @@ def test_checkpoint_with_other_charset_is_refused(tmp_path):
     path = tmp_path / "other.pt"
     _save_checkpoint(path, build_charset()[:-1])
     with pytest.raises(ValueError, match="charset differs"):
+        load_owned_checkpoint(path, torch.device("cpu"))
+
+
+def test_checkpoint_with_extended_charset_is_accepted(tmp_path):
+    path = tmp_path / "extended.pt"
+    extended = build_charset(["1", "A"])
+    saved = _save_checkpoint(path, extended)
+    model, charset = load_owned_checkpoint(path, torch.device("cpu"))
+    assert charset == extended
+    loaded = model.state_dict()
+    assert all(torch.equal(loaded[k].cpu(), saved[k]) for k in saved)
+
+
+def test_checkpoint_with_duplicate_extra_charset_is_refused(tmp_path):
+    path = tmp_path / "duplicate.pt"
+    _save_checkpoint(path, build_charset() + ["1", "1"])
+    with pytest.raises(ValueError, match="invalid extra"):
         load_owned_checkpoint(path, torch.device("cpu"))
 
 

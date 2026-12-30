@@ -1,0 +1,163 @@
+{
+  "schema": "qalam-worktree-scope-inventory/v1",
+  "date": "2026-12-11",
+  "status": "RESEARCH_COMPLETE_CONTRACT_REVIEW_PENDING",
+  "task": "WORKTREE-AUDIT",
+  "completion_claim": false,
+  "neon_verdict": "PENDING_NO_CONTRACT",
+  "observation": {
+    "counts_before_this_artifact": {
+      "tracked_modified": 18,
+      "tracked_deleted": 10,
+      "tracked_changed_total": 28,
+      "untracked_files_excluding_data_and_logs": 122,
+      "staged_files": 0
+    },
+    "tracked_shortstat": "28 files changed, 2360 insertions(+), 1523 deletions(-)",
+    "this_artifact_adds_one_untracked_file": true,
+    "untracked_files_after_this_artifact_excluding_data_and_logs": 123,
+    "group_mapping_unmapped_paths": [],
+    "group_counts_before_this_artifact": {
+      "runtime_safety": 25,
+      "policy_validators": 4,
+      "provenance_generator": 6,
+      "research_evidence": 65,
+      "operations_control": 32,
+      "release_docs": 8,
+      "retired_control": 10
+    }
+  },
+  "change_groups": {
+    "runtime_safety": [
+      "src/qalam_train_guard/**",
+      "src/qalam_ocr/train/**",
+      "scripts/qalam_train_input_binding.py",
+      "tests/test_qalam_train_guard*.py",
+      "tests/test_qalam_train_input_binding.py",
+      "tests/test_train.py"
+    ],
+    "policy_validators": [
+      "scripts/qalam_policy_gate.py",
+      "scripts/qalam_clean_room_preflight.py",
+      "tests/test_qalam_policy_gate.py",
+      "tests/test_qalam_clean_room_preflight.py"
+    ],
+    "provenance_generator": [
+      "src/qalam_ocr/data/**",
+      "tests/test_generate.py",
+      "tests/test_corpus_digest.py",
+      "tests/test_font_integrity.py"
+    ],
+    "research_evidence": [
+      "research/urdu-pro-evidence-and-sources/**",
+      "scripts/qalam_print_diagnostic_capture.py",
+      "scripts/pro_zero_training_diagnostics.py",
+      "tests/test_qalam_print_diagnostic_capture.py",
+      "tests/test_pro_zero_training_diagnostics.py"
+    ],
+    "operations_control": [
+      ".ai/**",
+      "scripts/ai/**",
+      "scripts/verify.sh",
+      "docs/AI_OPERATIONS.md",
+      "docs/DECISIONS.md",
+      "tests/test_ai_control.py",
+      "tests/test_neon_control.py",
+      "tests/test_newspaper_operations.py",
+      "tests/fixtures/ai/**",
+      ".gitignore",
+      ".env.example"
+    ],
+    "release_docs": [
+      "AGENTS.md",
+      "LICENSE",
+      "NOTICE",
+      "pyproject.toml",
+      "docs/ALTO_SPLIT.md",
+      "docs/MASTER_SUMMARY.md",
+      "release/**"
+    ],
+    "retired_control": [
+      ".pi/**",
+      "scripts/consult-budget.py",
+      "scripts/repo-map.py",
+      "REPO_MAP.md",
+      "guardrails.md",
+      "docs/consult-*.md"
+    ]
+  },
+  "frozen_path_name_check": {
+    "result": "NO_NAME_LEVEL_DRIFT",
+    "semantic_proof": false,
+    "changed_hits": [],
+    "paths_checked": [
+      "src/qalam_ocr/metrics.py",
+      "src/qalam_ocr/normalization.py",
+      "src/qalam_ocr/bench/**",
+      "src/qalam_ocr/ctc_beam.py",
+      "src/qalam_ocr/lm.py",
+      "tests/test_metrics.py",
+      "tests/test_normalization.py"
+    ],
+    "limit": "Name-level inventory does not prove that training, verification, or operational edits leave every scoring input or gate semantically unchanged. Those diffs require their own scoped reviews."
+  },
+  "findings": [
+    {
+      "id": "WT-001",
+      "severity": "MEDIUM_PROCESS_RISK",
+      "kind": "local_data_staging_visibility",
+      "evidence": ".gitignore contains /data/* followed by !/data/evals/. The negation intentionally re-includes that subtree in Git visibility even though local data must never be staged or diffed.",
+      "current_state": "Zero files are staged. Kimi did not read, recursively diff, modify, or delete data/ or logs/.",
+      "required_disposition": "Keep every data/ and logs/ path untouched and unstaged; never use broad git add. Any ignore-rule change is a separate Neon-contracted control/hygiene decision, not an incidental cleanup."
+    },
+    {
+      "id": "WT-002",
+      "severity": "LOW_EVIDENCE_RISK",
+      "kind": "partial_capture_handling",
+      "evidence": "CAP-004 r1/r2 include immutable partial diagnostic evidence.",
+      "required_disposition": "Preserve partials exactly as quarantined diagnostics. Do not commit, resume, clobber, synthesize completion, or cite them as certification evidence."
+    },
+    {
+      "id": "WT-003",
+      "severity": "LOW_REVIEW_NOTE",
+      "kind": "package_topology",
+      "evidence": "pyproject.toml discovers packages under src, which includes qalam_train_guard as a second top-level package alongside qalam_ocr.",
+      "required_disposition": "Treat the separate stdlib guard package as an explicit review item; do not silently fold it into qalam_ocr or change packaging during this inventory."
+    },
+    {
+      "id": "WT-004",
+      "severity": "LOW_REVIEW_NOTE",
+      "kind": "semantic_review_required",
+      "evidence": "AGENTS.md, scripts/verify.sh, training files, and operational control files are changed.",
+      "required_disposition": "Review those named diffs under their own contracts for gate weakening. This inventory does not assert semantic equivalence."
+    }
+  ],
+  "delegated_research": {
+    "client_request_id": "worktree-audit-recon-r1",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max",
+    "runtime_mode": "full-access",
+    "scope_note": "The worker returned out-of-scope data/ path names. Those names were discarded, are not reproduced here, and were not used for findings. Kimi independently recomputed every retained count and name check with explicit data/log path exclusions.",
+    "kimi_review": "Verified zero staged files, 18 modified/10 deleted tracked files, 122 untracked files before this artifact, zero frozen-name hits, zero unmapped paths, and the .gitignore negation."
+  },
+  "recommended_contract_acceptance": [
+    "Zero staged files, including zero staged data/ or logs/ paths; no index flags or hidden staging bypasses.",
+    "No name-level changes to frozen metric, normalization, benchmark, CER/WER, or decoder paths; semantic scoring/gate equivalence requires separately scoped diff evidence.",
+    "Every dirty and untracked non-data/log path maps to exactly one review group, with no unmapped residual.",
+    "WT-001 has an explicit Neon disposition that preserves local data hygiene; no broad staging or ignore-rule edit is performed as cleanup.",
+    "EV-002, POL-003, CAP-004 r1/r2, restricted-model quarantines, numeric policy, and all completed evidence remain immutable.",
+    "Secret/escape-hatch checks and ./scripts/verify.sh pass after audit/state edits, without treating that execution as semantic review of every diff.",
+    "This inventory receives a Neon verdict before WORKTREE-AUDIT is called complete and authorizes no commit or staging."
+  ],
+  "safe_commands_used": [
+    "git status --porcelain=v1 -- . ':!data' ':!logs'",
+    "git diff --cached --name-only -- . ':!data' ':!logs'",
+    "git diff --shortstat -- . ':!data' ':!logs'",
+    "git ls-files --others --exclude-standard -z -- . ':!data' ':!logs'"
+  ],
+  "explicit_limits": [
+    "Read-only inventory plus this research/state record; no implementation change or task-completion claim.",
+    "No data/ or logs/ content, recursive diff, deletion, staging, or external transmission by Kimi.",
+    "No semantic proof for all changed files, no new model score, no training/inference, and no owner-locked action."
+  ]
+}

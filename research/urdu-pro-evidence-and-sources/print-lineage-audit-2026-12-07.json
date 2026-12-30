@@ -1,0 +1,391 @@
+{
+  "schema_version": 1,
+  "audit_date": "2026-12-07",
+  "title": "Print Pro lineage, selection-coupling, and raw-estimand audit",
+  "scope": "Read-only reconstruction from preserved drivers, checkpoints, reports, and journals. No training, inference, upload, Kaggle mutation, or raw-evidence rewrite was performed.",
+  "status": "preserved_local_chain_reconstructed; upstream_auditability_and_rights_gates_unresolved",
+  "certification_ineligible": true,
+  "certified_pro_candidates": 0,
+  "raw_measurements_preserved": true,
+  "experiment_protocol": "research/urdu-pro-evidence-and-sources/pro-candidate-experiment-spec-2026-12-07.md",
+  "research_context": {
+    "sources_claims": 58,
+    "sources_verified_under_two_independent_domain_rule": 0,
+    "technical_claims": 36,
+    "technical_verified_under_two_independent_domain_rule": 0,
+    "research_saturation": false,
+    "interpretation": "External technical findings are hypotheses, not established Qalam improvements. Local measurements are diagnostics, not independent web corroboration."
+  },
+  "retractions_and_corrections": [
+    {
+      "id": "C1",
+      "retracted_claim": "mha_aab_e_hyaat_1913 was directly used in ancestor ALTO training.",
+      "status": "retracted_unsupported",
+      "reason": "The stale docs/ALTO_SPLIT.md disagrees with every preserved converted-pool driver and the retained print-book2-leak kernel-log correction. The actual six direct ALTO training books exclude mha; mha and vqait are the two validation books.",
+      "replacement": "The supported defect is repeated checkpoint selection on mha/vqait across w48-ft, v5 replay, and Print Pro, plus repeated ref345 use and unresolved source provenance. Direct mha training is not alleged."
+    },
+    {
+      "id": "C2",
+      "retracted_claim": "The converted ALTO test books were phul_1910 and vqait_e_hind_1864, with mha in train.",
+      "status": "retracted_stale_documentation",
+      "superseded_document": "docs/ALTO_SPLIT.md",
+      "superseded_document_sha256_before_correction": "1374602b4dbbf3884929af727289ff0fd3eab48955dca73da287b6bc2376e562",
+      "replacement": "Six train books and two validation books are listed under actual_converted_alto_split. phul_1910 produced no converted rows because its 152 JPG/XML pairs are nested below the converter's non-recursive input directory."
+    },
+    {
+      "id": "C3",
+      "retracted_claim": "The legacy ship_rule values 7.5062 and 5.6784 are the paired-bootstrap 95% improvement lower bounds.",
+      "status": "retracted_endpoint_error_raw_values_retained",
+      "reason": "The raw CI is for candidate-minus-base per-line CER delta. For delta interval [q0.025,q0.975], the improvement lower bound is -q0.975, not abs(q0.025).",
+      "corrected_ref345_improvement_lower_bound_points": 6.140424888918585,
+      "corrected_pooled_validation_improvement_lower_bound_points": 5.0082,
+      "corrected_vqait_improvement_lower_bound_points": 0.4698563760268729,
+      "certification_effect": "None of these bounds certifies a candidate: ref345 and pooled validation are repeatedly inspected/selection-coupled, and vqait is below the 3-point gate."
+    },
+    {
+      "id": "C4",
+      "retracted_claim": "A corpus-micro CER headline and the retained paired_bootstrap interval are the same estimand.",
+      "status": "clarified_not_interchangeable",
+      "reason": "The raw headline is total-edit-distance divided by total reference characters. src/qalam_ocr/metrics.py paired_bootstrap averages per-line CER deltas over line resamples. The raw report acknowledges this distinction, but its ship_rule mixes the macro interval with the micro headline.",
+      "ref345_micro_delta_points": -6.4397,
+      "ref345_mean_per_line_delta_points": -6.809001125694309,
+      "protocol_requirement": "Future certification must pre-register one estimand and recompute that exact estimand in every independent-cluster bootstrap replicate. Existing line intervals remain sensitivity diagnostics only."
+    },
+    {
+      "id": "C5",
+      "retracted_claim": "The separate frontier_gap OS number is a paired comparator for the retained ref345 bootstrap.",
+      "status": "clarified_unreconciled",
+      "reason": "ref345_base.json pins the paired baseline to qalam-1-print-v5-replay-70m.pt, whose local SHA256 matches the v5 manifest. The separate frontier_gap.os_print=37.26 has no retained paired journal/config linking it to that number and must not be substituted into the interval.",
+      "paired_baseline": "qalam-1-print-v5-replay-70m.pt",
+      "paired_baseline_step": 22000,
+      "paired_baseline_sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+      "separate_qalam_1_print_sha256": "1036fe1865ed8c6ab178a848cfa43d3298eaa7b5ed2052d85949879aabc140d9"
+    }
+  ],
+  "actual_converted_alto_split": {
+    "split_rule": "Sort converted book directory names; reserve the last max(1, round(0.2 * n_books)) books for validation.",
+    "converted_books": 8,
+    "train_books": [
+      "amrul_lughat_1891",
+      "azad_naseehat_1917",
+      "darbar_e_akbari_1922",
+      "fasana_ajaib_1864",
+      "hikayat_i_hind_1875",
+      "khatun_1906_3_4"
+    ],
+    "validation_books": [
+      "mha_aab_e_hyaat_1913",
+      "vqait_e_hind_1864"
+    ],
+    "train_rows": 5196,
+    "validation_rows": 3709,
+    "validation_book_rows": {
+      "mha_aab_e_hyaat_1913": 3234,
+      "vqait_e_hind_1864": 475
+    },
+    "mha_share_of_validation_rows_pct": 87.1933,
+    "direct_mha_training_supported": false,
+    "repeated_mha_vqait_checkpoint_selection_supported": true,
+    "primary_split_corroboration": "data/evals/print-book2-leak-2026-12-03.json"
+  },
+  "phul_1910": {
+    "raw_volume_present": true,
+    "raw_paired_pages": 152,
+    "nested_subdirectory": "phul_vol2_issue1",
+    "converter_glob": "book_dir.glob('*.xml') with same-directory .jpg matching",
+    "direct_conversion_rows": 0,
+    "reason": "Non-recursive glob cannot see the nested page pairs.",
+    "targeted_eval_reference_found": false,
+    "global_training_replay_lm_exposure_audit_complete": false,
+    "rights_cleared": false,
+    "certification_eligible_now": false,
+    "interpretation": "Conversion omission is not proof of global non-exposure. phul may only be reconsidered as research-only material after complete ancestry/text/image/LM audits and a resolved licence; it is not a reserved locked test after this investigation."
+  },
+  "lineage": [
+    {
+      "sequence": 1,
+      "artifact": "w48_4k.pt",
+      "role": "HRNet-W48 synthetic-render pretraining",
+      "parent": null,
+      "driver": "data/kaggle-push/colab_w48_4k.py",
+      "training_implementation": "kaggle/owned_pretrain.py",
+      "dataset": "has-niz/qalam-noto-renders/renders.parquet",
+      "steps": 4000,
+      "batch": 12,
+      "subset_cap_per_pass": 27000,
+      "validation_every_steps": 1000,
+      "checkpoint_sha256": null,
+      "checkpoint_available_locally": false,
+      "source_row_ids_and_text_manifest_sha256": null,
+      "internal_validation_metadata": null,
+      "executed_repo_commit_binding": null,
+      "unresolved_reason": "The original checkpoint, exact usable-row identity manifest, internal validation records, and executed source snapshot were not retained locally. The wrapper requires an HF token but no token was accessed or recorded."
+    },
+    {
+      "sequence": 2,
+      "artifact": "w48_ft.pt",
+      "role": "ALTO fine-tune and first repeated selection on mha/vqait",
+      "parent": "w48_4k.pt",
+      "driver": "data/kaggle-push/w48-ft/run.py",
+      "selected_step": 18000,
+      "steps": 20000,
+      "batch": 8,
+      "learning_rate": 0.0001,
+      "train_rows": 5196,
+      "validation_rows": 3709,
+      "validation_books": [
+        "mha_aab_e_hyaat_1913",
+        "vqait_e_hind_1864"
+      ],
+      "best_validation_line_cer": 0.3989,
+      "checkpoint_sha256_reported": "5afd5b36ce65710eedeb30cf5b0b89b363cee69bbe2be204b1a193a414590e2e",
+      "checkpoint_hash_verified_against_local_file": false,
+      "executed_trainingdata_commit": null,
+      "documented_trainingdata_commit": "347cc29",
+      "documented_alto_repo_commit": "f275e1a",
+      "commit_binding_status": "unverified_against_executed_run; the preserved local runner is uncommitted and performs a fresh clone",
+      "raw_report_limitation": "The retained w48-ft report says its numbers were copied from kernel logs after a 429; it is not an executed-run cryptographic attestation."
+    },
+    {
+      "sequence": 3,
+      "artifact": "qalam-1-print-v5-replay-70m.pt",
+      "role": "ALTO plus synthetic replay; second repeated selection on mha/vqait",
+      "parent": "w48_ft.pt",
+      "driver": "data/kaggle-push/w48-replay4/run.py",
+      "selected_step": 22000,
+      "steps": 24000,
+      "learning_rate": 0.0001,
+      "alto_train_rows": 5196,
+      "replay_rows": 2500,
+      "replay_seed": 0,
+      "replay_share_pct": 32.5,
+      "validation_rows": 3709,
+      "validation_books": [
+        "mha_aab_e_hyaat_1913",
+        "vqait_e_hind_1864"
+      ],
+      "best_validation_line_cer": 0.3717,
+      "local_checkpoint": "data/models/qalam-1-print-v5-replay-70m.pt",
+      "checkpoint_sha256_verified": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+      "replay_source_roots": null,
+      "replay_row_ids_texts_and_manifest_sha256": null,
+      "executed_repo_and_trainingdata_commit_binding": null,
+      "unresolved_reason": "The seed is preserved but the selected replay row identities/texts and source-root manifest are not retained locally."
+    },
+    {
+      "sequence": 4,
+      "artifact": "print_pro.pt",
+      "role": "Corpus-wide Pro; third repeated selection on mha/vqait",
+      "parent": "qalam-1-print-v5-replay-70m.pt",
+      "parent_step": 22000,
+      "parent_sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+      "driver": "data/kaggle-push/pro-print-corpus-wide-ipynb/run.py",
+      "selected_step": 16500,
+      "selection_interval_steps": 500,
+      "steps": 18000,
+      "batch": 8,
+      "learning_rate": 0.00003,
+      "geometry": "32x800",
+      "decoder": "greedy",
+      "repaired_alto_rows": 3966,
+      "corpus_rows_added": 10714,
+      "merged_rows": 14680,
+      "validation_rows": 3709,
+      "validation_books": [
+        "mha_aab_e_hyaat_1913",
+        "vqait_e_hind_1864"
+      ],
+      "selected_validation_line_cer": 0.3187395053717637,
+      "local_checkpoint": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+      "checkpoint_sha256_verified": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+      "additional_selection_exposure": "A separate six-book dev_select selected step 14000 on a partly in-sample dev set and scored that alternative on ref345; the headline print_pro.pt was selected on the mha/vqait validation curve. ref345 was then reused across arms."
+    }
+  ],
+  "label_repair_and_corpus": {
+    "repair_driver": "kaggle/realign_labels.py",
+    "repair_checkpoint": "qalam-1-print-v5-replay-70m.pt",
+    "repair_input_rows": 5196,
+    "kept_rows": 3966,
+    "kept_unchanged_rows": 3961,
+    "shifted_rows": 5,
+    "shifted_rows_are_subset_of_kept": true,
+    "dropped_rows": 1230,
+    "dropped_pct": 23.6721,
+    "arithmetic": "3966 + 1230 = 5196; 3961 unchanged + 5 shifted = 3966 kept; 3966 + 10714 = 14680",
+    "mean_cer_before": 0.17522002223925287,
+    "mean_cer_after": 0.1748845375663116,
+    "independence": "Repaired labels are model-assisted training curation, not independent gold. Dropping 23.6721% using an mha/vqait-selected ancestor introduces indirect selection bias.",
+    "corpus_composition": {
+      "utrset": 6461,
+      "private": 3809,
+      "older_corpus": 444
+    },
+    "utrset_license": "CC BY-NC-SA 4.0",
+    "rights_interpretation": "Treat Print Pro as noncommercial research-only. No permissive-provenance, commercial, redistribution, or SOTA claim is supported; share-alike/model-artifact implications and all other input rights require resolution before distribution.",
+    "utrset_official_book_lineage_available": false,
+    "utrset_split_overlap_audit_complete": false,
+    "private_source_and_rights_manifest": null,
+    "older_corpus_source_and_rights_manifest": null
+  },
+  "retained_raw_diagnostics": {
+    "ref345": {
+      "lines": 345,
+      "raw_report_book_label": "mha_aab_e_hyaat_1913",
+      "attached_kaggle_dataset_slug": "hassannizami2012/qalam-print-ref345",
+      "original_source_images_and_reference_manifest_retained": false,
+      "exact_source_edition_and_line_selection_rule": null,
+      "relationship_to_mha_vqait_train_ref400_and_lm_independently_audited": false,
+      "provenance_status": "The raw report asserts mha, but no independent source manifest establishes edition, sampling, or all upstream overlaps. Preserve the label; do not call the set independent or locked.",
+      "paired_baseline_checkpoint": "qalam-1-print-v5-replay-70m.pt",
+      "paired_baseline_sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+      "base_micro_cer_pct": 36.79519278918377,
+      "pro_micro_cer_pct": 30.355533299949926,
+      "micro_delta_points": -6.4397,
+      "mean_base_per_line_cer_pct": 37.886,
+      "mean_pro_per_line_cer_pct": 31.077,
+      "paired_mean_per_line_delta_points": -6.809001125694309,
+      "paired_ci_delta_points": [
+        -7.5061871550001875,
+        -6.140424888918585
+      ],
+      "line_bootstrap_improvement_lower_bound_points": 6.140424888918585,
+      "lines_improved": 282,
+      "resamples": 10000,
+      "seed": 20261202,
+      "selection_status": "repeatedly inspected across Pro arms and not an untouched locked test",
+      "certification_eligible": false
+    },
+    "pooled_mha_vqait_validation": {
+      "lines": 3709,
+      "base_micro_cer_pct": 37.16568908401913,
+      "pro_micro_cer_pct": 32.054612186921084,
+      "micro_delta_points": -5.1111,
+      "paired_mean_per_line_delta_points": -5.3452,
+      "paired_ci_delta_points": [
+        -5.6784,
+        -5.0082
+      ],
+      "line_bootstrap_improvement_lower_bound_points": 5.0082,
+      "selection_status": "checkpoint-selection set for three generations",
+      "certification_eligible": false
+    },
+    "mha_validation_subset": {
+      "lines": 3234,
+      "base_micro_cer_pct": 36.65681410324079,
+      "pro_micro_cer_pct": 30.84614753040806,
+      "micro_delta_points": -5.81066657283273,
+      "paired_mean_per_line_delta_points": -5.860281049491673,
+      "paired_ci_delta_points": [
+        -6.169408066635716,
+        -5.5387696692303665
+      ],
+      "line_bootstrap_improvement_lower_bound_points": 5.5387696692303665,
+      "certification_eligible": false
+    },
+    "vqait_validation_subset": {
+      "lines": 475,
+      "base_micro_cer_pct": 39.979891674504586,
+      "pro_micro_cer_pct": 38.73771608341712,
+      "micro_delta_points": -1.2421755910874666,
+      "paired_mean_per_line_delta_points": -1.8380562983802307,
+      "paired_ci_delta_points": [
+        -3.259262038567321,
+        -0.4698563760268729
+      ],
+      "line_bootstrap_improvement_lower_bound_points": 0.4698563760268729,
+      "required_improvement_lower_bound_points": 3.0,
+      "raw_gate_pass": false,
+      "certification_eligible": false,
+      "additional_limit": "One book cannot satisfy the new independent-cluster certification floor regardless of its line-level interval."
+    }
+  },
+  "unresolved_required_lineage": {
+    "w48_4k_checkpoint_sha256": null,
+    "w48_4k_exact_row_text_image_manifest": null,
+    "w48_ft_executed_source_and_data_commit_binding": null,
+    "v5_replay_row_identities_texts_images_and_rights": null,
+    "private_3809_source_labels_rights_and_hashes": null,
+    "older_corpus_444_source_labels_rights_and_hashes": null,
+    "ref345_original_source_images_sampling_and_rights_manifest": null,
+    "all_lm_training_corpora_versions_hashes_and_test_text_overlap": null,
+    "all_reader_corpus_derivation_and_repair_ancestor_hashes": null,
+    "clean_room_candidate_parent_with_complete_auditability": null
+  },
+  "benchmark_eligibility_now": {
+    "all_nine_original_alto_books_including_phul": {
+      "certification_eligible": false,
+      "reason": "Six are direct train books, two are repeatedly selected validation books, and phul lacks rights/global-exposure closure. All have now been inspected during this investigation; none is a sealed untouched final test."
+    },
+    "ref345": {
+      "certification_eligible": false,
+      "reason": "Repeatedly inspected, source/sampling not independently traced, and only one asserted book cluster."
+    },
+    "unb_full_829_and_nominal_350": {
+      "certification_eligible": false,
+      "reason": "Training contamination, selection coupling, image near-duplicates, unverified era, and unsuitable modern-newspaper provenance."
+    },
+    "ref400": {
+      "certification_eligible": false,
+      "role": "in-sample forgetting diagnostic only"
+    },
+    "nust_and_pucit_for_pro": {
+      "certification_eligible": false,
+      "role": "touched evaluation-only regression monitors; not sealed untouched locked paired evidence and not new Pro training data"
+    },
+    "required_replacement": "New rights-cleared, independently labelled, ancestry-traced cohorts meeting the separate experiment protocol."
+  },
+  "operational_freezes": {
+    "newspaper_v2_blocked": true,
+    "newspaper_v4_blocked": true,
+    "hand_pro_untouched_no_repush": true,
+    "pro_merged_unlaunched": true,
+    "kaggle_mutations_performed_by_this_audit": 0,
+    "training_or_evaluation_launched_by_this_audit": 0,
+    "existing_this_thread_80_minute_automation_changed": false
+  },
+  "source_artifacts": {
+    "data/kaggle-push/colab_w48_4k.py": "cf587a5c8d8d27fb86c413d0190b2814bcbf93045448ac38e02569e6402f8242",
+    "kaggle/owned_pretrain.py": "f0c0492287e69c5a677ea0defca38b62a3560a4bc10a9d6ef08f6a8b35d660ed",
+    "kaggle/alto_lines.py": "6b93e3b45f19991c72cfbf38bc0e183c15a8a4eeca119a407ad597d1680afc45",
+    "data/kaggle-push/w48-ft/run.py": "f17459ab9750c2739cc068e9c3c887653690c915d6ab29c21f6d4b1c478ddc48",
+    "data/kaggle-push/w48-replay4/run.py": "e6d8654827a36020a21d72fa4861deed1a95522b065f35018476b1e8970e936e",
+    "data/kaggle-push/pro-print-corpus-wide-ipynb/run.py": "b63dcd896ef3141b97ee3a21ad3a87a43d10571b0c6e92b4520c4b34a3478189",
+    "data/kaggle-push/pro-print-corpus-wide-ipynb/kernel-metadata.json": "90339e020235b6f5842afe87450cb1ca2f6a85d5bff69a2710b90a617b003efe",
+    "kaggle/realign_labels.py": "bd2bf97b3d6be9ef883b9ef7fff414a0d0073a67a3766a6d93bb6870bd202941",
+    "kaggle/owned_finetune.py": "cca084acbdce20d21d62ada716c8fa41bb4b21487b3b264406a0bc63aaf410ab",
+    "src/qalam_ocr/metrics.py": "0695e58b07893aaf6fd9adca2a96e7eccd78b17ab5f0a3e79f64533d49ea511e",
+    "data/evals/print-book2-leak-2026-12-03.json": "681c5924dd4f8107ebfb9fe34109bd455880d9e32fece0ec402fa6ffbf358a61",
+    "data/evals/w48-ft-829-2026-11-30.json": "a2f2eb5f9ece103ad13f0c89d8145d641d6f54743bcbbeabb97bc6fba6da7612",
+    "data/evals/w48-replay4-2026-12-02.json": "5a0cdc70b282d28a0dabd53d045ac0fcc4d2ff60115bdc492b26861586cd4e54",
+    "data/evals/pro-print-corpus-wide-2026-12-05.json": "df72adb57674bf3ff7aa0e3fec91fdc89a033528a9127a511ece01ada365c2d0",
+    "data/evals/pro-print-corpus-2026-12-05.json": "221ef7f18c610b898e0bf60e2b4fef88780972a3996b7d0debcd54b57cea4b31",
+    "data/models/MANIFEST.json": "50b486b5c6ab725071276690ebd154e1382cebeed9575a11661d3302ee8f4fd7",
+    "data/models/qalam-1-print-v5-replay-70m.pt": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+    "data/models/qalam-1-print-70m.pt": "1036fe1865ed8c6ab178a848cfa43d3298eaa7b5ed2052d85949879aabc140d9",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/pro-print.json": "cb53d8871603dcf1362c31bf3137b1a816d9e74fc3598851caf6902e940c66c8",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/retained.json": "b19aef062571e86181f48a570efad854abaea1b3e4c89672ec35fc15b43a35c6",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/per-book-validation.json": "ae6606321ebd01de5e03d0c2bd9d387c9342d320a1c107d04494f4b93655c3af",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345_base.json": "85c2887a41a7fe9f8b5e20146320e435be5bbc17179546d1216a140032a77eb3",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345_pro.json": "6e6963bc14c0b487193e980458b62e7177a50fd446a6167a18ac69add0e2686b",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345-journal-base.jsonl": "b84cfa9db7561b01c42ca8165a1cc702baaffa78741f07ede7d11cdddf060917",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345-journal-pro.jsonl": "8274b750e654ef5e7df610f0ffb9b1de30e1e20d95c2f1655665bac8d24dfbf3",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/journal-base.jsonl": "eb794d482fe7980364e89b2ef5c197904610c971c4e19131c7dacc731f124eba",
+    "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/journal-pro.jsonl": "f3c3c00cb986623d6bbae038261290dcfed905d153e0c14de96bdb1702c72d84"
+  },
+  "reproduce_single_file_commands": [
+    "sha256sum data/kaggle-push/colab_w48_4k.py",
+    "sha256sum kaggle/alto_lines.py",
+    "sha256sum data/kaggle-push/w48-ft/run.py",
+    "sha256sum data/kaggle-push/w48-replay4/run.py",
+    "sha256sum data/kaggle-push/pro-print-corpus-wide-ipynb/run.py",
+    "../.venv/bin/python -m json.tool data/evals/print-book2-leak-2026-12-03.json",
+    "../.venv/bin/python -m json.tool data/evals/pro-print-corpus-wide-2026-12-05.json",
+    "../.venv/bin/python -m json.tool data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/per-book-validation.json",
+    "sha256sum data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345-journal-base.jsonl",
+    "sha256sum data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/ref345-journal-pro.jsonl",
+    "sha256sum data/models/qalam-1-print-v5-replay-70m.pt",
+    "sha256sum data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt"
+  ],
+  "reproduction_safety": "Commands name individual files only. Do not stage, recursively diff, delete, or externally transmit data/ or logs/. Raw reports and journals remain unchanged even where their claims are retracted."
+}

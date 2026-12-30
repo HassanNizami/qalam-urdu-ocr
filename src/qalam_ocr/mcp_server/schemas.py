@@ -14,6 +14,9 @@ __all__ = [
     "OcrBlockModel",
     "OcrResponse",
     "NormalizeResponse",
+    "FormatTextResponse",
+    "ModelInfoModel",
+    "ModelsResponse",
     "ScoreReportModel",
     "ScoreResponse",
     "BatchItemModel",
@@ -41,11 +44,17 @@ class OcrResponse(BaseModel):
 
     ok: bool = Field(description="False when the backend or input could not be used")
     text: str = Field(default="", description="Full transcription, blocks joined in reading order")
+    raw_text: str = Field(
+        default="",
+        description="Backend transcription before Unicode normalization and formatting cleanup")
     format: str = Field(default="text", description="text | markdown | json_lines")
     mode: str = Field(default="auto", description="Requested pipeline mode")
     resolved_mode: str = Field(default="", description="Mode actually used: direct | columns")
     backend: dict[str, object] = Field(default_factory=dict)
     preprocessing: dict[str, object] = Field(default_factory=dict)
+    formatting: dict[str, object] = Field(
+        default_factory=dict,
+        description="Formatting-cleanup metadata: format_output flag and whether text changed")
     processing_ms: int = 0
     block_count: int = 0
     blocks: list[OcrBlockModel] = Field(default_factory=list)
@@ -64,7 +73,7 @@ class OcrResponse(BaseModel):
         description="Threshold that was applied, or null when abstention was not requested")
     model: str | None = Field(
         default=None,
-        description="Checkpoint that produced the result: newsprint | docs (auto is resolved)")
+        description="Checkpoint that produced the result: newsprint | docs | print | handwriting | newspaper (auto is resolved)")
     routed_by: str | None = Field(
         default=None,
         description=(
@@ -84,6 +93,42 @@ class NormalizeResponse(BaseModel):
     diagnostics: list[dict[str, object]] = Field(
         default_factory=list,
         description="Encoding/QA problems found, e.g. arabic_variant or presentation_form")
+    error: str | None = None
+
+
+class FormatTextResponse(BaseModel):
+    """OCR formatting cleanup result (whitespace/punctuation spacing only)."""
+
+    ok: bool = True
+    input: str
+    formatted: str
+    changed: bool = Field(description="True when formatting cleanup altered the input")
+    error: str | None = None
+
+
+class ModelInfoModel(BaseModel):
+    """One entry of the MCP model registry."""
+
+    name: str = Field(description="Model name accepted by the OCR tools")
+    configured: bool = Field(
+        description="True when an env var, QALAM_MODELS_DIR filename, or default supplies a path")
+    available: bool = Field(description="True when the resolved checkpoint file exists")
+    env: str = Field(description="Environment variable that configures this model")
+    backend_kind: str = Field(description="Backend kind: utrnet | owned | transformers")
+    license: str = Field(description="Licence/evidence note for this checkpoint")
+    notes: str = Field(description="What the model is for")
+    path: str | None = Field(default=None, description="Resolved checkpoint path, if any")
+    error: str | None = Field(
+        default=None,
+        description="Why a configured model cannot be resolved (missing file, bad dir)")
+
+
+class ModelsResponse(BaseModel):
+    """Registry inventory for every model this server can serve."""
+
+    ok: bool = True
+    default_model: str = Field(default="newsprint")
+    models: list[ModelInfoModel] = Field(default_factory=list)
     error: str | None = None
 
 

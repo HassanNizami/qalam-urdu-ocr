@@ -1,0 +1,68 @@
+{
+  "schema": "qalam.clean-room-training-run/v1",
+  "run_id": "qalam-os-mmu-pretrain-r1",
+  "created_date": "2026-12-18",
+  "owner_authorization": {
+    "source": "Direct user request on 2026-12-18: actually start training on Kaggle and get results",
+    "kaggle_private_gpu_training": true,
+    "locked_test_access": false
+  },
+  "data": {
+    "canonical_name": "MMU-OCR-21 Urdu Printed Text Corpus",
+    "canonical_url": "https://www.kaggle.com/datasets/tayyabnasir22/mmuocr21",
+    "canonical_license": "Community Data License Agreement - Permissive - Version 1.0",
+    "public_mirror": "deepcopy/MMU-OCR-21-Urdu-TextLines",
+    "mirror_export": "https://huggingface.co/datasets/deepcopy/MMU-OCR-21-Urdu-TextLines/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet",
+    "local_file": "mmu-train-0000.parquet",
+    "config": "default",
+    "rows": 301623,
+    "columns_used": [
+      "image",
+      "text"
+    ],
+    "validation": {
+      "rule": "zero-based stream index % 50 == 0",
+      "rows_scored": 200,
+      "role": "MMU_INTERNAL_DEV_ONLY",
+      "test_split_read": false,
+      "locked_test_read": false
+    }
+  },
+  "model": {
+    "architecture": "timm HRNet first feature map + 256 projection + 2-layer BiLSTM + CTC",
+    "backbone": "hrnet_w32",
+    "pretrained": false,
+    "ancestor_checkpoint": null,
+    "restricted_pro_or_utrnet_weights": false
+  },
+  "training": {
+    "steps": 2000,
+    "batch": 16,
+    "backbone": "hrnet_w32",
+    "accum": 1,
+    "imgW": 800,
+    "lr": 0.0005,
+    "val_every": 250,
+    "val_size": 200,
+    "max_hours": 2.0,
+    "seed": 0
+  },
+  "metric": {
+    "name": "corpus_cer_on_mmu_internal_dev",
+    "definition": "sum(Levenshtein(reference, greedy_ctc_hypothesis)) / sum(reference_characters)",
+    "macro_cer": false,
+    "certification_score": false,
+    "comparable_to_locked_or_quarantined_benchmarks": false
+  },
+  "artifacts": {
+    "mmu-train-0000.parquet": {
+      "sha256": "f97a262bf2d10659a1fa658a7a809926f2ded6889d455fe987b3e124c6e34e85"
+    },
+    "owned_pretrain.py": {
+      "sha256": "f0c0492287e69c5a677ea0defca38b62a3560a4bc10a9d6ef08f6a8b35d660ed"
+    },
+    "qalam_urdu_ocr-0.3.3-py3-none-any.whl": {
+      "sha256": "ceafa61c05db17bfa8e5277556e061b0729c4e3dd96be9733d6161bc4d7848ae"
+    }
+  }
+}

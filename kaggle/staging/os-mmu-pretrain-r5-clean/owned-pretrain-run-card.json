@@ -1,0 +1,106 @@
+{
+  "schema": "qalam.clean-room-training-run/v1",
+  "run_id": "qalam-os-mmu-pretrain-r5-clean",
+  "created_date": "2026-12-25",
+  "owner_authorization": {
+    "source": "Direct user request on 2026-12-25: continue improving model scores and final MCP server",
+    "kaggle_private_gpu_training": true,
+    "locked_test_access": false
+  },
+  "data": {
+    "canonical_name": "MMU-OCR-21 Urdu Printed Text Corpus",
+    "canonical_url": "https://www.kaggle.com/datasets/tayyabnasir22/mmuocr21",
+    "canonical_license": "Community Data License Agreement - Permissive - Version 1.0",
+    "public_mirror": "deepcopy/MMU-OCR-21-Urdu-TextLines",
+    "mirror_export": "https://huggingface.co/datasets/deepcopy/MMU-OCR-21-Urdu-TextLines/resolve/refs%2Fconvert%2Fparquet/default/train/0000.parquet",
+    "local_file": "mmu-train-0000.parquet",
+    "config": "default",
+    "rows": 301623,
+    "image_size": "128x32 RGBA PNG",
+    "font_layout": "three contiguous 100,541-row font blocks: UrduTehreer, JameelNooriNastaleeq, NafeesWebNaskh",
+    "columns_used": [
+      "image",
+      "text"
+    ],
+    "charset_extra_file": "charset-extra.txt",
+    "exclude_text_file": "dev600-excluded-texts.txt",
+    "charset": {
+      "base_classes": 260,
+      "extra_count": 75,
+      "total_classes": 335,
+      "extra_characters": "!\"%&'()+/0123456789@ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnoprstuvwxyʼ‘ﷲﷺﺅ",
+      "why": "extended charset covers all MMU characters; retained from r4"
+    },
+    "validation": {
+      "rule": "zero-based stream index % 500 == 0, 600 rows, same balanced dev slice as r3/r4; every train row whose stripped text equals one of the 596 unique dev references is excluded from training (4,214 train rows excluded; 291,376 remain), making this slice text-disjoint",
+      "rows_scored": 600,
+      "font_mix": {
+        "UrduTehreer": 202,
+        "JameelNooriNastaleeq": 201,
+        "NafeesWebNaskh": 197
+      },
+      "role": "MMU_INTERNAL_DEV_ALL_FONTS_TEXT_DISJOINT_R5",
+      "test_split_read": false,
+      "locked_test_read": false,
+      "excluded_train_rows": 4214,
+      "excluded_unique_texts": 596
+    }
+  },
+  "model": {
+    "architecture": "timm HRNet first feature map + 256 projection + 2-layer BiLSTM + CTC",
+    "backbone": "hrnet_w32",
+    "pretrained": false,
+    "restricted_pro_or_utrnet_weights": false,
+    "training_mode": "from scratch (clean-room; no r4 warm-start so dev600 texts are genuinely unseen)",
+    "charset_classes": 335
+  },
+  "training": {
+    "steps": 60000,
+    "batch": 16,
+    "backbone": "hrnet_w32",
+    "accum": 1,
+    "imgW": 160,
+    "imgH": 32,
+    "lr": 0.0005,
+    "val_every": 1000,
+    "val_size": 600,
+    "val_skip": 10,
+    "shuffle": "global",
+    "max_hours": 3.0,
+    "seed": 0,
+    "charset_extra_file": "charset-extra.txt",
+    "exclude_text_file": "dev600-excluded-texts.txt",
+    "digit_oversample": 2
+  },
+  "metric": {
+    "name": "corpus_cer_on_mmu_internal_dev_600_balanced_text_disjoint",
+    "definition": "sum(Levenshtein(reference, greedy_ctc_hypothesis)) / sum(reference_characters) over 600 held-out rows spanning all three MMU fonts; all train rows sharing any dev text are excluded",
+    "macro_cer": false,
+    "certification_score": false,
+    "comparable_to_locked_or_quarantined_benchmarks": false
+  },
+  "changes_from_r4": [
+    "from-scratch clean-room training (no r4/r3 ancestor) so dev600 texts unseen in training",
+    "dev600 exclusion text file removes all 4,214 train rows sharing dev texts",
+    "digit-containing rows oversampled 2x in global shuffle",
+    "60000 steps at lr=5e-4 cosine (max_hours=3.0)",
+    "checkpoint saves img_h/img_w metadata; same 335-class charset and 600-row balanced dev"
+  ],
+  "artifacts": {
+    "mmu-train-0000.parquet": {
+      "sha256": "f97a262bf2d10659a1fa658a7a809926f2ded6889d455fe987b3e124c6e34e85"
+    },
+    "charset-extra.txt": {
+      "sha256": "c1afa95911c79dedf5845d11a9ec921d7cfecacdf306b171e3547122fbc92831"
+    },
+    "dev600-excluded-texts.txt": {
+      "sha256": "bbab31c3a55945d86e6b9606faa5d15e980003c2b0ddfd7149724abe4de1a054"
+    },
+    "owned_pretrain.py": {
+      "sha256": "bfe2511fb767f6692797f5b53c9accf83c8bef1db5773e3dd25cb7be021a02b7"
+    },
+    "qalam_urdu_ocr-0.3.3-py3-none-any.whl": {
+      "sha256": "94e29ec9a31d4b891ef96cf0a0eae188520efefb29dbed706b1822e1fe6e3ee0"
+    }
+  }
+}

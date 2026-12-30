@@ -31,14 +31,19 @@ from PIL import Image
 from .. import __version__
 from ..engine.backend import BackendUnavailable, EchoBackend, OcrBackend, build_backend
 from ..engine.pipeline import PagePipeline
+from ..formatting import clean_formatting
 from ..metrics import evaluate_all_presets, format_table
 from ..normalization import EVAL, LENIENT, RAW, diagnose, normalize, normalize_digits
 from ._compat import Context, _ServerBase
 from .models import available, backend_kind, is_configured, resolve
+from .models import describe as describe_models
 from .router import Router
 from .schemas import (
     BatchItemModel,
     BatchResponse,
+    FormatTextResponse,
+    ModelInfoModel,
+    ModelsResponse,
     NormalizeResponse,
     OcrBlockModel,
     OcrResponse,
@@ -71,11 +76,14 @@ def _get_backend(name: str = "newsprint") -> OcrBackend:
         if _backend is None:
             _backend = build_backend()
         return _backend
-    path, _ = resolve(name)
+    path, spec = resolve(name)
     kwargs: dict[str, object] = {"model_id": str(path)}
     kind = backend_kind(name)
     if kind != "transformers":  # no kind keeps the QALAM_BACKEND default
         kwargs["kind"] = kind
+    options = spec.get("backend_options")
+    if isinstance(options, dict):
+        kwargs.update(options)
     return build_backend(**kwargs)
 
 
@@ -101,7 +109,15 @@ def _select_model(model: str) -> tuple[str, Path | None]:
     """
     name = model
     if model == "auto":
-        name = "docs" if "docs" in available() else "newsprint"
+        installed = available()
+        if "docs" in installed:
+            name = "docs"
+        elif "newsprint" in installed:
+            name = "newsprint"
+        elif installed:
+            name = next(iter(installed))
+        else:
+            name = "newsprint"
     if name == "newsprint" and not is_configured(name):
         return name, None
     checkpoint, _ = resolve(name)
@@ -183,12 +199,18 @@ INSTRUCTIONS = """\
 Urdu OCR and text-canonicalization tools.
 
 Typical flow:
-1. `urdu_ocr_image` on a scan, screenshot or photo to get Urdu text (optionally
-   with per-region bounding boxes).
-2. `urdu_normalize` when you already have Urdu text and need canonical Unicode
+1. `urdu_models` to inspect every registered model (`newsprint`, `docs`, `print`,
+   `handwriting`, `newspaper`) and which checkpoints are installed.
+2. `urdu_ocr_image` on a scan, screenshot or photo to get Urdu text (optionally
+   with per-region bounding boxes). The default `model="newsprint"` keeps the
+   legacy single-model backend; `auto` routes the image to an installed specialist.
+3. `urdu_normalize` when you already have Urdu text and need canonical Unicode
    (Arabic lookalikes folded to Urdu letters, presentation forms unfolded) or a
    label-quality check.
-3. `urdu_score` to measure CER/WER of predictions against references.
+4. `urdu_format_text` to clean OCR formatting (whitespace and punctuation
+   spacing without changing letters or digits), or pass `format_output=true`
+   (the default) on the OCR tools.
+5. `urdu_score` to measure CER/WER of predictions against references.
 
 Notes:
 - Scores are reported per normalization preset. `eval` is the headline number;
@@ -196,8 +218,9 @@ Notes:
 - `urdu_ocr_image` returns a `confidence` in (0, 1] (the minimum over regions) and
   sets `abstained=true` when it falls below the `abstain_threshold` you pass, so
   uncertain pages can be routed to human review instead of trusted.
-- `urdu_ocr_*` needs a model backend (QALAM_BACKEND / QALAM_MODEL_ID). Without one
-  the tools return ok=false and an explanation instead of failing.
+- `urdu_ocr_*` needs a model backend (QALAM_BACKEND / QALAM_MODEL_ID, or a
+  registry checkpoint via QALAM_MODEL_* / QALAM_MODELS_DIR). Without one the tools
+  return ok=false and an explanation instead of failing.
 """
 
 
@@ -207,6 +230,22 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         server = _ServerBase(name, instructions=INSTRUCTIONS)
     except TypeError:  # older SDKs without `instructions`
         server = _ServerBase(name)
+
+    @server.tool()
+    def urdu_models() -> ModelsResponse:
+        """List all registry models, their purpose, licence, and checkpoint availability.
+
+        Returns one row per model accepted by the OCR tools: `newsprint` (research
+        UTRNet or legacy transformers), `docs` (owned clean-room HRNet document
+        recogniser), `print`, `handwriting` and `newspaper` (Qalam OS specialists).
+        An unconfigured row has `available=false` and `error=null`; a configured
+        but missing/invalid path reports the actionable `error`.
+        """
+        try:
+            return ModelsResponse(
+                models=[ModelInfoModel(**row) for row in describe_models()])
+        except Exception as exc:  # pragma: no cover - defensive
+            return ModelsResponse(ok=False, error=f"{type(exc).__name__}: {exc}")
 
     @server.tool()
     def urdu_normalize(
@@ -243,6 +282,30 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             return NormalizeResponse(
                 ok=False, input=text, normalized="", preset=preset,
                 changed=False, error=f"{type(exc).__name__}: {exc}")
+
+    @server.tool()
+    def urdu_format_text(text: str) -> FormatTextResponse:
+        """Clean OCR formatting without changing letters or digits.
+
+        Applies conservative typography cleanup: folds Unicode horizontal spaces,
+        collapses runs, trims line edges, removes spaces before closing punctuation
+        and after opening brackets, and puts a space after Urdu punctuation or
+        closing brackets when text is directly attached. Line breaks are preserved.
+
+        This is a formatting layer, not spell correction or digit recognition; use
+        `urdu_normalize` first when Unicode canonicalization is also needed.
+        """
+        try:
+            formatted = clean_formatting(text)
+            return FormatTextResponse(
+                input=text,
+                formatted=formatted,
+                changed=formatted != text,
+            )
+        except Exception as exc:  # pragma: no cover - defensive
+            return FormatTextResponse(
+                ok=False, input=text, formatted="", changed=False,
+                error=f"{type(exc).__name__}: {exc}")
 
     @server.tool()
     def urdu_score(
@@ -304,10 +367,11 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         output_format: Literal["text", "markdown", "json_lines"] = "text",
         mode: Literal["auto", "direct", "columns"] = "auto",
         normalize_output: bool = True,
+        format_output: bool = True,
         digit_style: Literal["preserve", "ascii", "urdu"] = "preserve",
         allow_remote: bool = False,
         abstain_threshold: float | None = None,
-        model: Literal["newsprint", "docs", "auto"] = "newsprint",
+        model: Literal["newsprint", "docs", "print", "handwriting", "newspaper", "auto"] = "newsprint",
     ) -> OcrResponse:
         """Transcribe Urdu text from an image (line, paragraph, page or screenshot).
 
@@ -319,6 +383,9 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             output_format: text, markdown, or json_lines (one JSON array of lines).
             mode: auto (decide from layout), direct (single decode), columns (segment).
             normalize_output: Canonicalize Urdu Unicode in the output.
+            format_output: Apply conservative formatting cleanup (punctuation and
+                whitespace spacing only; letters/digits are never changed). Raw
+                backend text is still returned in `raw_text`.
             digit_style: Digit script in the output.
             allow_remote: Permit fetching http(s) URLs.
             abstain_threshold: Confidence in (0, 1] below which the page is flagged
@@ -327,21 +394,37 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                 so calibrate it first with :mod:`qalam_ocr.calibration` if you are
                 choosing a threshold from data.
             model: newsprint (scanned newspaper pages, default), docs (clean
-                documents; not installed yet), or auto (placeholder: docs when
-                installed, otherwise newsprint; no image classification yet).
-                The checkpoint is set by QALAM_MODEL_NEWSPRINT / QALAM_MODEL_DOCS.
+                documents/renders), print (printed book/scan lines), handwriting
+                (Urdu handwriting lines), newspaper (newspaper line crops), or
+                auto (route the image with the heuristic router, then fall back
+                to an installed specialist). The owned HRNet+BiLSTM+CTC line
+                models use the checkpoint paths from QALAM_MODEL_DOCS /
+                QALAM_MODEL_PRINT / QALAM_MODEL_HANDWRITING /
+                QALAM_MODEL_NEWSPAPER or the shared QALAM_MODELS_DIR; newsprint
+                uses QALAM_UTRNET_CKPT or QALAM_MODEL_NEWSPRINT.
         """
         name = model
+        routed_by: str | None = None
+        image: Image.Image | None = None
+        if model == "auto":
+            try:
+                image = load_image(image_source, allow_remote=allow_remote)
+            except Exception as exc:
+                return OcrResponse(
+                    ok=False, model=name, error=f"{type(exc).__name__}: {exc}")
+            name, routed_by = _route_auto(image)
         try:
-            name, _ = _select_model(model)
+            name, _ = _select_model(name)
             pipeline = _get_pipeline(name)
         except Exception as exc:
             return OcrResponse(ok=False, model=name, error=f"backend unavailable: {exc}")
 
-        try:
-            image = load_image(image_source, allow_remote=allow_remote)
-        except Exception as exc:
-            return OcrResponse(ok=False, model=name, error=f"{type(exc).__name__}: {exc}")
+        if image is None:
+            try:
+                image = load_image(image_source, allow_remote=allow_remote)
+            except Exception as exc:
+                return OcrResponse(
+                    ok=False, model=name, error=f"{type(exc).__name__}: {exc}")
 
         try:
             result = pipeline.run(
@@ -351,6 +434,7 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                 normalize_output=normalize_output,
                 digit_style=digit_style,
                 abstain_threshold=abstain_threshold,
+                format_output=format_output,
             )
         except BackendUnavailable as exc:
             return OcrResponse(
@@ -365,12 +449,15 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         return OcrResponse(
             ok=True,
             model=name,
+            routed_by=routed_by,
             text=result.text,
+            raw_text=result.raw_text,
             format=result.output_format,
             mode=result.mode,
             resolved_mode=result.resolved_mode,
             backend=result.backend,
             preprocessing=result.preprocessing,
+            formatting=result.formatting,
             processing_ms=result.processing_ms,
             block_count=len(result.blocks),
             blocks=[
@@ -390,7 +477,8 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         dpi: int = 200,
         output_format: Literal["text", "markdown"] = "markdown",
         mode: Literal["auto", "direct", "columns"] = "auto",
-        model: Literal["newsprint", "docs", "auto"] = "newsprint",
+        format_output: bool = True,
+        model: Literal["newsprint", "docs", "print", "handwriting", "newspaper", "auto"] = "newsprint",
     ) -> OcrResponse:
         """OCR a PDF by rasterizing pages and running the page pipeline on each.
 
@@ -403,7 +491,9 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             dpi: Rasterization resolution; 200-300 for scans, 400 for small type.
             output_format: text or markdown (pages separated by headers).
             mode: auto, direct, or columns.
-            model: newsprint (default), docs, or auto (see urdu_ocr_image).
+            format_output: Apply conservative formatting cleanup per page.
+            model: newsprint (default), docs, print, handwriting, newspaper, or
+                auto (see urdu_ocr_image).
         """
         try:
             import pypdfium2 as pdfium  # optional dependency
@@ -414,6 +504,8 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
 
         try:
             path = _check_path(Path(pdf_path))
+            if not path.exists():
+                raise FileNotFoundError(f"PDF path not found: {path}")
             document = pdfium.PdfDocument(str(path))
             total = len(document)
             indexes = _parse_pages(pages, total)
@@ -425,15 +517,18 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             return OcrResponse(ok=False, model=model, error=f"{type(exc).__name__}: {exc}")
 
         sections: list[str] = []
+        raw_sections: list[str] = []
         blocks: list[OcrBlockModel] = []
         modes: set[str] = set()
         elapsed = 0
+        changed_pages = 0
         for page_no in indexes:
             try:
                 page = document[page_no]
                 bitmap = page.render(scale=dpi / 72)
                 image = bitmap.to_pil().convert("RGB")
-                result = pipeline.run(image, mode=mode, output_format="text")
+                result = pipeline.run(
+                    image, mode=mode, output_format="text", format_output=format_output)
             except BackendUnavailable as exc:
                 return OcrResponse(ok=False, error=f"backend unavailable: {exc}")
             except Exception as exc:
@@ -442,6 +537,9 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             elapsed += result.processing_ms
             modes.add(result.resolved_mode)
             sections.append(f"## Page {page_no + 1}\n\n{result.text.strip()}")
+            raw_sections.append(f"## Page {page_no + 1}\n\n{result.raw_text.strip()}")
+            if result.formatting.get("changed") or result.formatting.get("changed_blocks"):
+                changed_pages += 1
             for block in result.blocks:
                 blocks.append(OcrBlockModel(
                     order=block.order,
@@ -452,14 +550,18 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                 ))
 
         text = "\n\n".join(sections)
+        raw_text = "\n\n".join(raw_sections)
         return OcrResponse(
             ok=True,
             model=name,
             text=text if output_format == "markdown" else _strip_headers(text),
+            raw_text=(raw_text if output_format == "markdown"
+                      else _strip_headers(raw_text)),
             format=output_format,
             mode=mode,
             resolved_mode=",".join(sorted(modes)),
             backend=pipeline.backend.describe(),
+            formatting={"format_output": format_output, "changed_pages": changed_pages},
             processing_ms=elapsed,
             block_count=len(blocks),
             blocks=blocks,
@@ -474,7 +576,8 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
         paths: list[str],
         output_jsonl: str = "qalam_ocr_output.jsonl",
         mode: Literal["auto", "direct", "columns"] = "auto",
-        model: Literal["newsprint", "docs", "auto"] = "newsprint",
+        format_output: bool = True,
+        model: Literal["newsprint", "docs", "print", "handwriting", "newspaper", "auto"] = "newsprint",
         ctx: Context | None = None,
     ) -> BatchResponse:
         """OCR many image files and write them to a JSONL corpus file.
@@ -486,7 +589,9 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
             paths: Image files or directories (directories are scanned for images).
             output_jsonl: Destination JSONL path.
             mode: auto, direct, or columns.
-            model: newsprint (default), docs, or auto (see urdu_ocr_image).
+            format_output: Apply conservative formatting cleanup to each output.
+            model: newsprint (default), docs, print, handwriting, newspaper, or
+                auto (see urdu_ocr_image).
             ctx: Injected by the MCP runtime for progress reporting.
         """
         try:
@@ -521,11 +626,13 @@ def create_server(name: str = "qalam-urdu-ocr") -> Any:
                         pass
                 try:
                     image = Image.open(file_path).convert("RGB")
-                    result = pipeline.run(image, mode=mode)
+                    result = pipeline.run(
+                        image, mode=mode, format_output=format_output)
                     handle.write(json.dumps({
                         "path": str(file_path),
                         "text": result.text,
                         "raw_text": result.raw_text,
+                        "formatting": result.formatting,
                         "blocks": [b.to_dict() for b in result.blocks],
                         "resolved_mode": result.resolved_mode,
                         "processing_ms": result.processing_ms,

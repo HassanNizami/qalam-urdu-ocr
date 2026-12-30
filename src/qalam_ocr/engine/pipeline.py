@@ -9,6 +9,7 @@ from typing import Literal
 
 from PIL import Image
 
+from ..formatting import clean_formatting
 from ..normalization import EVAL, DigitStyle, NormalizationConfig, normalize
 from ..preprocess.deskew import deskew
 from ..preprocess.layout_rtl import crop, detect_layout
@@ -27,6 +28,10 @@ __all__ = [
 
 PipelineMode = Literal["auto", "direct", "columns"]
 OutputFormat = Literal["text", "markdown", "json_lines"]
+
+# A single text-line crop is short in height; the column-profile segmenter can
+# mistake its glyph gaps for page columns, so auto mode must decode it directly.
+LINE_LIKE_MAX_HEIGHT = 96
 
 INSTRUCTIONS: dict[OutputFormat, str] = {
     "text": URDU_OCR_PROMPT,
@@ -108,11 +113,13 @@ class OcrResult:
     confidence: float | None = None
     abstained: bool = False
     abstain_threshold: float | None = None
+    formatting: dict[str, object] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, object]:
         return {
             "text": self.text,
             "raw_text": self.raw_text,
+            "formatting": self.formatting,
             "format": self.output_format,
             "mode": self.mode,
             "resolved_mode": self.resolved_mode,
@@ -167,6 +174,7 @@ class PagePipeline:
         config: NormalizationConfig = EVAL,
         instruction: str | None = None,
         abstain_threshold: float | None = None,
+        format_output: bool = False,
     ) -> OcrResult:
         """Decode one page.
 
@@ -175,6 +183,11 @@ class PagePipeline:
         as trustworthy as its worst region. Passing ``None`` disables abstention
         entirely and leaves ``abstained`` False, which keeps the pre-confidence
         behaviour for callers that do not opt in.
+
+        ``format_output`` applies :func:`qalam_ocr.formatting.clean_formatting`
+        after Unicode normalization (whitespace/punctuation spacing only; raw_text
+        stays untouched). It defaults to False so existing pipelines and benchmark
+        scoring are unchanged; the MCP OCR tools opt in.
         """
         started = time.perf_counter()
         if image.mode not in {"RGB", "L"}:
@@ -185,7 +198,8 @@ class PagePipeline:
         cfg = config if digit_style == "preserve" else config.with_(digit_style=digit_style)
 
         if resolved == "columns":
-            blocks, preprocessing = self._run_columns(image, prompt, cfg, normalize_output)
+            blocks, preprocessing, formatting = self._run_columns(
+                image, prompt, cfg, normalize_output, format_output)
             raw_text = "\n".join(b.raw_text for b in blocks if b.raw_text.strip())
             text = "\n".join(b.text for b in blocks if b.text.strip())
         else:
@@ -193,16 +207,18 @@ class PagePipeline:
                 image, do_deskew=self.do_deskew, min_line_height=self.min_line_height)
             (raw, region_confidence), = self._decode([prepared], prompt)
             clean = normalize(raw, cfg) if normalize_output else raw
+            formatted = clean_formatting(clean) if format_output else clean
             blocks = [OcrBlock(
                 order=0,
                 bbox=(0, 0, image.width, image.height),
-                text=clean,
+                text=formatted,
                 raw_text=raw,
                 upscale_factor=float(meta.get("upscale_factor", 1.0)),
                 confidence=region_confidence,
             )]
-            raw_text, text = raw, clean
+            raw_text, text = raw, formatted
             preprocessing = {**meta, "regions": 1}
+            formatting = {"format_output": format_output, "changed": formatted != clean}
 
         confidence = _page_confidence(blocks)
         return OcrResult(
@@ -223,6 +239,7 @@ class PagePipeline:
                 and confidence < abstain_threshold
             ),
             abstain_threshold=abstain_threshold,
+            formatting=formatting,
         )
 
     # -- internals ---------------------------------------------------------
@@ -251,6 +268,8 @@ class PagePipeline:
     def _resolve_mode(self, image: Image.Image, mode: PipelineMode) -> str:
         if mode != "auto":
             return mode
+        if image.height <= LINE_LIKE_MAX_HEIGHT:
+            return "direct"
         layout = detect_layout(image)
         if layout.is_multi_column:
             return "columns"
@@ -264,7 +283,8 @@ class PagePipeline:
         prompt: str,
         config: NormalizationConfig,
         normalize_output: bool,
-    ) -> tuple[list[OcrBlock], dict[str, object]]:
+        format_output: bool = False,
+    ) -> tuple[list[OcrBlock], dict[str, object], dict[str, object]]:
         page = image
         skew = 0.0
         if self.do_deskew:
@@ -275,10 +295,12 @@ class PagePipeline:
                 image, do_deskew=self.do_deskew, min_line_height=self.min_line_height)
             (raw, confidence), = self._decode([prepared], prompt)
             clean = normalize(raw, config) if normalize_output else raw
+            formatted = clean_formatting(clean) if format_output else clean
             return (
-                [OcrBlock(order=0, bbox=None, text=clean, raw_text=raw,
+                [OcrBlock(order=0, bbox=None, text=formatted, raw_text=raw,
                           confidence=confidence)],
                 {**meta, "regions": 0, "note": "no text regions detected"},
+                {"format_output": format_output, "changed": formatted != clean},
             )
 
         crops: list[Image.Image] = []
@@ -294,18 +316,22 @@ class PagePipeline:
             batch = crops[start:start + self.batch_size]
             decoded.extend(self._decode(batch, prompt))
 
-        blocks = [
-            OcrBlock(
+        blocks: list[OcrBlock] = []
+        changed_blocks = 0
+        for region, (raw, confidence) in zip(layout.regions, decoded, strict=True):
+            clean = normalize(raw, config) if normalize_output else raw
+            formatted = clean_formatting(clean) if format_output else clean
+            if formatted != clean:
+                changed_blocks += 1
+            blocks.append(OcrBlock(
                 order=region.order,
                 bbox=region.bbox,
-                text=normalize(raw, config) if normalize_output else raw,
+                text=formatted,
                 raw_text=raw,
                 column=region.column,
                 upscale_factor=float(factors[region.order]),
                 confidence=confidence,
-            )
-            for region, (raw, confidence) in zip(layout.regions, decoded, strict=True)
-        ]
+            ))
         preprocessing = {
             "regions": len(blocks),
             "columns": len(layout.columns),
@@ -313,7 +339,8 @@ class PagePipeline:
             "is_multi_column": layout.is_multi_column,
             "upscaled_regions": sum(1 for f in factors if f > 1.0),
         }
-        return blocks, preprocessing
+        formatting = {"format_output": format_output, "changed_blocks": changed_blocks}
+        return blocks, preprocessing, formatting
 
 
 def render_output(result: OcrResult, output_format: OutputFormat | None = None) -> str:

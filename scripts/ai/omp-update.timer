@@ -1,0 +1,12 @@
+[Unit]
+Description=Weekly oh-my-pi update
+Requires=omp-update.service
+
+[Timer]
+OnCalendar=Sun 04:00
+Persistent=true
+RandomizedDelaySec=6h
+Unit=omp-update.service
+
+[Install]
+WantedBy=timers.target

@@ -8,8 +8,8 @@ version = "0.3.3"
 description = "Urdu (Nastaliq) OCR toolkit: Unicode canonicalization, CER/WER evaluation, RTL layout pipeline, and an MCP server"
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
-license-files = []
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 keywords = ["urdu", "nastaliq", "ocr", "vlm", "mcp", "evaluation"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -79,6 +79,7 @@ qalam_ocr = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100

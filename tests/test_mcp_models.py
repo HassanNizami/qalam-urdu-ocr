@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import io
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,8 +22,9 @@ from qalam_ocr.mcp_server import models
 from qalam_ocr.mcp_server.server import create_server, reset_runtime
 
 EXISTING = Path(__file__).resolve()
-ENV_NAMES = ("QALAM_MODEL_NEWSPRINT", "QALAM_MODEL_DOCS", "QALAM_BACKEND",
-             "QALAM_UTRNET_CKPT")
+ENV_NAMES = ("QALAM_MODEL_NEWSPRINT", "QALAM_MODEL_DOCS", "QALAM_MODEL_PRINT",
+             "QALAM_MODEL_HANDWRITING", "QALAM_MODEL_NEWSPAPER", "QALAM_BACKEND",
+             "QALAM_UTRNET_CKPT", "QALAM_MODELS_DIR")
 
 
 def _data_uri() -> str:
@@ -76,6 +78,60 @@ class RegistryTests(unittest.TestCase):
         os.environ["QALAM_MODEL_NEWSPRINT"] = str(EXISTING)
         os.environ["QALAM_MODEL_DOCS"] = str(EXISTING)
         self.assertEqual(set(models.available()), {"newsprint", "docs"})
+
+    def test_owned_specialist_models_resolve_with_owned_kind(self):
+        os.environ["QALAM_MODEL_PRINT"] = str(EXISTING)
+        os.environ["QALAM_MODEL_HANDWRITING"] = str(EXISTING)
+        os.environ["QALAM_MODEL_NEWSPAPER"] = str(EXISTING)
+        for name, env in (("print", "QALAM_MODEL_PRINT"),
+                          ("handwriting", "QALAM_MODEL_HANDWRITING"),
+                          ("newspaper", "QALAM_MODEL_NEWSPAPER")):
+            path, spec = models.resolve(name)
+            self.assertEqual(path, EXISTING)
+            self.assertEqual(spec["env"], env)
+            self.assertEqual(models.backend_kind(name), "owned")
+
+    def test_available_reports_all_configured_models(self):
+        for name in ("QALAM_MODEL_NEWSPRINT", "QALAM_MODEL_DOCS",
+                     "QALAM_MODEL_PRINT", "QALAM_MODEL_HANDWRITING",
+                     "QALAM_MODEL_NEWSPAPER"):
+            os.environ[name] = str(EXISTING)
+        self.assertEqual(
+            set(models.available()),
+            {"newsprint", "docs", "print", "handwriting", "newspaper"})
+
+    def test_models_dir_resolves_standard_filenames(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "qalam-3-newspaper-70m.pt"
+            path.write_bytes(b"placeholder")
+            os.environ["QALAM_MODELS_DIR"] = tmp
+            resolved, spec = models.resolve("newspaper")
+            self.assertEqual(resolved, path)
+            self.assertEqual(spec["env"], "QALAM_MODEL_NEWSPAPER")
+            self.assertEqual(models.backend_kind("newspaper"), "owned")
+            self.assertIn("newspaper", models.available())
+
+    def test_models_dir_missing_file_reports_configured_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["QALAM_MODELS_DIR"] = tmp
+            rows = {row["name"]: row for row in models.describe()}
+            self.assertEqual(
+                set(rows), {"newsprint", "docs", "print", "handwriting", "newspaper"})
+            self.assertTrue(rows["docs"]["configured"])
+            self.assertFalse(rows["docs"]["available"])
+            self.assertIn("QALAM_MODELS_DIR", rows["docs"]["error"])
+            self.assertFalse(rows["newsprint"]["configured"])
+            self.assertIsNone(rows["newsprint"]["error"])
+
+    def test_describe_reports_available_models_and_licences(self):
+        os.environ["QALAM_MODEL_DOCS"] = str(EXISTING)
+        rows = {row["name"]: row for row in models.describe()}
+        self.assertTrue(rows["docs"]["available"])
+        self.assertEqual(rows["docs"]["backend_kind"], "owned")
+        self.assertEqual(rows["docs"]["path"], str(EXISTING))
+        self.assertIn("Apache-2.0", rows["docs"]["license"])
+        self.assertFalse(rows["print"]["available"])
+        self.assertEqual(rows["print"]["backend_kind"], "owned")
 
     def test_auto_resolves_to_newsprint_when_docs_absent(self):
         os.environ["QALAM_MODEL_NEWSPRINT"] = str(EXISTING)
@@ -137,6 +193,32 @@ class ToolModelTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(payload["ok"])
         self.assertEqual(payload["model"], "docs")
         self.assertIn("QALAM_MODEL_DOCS", payload["error"])
+
+    async def test_explicit_specialist_models_build_owned_backends(self):
+        for name, env in (("print", "QALAM_MODEL_PRINT"),
+                          ("handwriting", "QALAM_MODEL_HANDWRITING"),
+                          ("newspaper", "QALAM_MODEL_NEWSPAPER")):
+            os.environ[env] = str(EXISTING)
+            reset_runtime()
+            with mock.patch.object(server_module, "build_backend",
+                                   side_effect=lambda **kw: EchoBackend()) as build:
+                payload = await self.call(
+                    "urdu_ocr_image", {"image_source": _data_uri(), "model": name})
+            self.assertTrue(payload["ok"], payload.get("error"))
+            self.assertEqual(payload["model"], name)
+            build.assert_called_once_with(kind="owned", model_id=str(EXISTING))
+            os.environ.pop(env, None)
+
+    async def test_auto_routes_clean_image_to_installed_docs(self):
+        os.environ["QALAM_MODEL_DOCS"] = str(EXISTING)
+        reset_runtime()
+        with mock.patch.object(server_module, "build_backend",
+                               side_effect=lambda **kw: EchoBackend()):
+            payload = await self.call(
+                "urdu_ocr_image", {"image_source": _data_uri(), "model": "auto"})
+        self.assertTrue(payload["ok"], payload.get("error"))
+        self.assertEqual(payload["model"], "docs")
+        self.assertEqual(payload["routed_by"], "router")
 
     async def test_batch_rejects_missing_docs_checkpoint(self):
         payload = await self.call(

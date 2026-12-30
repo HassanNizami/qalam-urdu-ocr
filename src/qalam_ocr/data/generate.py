@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from .augment import degrade, random_degrade_spec
 from .corpora import MIXED_SCRIPT_TOKENS, iter_texts
 from .fonts import FONTS, available_fonts
+from .provenance import corpus_digest
 from .qa import QaStats, qa_image, qa_label
 from .render import (
     RenderedItem,
@@ -33,6 +34,8 @@ from .render import (
 from .schema import Sample, sha256_text
 
 __all__ = ["SyntheticPlan", "generate_synthetic", "LAYOUT_WEIGHTS"]
+
+_GENERATOR_SCHEMA_VERSION = "qalam-generate-synthetic/v1"
 
 LAYOUT_WEIGHTS: tuple[tuple[str, float], ...] = (
     ("line", 0.34),
@@ -152,6 +155,9 @@ def generate_synthetic(
     """
     texts = list(pool) if pool is not None else list(iter_texts())
     fonts = plan.resolved_fonts()
+    # Provenance binds the exact ordered pool the renderer may draw from. The
+    # empty-result path must not require a nonempty corpus or validate one.
+    corpus = corpus_digest(texts) if plan.count > 0 else None
     rng = random.Random(plan.seed)
     stats = stats or QaStats()
     produced = 0
@@ -189,6 +195,14 @@ def generate_synthetic(
             "degradation": degradation.__dict__ if degradation else None,
             "seed": sample_seed,
             "synthetic": True,
+            "generator_schema_version": _GENERATOR_SCHEMA_VERSION,
+            "plan_seed": plan.seed,
+            "corpus_schema_version": corpus.schema_version,
+            "corpus_sha256": corpus.sha256,
+            "corpus_document_count": corpus.document_count,
+            "corpus_codepoint_count": corpus.codepoint_count,
+            "corpus_utf8_byte_count": corpus.utf8_byte_count,
+            "font_sha256": FONTS[style.font_key].sha256,
         }
         # Group by text, not by sample: the same sentence rendered in two fonts must
         # not straddle train/test, or the test set measures memorised strings.
@@ -203,3 +217,9 @@ def generate_synthetic(
             qa=outcome.report,
         )
         produced += 1
+
+    if produced < plan.count:
+        raise RenderError(
+            "synthetic generation exhausted "
+            f"requested={plan.count} produced={produced} attempts={attempts}"
+        )

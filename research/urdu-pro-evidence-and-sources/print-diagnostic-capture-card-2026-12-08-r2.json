@@ -1,0 +1,139 @@
+{
+  "approvals": {
+    "delegation": {
+      "path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r2.json",
+      "sha256": "6b969f3c91adba82579471e4d2b836651c990784ad316b05dcb1a4da8d3220e5"
+    },
+    "owner_decision": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-decision-2026-12-08-r1.json",
+      "sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa"
+    },
+    "policy": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-operating-policy-2026-12-07.json",
+      "sha256": "981b047b4cbac14426bd3aac0867004a68b76daccc2d6e1879a8d9651cf73289"
+    }
+  },
+  "arms": [
+    {
+      "arm_id": "base_print_v5_22000",
+      "model_id": "BASE-PRINT-V5-22000",
+      "path": "data/models/qalam-1-print-v5-replay-70m.pt",
+      "role": "restricted_baseline_comparator",
+      "sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+      "step": 22000
+    },
+    {
+      "arm_id": "print_pro",
+      "model_id": "PRINT-PRO-QUARANTINED",
+      "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+      "role": "quarantined_diagnostic_arm",
+      "sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+      "step": 16500
+    }
+  ],
+  "cohort": {
+    "book_counts": {
+      "mha_aab_e_hyaat_1913": 3234,
+      "vqait_e_hind_1864": 475
+    },
+    "cohort_id": "print-val-select-3709",
+    "cohort_role": "diagnostic_dev",
+    "row_count": 3709,
+    "uid_sequence": "r00000..r03708"
+  },
+  "environment": {
+    "numpy": "2.5.4",
+    "pillow": "13.0.0",
+    "python": "3.14.4",
+    "timm": "1.0.31",
+    "torch": "2.15.0+cpu"
+  },
+  "manifests": [
+    {
+      "name": "val",
+      "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val.jsonl",
+      "sha256": "53246446642f789e7b4e356903bfacf3b337291c9bb28d803151d58a53027d2f"
+    },
+    {
+      "name": "val_eval",
+      "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val-eval.jsonl",
+      "sha256": "48e01551ea99611b9c0a0d66b4d582ece04fefe47c015664f57a9eb161955867"
+    }
+  ],
+  "output": {
+    "root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r2"
+  },
+  "prohibitions": {
+    "certification_allowed": false,
+    "certifying": false,
+    "diagnostic_only": true,
+    "historical_reproduction": false,
+    "interpretation_allowed": false,
+    "locked_test_read_allowed": false,
+    "logit_capture": false,
+    "model_selection_allowed": false,
+    "official_validation_allowed": false,
+    "scoring_allowed": false,
+    "training_allowed": false
+  },
+  "run_id": "cap004-print-val-select-3709-2026-12-08-r2",
+  "schema_version": "qalam-print-diagnostic-capture/1",
+  "serving": {
+    "batch": 1,
+    "beam": null,
+    "blank": 0,
+    "canvas_value": 255,
+    "charset": "build_charset()",
+    "content_origin_after_flip": "x=0,y=0",
+    "decoder": "greedy",
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "dtype": "float32",
+    "grayscale": true,
+    "horizontal_flip": true,
+    "image_height": 32,
+    "image_width": 800,
+    "intensity_scale": "divide_by_255",
+    "interop_threads": 1,
+    "layout": null,
+    "lm": null,
+    "normalization": "none",
+    "num_classes": 260,
+    "pretrained": false,
+    "resample": "bicubic",
+    "seed": 0,
+    "strict_state_dict_load": true,
+    "threads": 1,
+    "width_multiple": 32
+  },
+  "source": {
+    "hrnet_ctc": {
+      "path": "src/qalam_ocr/engine/hrnet_ctc.py",
+      "sha256": "50ce4b3234c0a19d02c84463682102f5a468a48c499d2e4fac147e3981b91f7b"
+    },
+    "owned_recogniser": {
+      "path": "src/qalam_ocr/engine/owned_recogniser.py",
+      "sha256": "de31c2b4434eb881af870cb7708fe63bcf9337b18f35eacdd557a14d0f1a0eff"
+    },
+    "runner": {
+      "path": "scripts/qalam_print_diagnostic_capture.py",
+      "sha256": "f5cf999e3561a4b3b750ac3798fc5c0f951fa601f48abc26f90a3a052e0f5b4e"
+    }
+  },
+  "source_map": {
+    "conversion_summary": {
+      "path": "logs/z0z5-2026-12-07/conversion-summary.json",
+      "sha256": "30aaa906a64b611b8be861beb1b14a91952f32bbdafb90c297e41df117ede258"
+    },
+    "historical_reproduction": false,
+    "new_image_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/logs/z0z5-2026-12-07/alto-regenerated",
+    "old_image_root": "/tmp/qalam-alto",
+    "scope": "diagnostic_capture_only/non_reproduction",
+    "source_proposal": {
+      "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-source-proposal-2026-12-08-r1.json",
+      "row_count": 3709,
+      "sha256": "7ed2fc923b15776cc60bb2ccb3798ab79dd1d3a57e183799e1b697404205ca8e",
+      "tree_sha256": "356312323b3276f99e49320d988ea027e73156d66b8a77955459181fdbabcc41"
+    }
+  }
+}

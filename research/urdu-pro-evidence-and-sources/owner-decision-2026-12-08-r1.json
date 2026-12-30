@@ -1,0 +1,87 @@
+{
+  "schema_version": "qalam-owner-decision/1",
+  "decision_id": "owner-decision-2026-12-08-r1",
+  "decision_channel": "explicit_owner_message_in_bound_deepai_thread",
+  "thread_id": "e43855b2-c6e3-4cb7-8cdb-e57443b9ca46",
+  "decided_by": "owner_in_current_deepai_thread",
+  "decided_at": "2026-12-08T00:43:55Z",
+  "decision_time_basis": "first_utc_timestamp_recorded_after_owner_message_receipt",
+  "recorded_utc": "2026-12-08T00:54:03Z",
+  "cryptographic_signature": null,
+  "answers": {
+    "A_baselines": {
+      "value": "approve",
+      "artifacts": [
+        "BASE-PRINT-V5-22000",
+        "BASE-HAND-V2-9600",
+        "BASE-NEWS-Q3-6600"
+      ],
+      "scope": "ocr_performance_comparison_only",
+      "allowed_use": "black_box_scoring_only",
+      "training_or_fine_tuning_authorized": false,
+      "prohibited": [
+        "training",
+        "fine_tuning",
+        "initialization",
+        "replay",
+        "repair",
+        "pseudo_labels",
+        "distillation",
+        "restricted_logit_capture",
+        "error_harvesting",
+        "official_validation",
+        "model_selection",
+        "certification",
+        "release",
+        "publication",
+        "unified_pass"
+      ],
+      "obligation": "document_artifact_sources_and_usage_permissions"
+    },
+    "B_print_val_select_3709_capture": {
+      "value": "approve",
+      "cohort_id": "print-val-select-3709",
+      "scope": "troubleshooting_and_diagnostic_analysis_only",
+      "cohort_role": "diagnostic_dev",
+      "training_authorized": false,
+      "official_validation_authorized": false,
+      "model_selection_authorized": false,
+      "certification_authorized": false,
+      "new_immutable_noncertifying_nonreproduction_card_required": true,
+      "full_uid_image_source_config_checkpoint_guards_required": true,
+      "locked_test_read_authorized": false
+    },
+    "C_target_license": {
+      "value": "Apache-2.0",
+      "scope": "qalam_original_code_only",
+      "third_party_datasets_fonts_and_model_weights": "retain_their_own_applicable_licenses",
+      "restricted_pro_or_utrnet_relicensing_authorized": false,
+      "future_clean_room_weights_license": "not_decided"
+    },
+    "D_asset_registry": {
+      "value": "reject_supplying_signed_digest_at_this_stage",
+      "reason": "no_actual_verified_signed_digest_is_available",
+      "registry_status": "PENDING_UNSIGNED",
+      "signed_registry_digest": null,
+      "fonts_approved_for_training": [],
+      "training_authorized": false,
+      "required_before_any_font_training_use": [
+        "individual_license_verification",
+        "individual_file_hash_verification",
+        "registry_signature_verification"
+      ]
+    }
+  },
+  "unchanged_prohibitions": [
+    "clean_room_training",
+    "locked_test_read",
+    "kaggle_mutation",
+    "commit_or_push",
+    "external_publication",
+    "schedule_mutation",
+    "model_certification",
+    "ev002_rerun"
+  ],
+  "numeric_policy_changed": false,
+  "conditional_approvals_are_training_authorization": false
+}

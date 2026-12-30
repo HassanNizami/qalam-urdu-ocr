@@ -101,6 +101,11 @@ def test_route_returns_known_label(name: str) -> None:
         ("blank", {"newsprint": SPEC, "docs": SPEC}, "docs"),  # router choice wins
         ("strip", {"newsprint": SPEC}, "newsprint"),  # routed model missing: fall back
         ("dense_dark", {}, DEFAULT_MODEL),  # nothing installed
+        ("dense_dark", {"newspaper": SPEC}, "newspaper"),  # newsprint alias
+        ("blank", {"print": SPEC}, "print"),  # docs alias
+        ("strip", {"handwriting": SPEC}, "handwriting"),
+        ("strip", {"docs": SPEC}, "docs"),  # handwriting alias
+        ("blank", {"docs": SPEC, "print": SPEC}, "docs"),  # exact match before alias
     ],
 )
 def test_route_available_respects_router_when_installed(

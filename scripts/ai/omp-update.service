@@ -1,0 +1,10 @@
+[Unit]
+Description=Update oh-my-pi (omp) stable
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.agents/bin/omp-update
+Nice=10
+IOSchedulingClass=idle

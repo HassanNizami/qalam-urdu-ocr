@@ -10,22 +10,25 @@ light and does not hide a bad batch shape behind a Trainer callback.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
-import os
 import time
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 from .config import TrainConfig
-from .data import build_records, line_context, validate_data_root
+from .data import build_inventory_records, line_context
 from .sft import (
     _build_lora_model,
     _collate,
     _cuda_dtype,
     _encode_example,
+    _grant_config,
+    _grant_image_loader,
     _label,
+    _require_grant,
 )
 
 __all__ = ["run_sft_custom"]
@@ -35,10 +38,11 @@ class _LazyRecords:
     """Encode one record per ``__getitem__`` so 25k images do not sit in RAM."""
 
     def __init__(self, records: list[dict[str, object]], processor: Any,
-                 config: TrainConfig) -> None:
+                 config: TrainConfig, image_loader=None) -> None:
         self.records = records
         self.processor = processor
         self.config = config
+        self.image_loader = image_loader
         self.skipped_long = 0
 
     def __len__(self) -> int:
@@ -48,14 +52,12 @@ class _LazyRecords:
         transform = None
         if self.config.scan_augment:
             # seed depends only on index+epoch-invariant seed, so replays match
-            from qalam_ocr.train.scan_augment import scan_augment
-
             transform = partial(_scan_transform, seed=self.config.seed + index)
         elif self.config.augment:
             transform = partial(line_context, seed=self.config.seed + index)
         encoded = _encode_example(
             self.processor, self.records[index], self.config.max_seq_len,
-            transform=transform)
+            transform=transform, image_loader=self.image_loader)
         if encoded is None:
             self.skipped_long += 1
         return encoded
@@ -110,65 +112,33 @@ def _make_scaler(torch: Any, enabled: bool, init_scale: float = 4096.0):
         return torch.cuda.amp.GradScaler(**kwargs)
 
 
-def _training_state(torch: Any, optimizer: Any, scheduler: Any, scaler: Any,
-                    step: int, loss: float) -> dict[str, Any]:
-    """Everything needed to continue training exactly where this left off.
-
-    Adapter weights live in the PEFT files; this covers the state those files do
-    not carry. ``_torch_save`` is a serialisation hook so callers never import
-    torch just to save state.
-    """
-    state: dict[str, Any] = {
-        "step": int(step),
-        "loss": float(loss),
-        "opt": optimizer.state_dict(),
-        "sched": scheduler.state_dict(),
+def _validate_resume_adapter_weights(
+    model: Any, weights: dict[str, Any]
+) -> dict[str, Any]:
+    """Validate exact current-config LoRA keys/shapes before state mutation."""
+    expected = {
+        name.replace('.default.', '.'): value
+        for name, value in model.state_dict().items()
+        if 'lora_' in name
     }
-    if scaler is not None and scaler.is_enabled():
-        state["scaler"] = scaler.state_dict()
-    state["_torch_save"] = torch.save
-    return state
+    if set(weights) != set(expected):
+        raise ValueError('safe resume adapter keys do not match the model')
+    for name, weight in weights.items():
+        if tuple(weight.shape) != tuple(expected[name].shape):
+            raise ValueError('safe resume adapter shapes do not match the model')
+    return expected
 
 
-def _maybe_upload_hub(step: int, config: TrainConfig, snapshot: Path) -> None:
-    """Mirror a checkpoint to a private Hub repo. Never raises.
-
-    Carbon's point: a session killed at the cap or an ERROR wipes
-    /kaggle/working, which is the whole run. The adapter is ~44 MB per checkpoint,
-    so the weights go up versioned while the (larger) optimizer state overwrites a
-    single `last/` path. Every failure here is a warning, never an exception - the
-    upload must not be able to kill training.
-    """
-    repo = os.environ.get("QALAM_HF_REPO", "").strip()
-    token = os.environ.get("HF_TOKEN", "").strip()
-    if not repo or not token or not snapshot.exists():
-        return
-    every = int(os.environ.get("QALAM_HF_EVERY", "500") or 500)
-    if every > 0 and step % every != 0:
-        return
-    try:
-        from huggingface_hub import HfApi
-    except ImportError:
-        print("hub upload skipped: huggingface_hub not installed", flush=True)
-        return
-    try:
-        api = HfApi(token=token)
-        api.create_repo(repo_id=repo, private=True, exist_ok=True, repo_type="model")
-        api.upload_folder(
-            folder_path=str(snapshot), path_in_repo=f"step-{step:06d}",
-            repo_id=repo, ignore_patterns=["train_state.pt"])
-        state_file = snapshot / "train_state.pt"
-        if state_file.exists():
-            api.upload_file(path_or_fileobj=str(state_file),
-                            path_in_repo="last/train_state.pt", repo_id=repo)
-        print(f"hub checkpoint uploaded: step {step} -> {repo}", flush=True)
-    except Exception as exc:  # noqa: BLE001 - never fail training over a backup
-        print(f"!! hub upload failed at step {step}: {type(exc).__name__}: {exc}",
-              flush=True)
-
-
-def _save_adapter(model: Any, processor: Any, config: TrainConfig,
-                  step: int, loss: float, state: dict[str, Any] | None = None) -> None:
+def _save_adapter(
+    model: Any,
+    processor: Any,
+    config: TrainConfig,
+    step: int,
+    loss: float,
+    *,
+    base_tree_sha256: str,
+    parent_run_id: str,
+) -> None:
     output = Path(config.output_dir).expanduser()
     output.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(output))
@@ -178,13 +148,20 @@ def _save_adapter(model: Any, processor: Any, config: TrainConfig,
     (output / "trainer_state.json").write_text(
         json.dumps({"global_step": step, "loss": loss, "loop": "custom"},
                    indent=2) + "\n", encoding="utf-8")
-    # Carbon: adapter-only saves lose AdamW moments, the GradScaler scale and the
-    # step counter, so a hard stop forces a fresh optimizer (which re-peaks the
-    # LR and discards momentum). train_state.pt restores all of it.
-    if state is not None:
-        torch_save = state.pop("_torch_save", None)
-        if torch_save is not None:
-            torch_save(state, output / "train_state.pt")
+    import shutil
+
+    weights = output / "weights.safetensors"
+    shutil.copyfile(output / "adapter_model.safetensors", weights)
+    metadata = {
+        "schema_version": "qalam-safe-resume/1",
+        "step": int(step),
+        "parent_run_id": parent_run_id,
+        "base_tree_sha256": base_tree_sha256,
+        "weights_sha256": hashlib.sha256(weights.read_bytes()).hexdigest(),
+    }
+    (output / "resume.json").write_bytes(
+        json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    )
     # Keep immutable per-step copies. The canonical adapter above is rewritten
     # in place, so a session killed mid-write leaves it truncated; a step-
     # suffixed directory is always a complete adapter.
@@ -192,36 +169,45 @@ def _save_adapter(model: Any, processor: Any, config: TrainConfig,
         import shutil
         snapshot = output / "checkpoints" / f"step-{step:06d}"
         snapshot.mkdir(parents=True, exist_ok=True)
-        for name in ("adapter_config.json", "adapter_model.safetensors",
-                     "adapter_model.bin", "trainer_state.json", "train_state.pt"):
+        for name in ("weights.safetensors", "resume.json"):
             source = output / name
             if source.exists():
                 shutil.copy2(source, snapshot / name)
-        _maybe_upload_hub(step, config, snapshot)
-        # Carbon's disk trap: keep only the newest two state files.
-        states = sorted((output / "checkpoints").glob("step-*/train_state.pt"))
-        for stale in states[:-2]:
-            try:
-                stale.unlink()
-            except OSError:
-                pass
+        # Offline guarded runs never upload checkpoints.
 
 
-def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
-    """Train a LoRA adapter with a plain PyTorch loop and save it to ``output_dir``."""
+def run_sft_custom(
+    config: TrainConfig,
+    data_root: str | Path,
+    *,
+    grant: object = None,
+    _execution_started: object = None,
+) -> dict[str, Any]:
+    """Train only from a signed one-shot grant and frozen inventory."""
+    grant = _require_grant(grant)
+    from .sft import _EXECUTION, _begin_grant_execution
+
+    grant = _begin_grant_execution(
+        grant,
+        stage='sft',
+        loop='custom',
+        config=config,
+        data_root=data_root,
+        started=_execution_started,
+    )
+    config = _grant_config(grant)
     torch = _require_torch()
     import torch.nn.functional as F
     from torch.utils.data import DataLoader
     from transformers import get_cosine_schedule_with_warmup
 
-    root = validate_data_root(data_root)
-    train_records = build_records(
-        root, "train", limit=config.limit, max_chars=config.max_chars,
+    train_records = build_inventory_records(
+        grant.context, "train", limit=config.limit, max_chars=config.max_chars,
         real_repeat=config.real_repeat)
     if not train_records:
-        raise ValueError(f"no usable training records under {root}")
-    val_records = build_records(
-        root, "val", limit=config.limit, max_chars=config.max_chars)
+        raise ValueError("no usable bound training records")
+    val_records = build_inventory_records(
+        grant.context, "val", limit=config.limit, max_chars=config.max_chars)
 
     ratio = float(getattr(config, "synthetic_ratio", 0.0) or 0.0)
     if ratio > 0 and train_records:
@@ -241,7 +227,7 @@ def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]
                   f"synthetic={len(synth)}; using the data as found", flush=True)
 
     torch.manual_seed(config.seed)
-    model, processor = _build_lora_model(config)
+    model, processor = _build_lora_model(config, grant, _execution_started=_EXECUTION)
     dtype, use_bf16, use_fp16 = _cuda_dtype(config, torch)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model.to(device)
@@ -254,8 +240,9 @@ def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]
     if pad_token_id is None:
         pad_token_id = 0
 
-    dataset = _LazyRecords(train_records, processor, config)
-    val_dataset = _LazyRecords(val_records, processor, config)
+    image_loader = _grant_image_loader(grant)
+    dataset = _LazyRecords(train_records, processor, config, image_loader)
+    val_dataset = _LazyRecords(val_records, processor, config, image_loader)
 
     def collator(features: list[dict[str, Any] | None]) -> dict[str, Any] | None:
         usable = [feature for feature in features if feature is not None]
@@ -323,32 +310,41 @@ def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]
         init_scale=float(config.scaler_init_scale))
     autocast_dtype = torch.bfloat16 if use_bf16 else torch.float16
 
-    # ---- full-state resume (Carbon) -----------------------------------
+    # ---- signed safe checkpoint resume: weights + JSON only -----------------
     resumed_step = 0
-    if config.resume_state:
-        state_path = Path(config.resume_state).expanduser()
-        if not state_path.exists():
-            raise FileNotFoundError(f"resume_state not found: {state_path}")
-        state = torch.load(str(state_path), map_location="cpu", weights_only=False)
-        optimizer.load_state_dict(state["opt"])
-        if "scaler" in state:
-            scaler.load_state_dict(state["scaler"])
-        resumed_step = int(state.get("step", 0))
-        # Walk the schedule to the resumed position without replaying updates:
-        # last_epoch drives both the warmup and cosine terms.
-        try:
-            scheduler.last_epoch = resumed_step - 1
-        except AttributeError:
-            pass
-        if "sched" in state:
-            try:
-                scheduler.load_state_dict(state["sched"])
-                scheduler.last_epoch = resumed_step - 1
-            except (KeyError, ValueError):
-                pass
-        print(f"resumed training state from {state_path}: step {resumed_step}, "
-              f"scaler {scaler.state_dict().get('scale') if scaler.is_enabled() else 'off'}",
-              flush=True)
+    if grant.safe_resume is not None:
+        from qalam_train_guard.safe_loader import _load_offline_resume
+
+        def _safe_weights(path: str, metadata: dict[str, Any]):
+            from safetensors.torch import load_file
+
+            return load_file(path, device='cpu'), metadata
+
+        weights, metadata = _load_offline_resume(
+            grant.safe_resume.path,
+            grant.safe_resume.tree_sha256,
+            grant.environment,
+            _safe_weights,
+            expected_base_tree_sha256=grant.model.tree_sha256,
+        )
+        step = metadata.get('step')
+        if type(step) is not int or step < 0:
+            raise ValueError('safe resume step must be a nonnegative integer')
+        _validate_resume_adapter_weights(model, weights)
+        from peft.utils import set_peft_model_state_dict
+
+        result = set_peft_model_state_dict(model, weights)
+        if result.unexpected_keys:
+            raise ValueError('safe resume adapter keys do not match the model')
+        for parameter in model.parameters():
+            if parameter.requires_grad and parameter.dtype != torch.float32:
+                parameter.data = parameter.data.float()
+        resumed_step = step
+        if resumed_step > 0:
+            scheduler.step(resumed_step)
+        # Safe resume deliberately starts a fresh optimizer/scaler: no optimizer
+        # moments or RNG pickle state is restored or claimed.
+        print(f"safe checkpoint resume: step {resumed_step}; fresh optimizer", flush=True)
 
     log_path = Path(config.output_dir).expanduser() / "train-log.jsonl"
     log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -501,11 +497,14 @@ def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]
                         log_handle.flush()
                     if config.save_steps > 0 and global_step % config.save_steps == 0:
                         _save_adapter(
-                            model, processor, config, global_step,
+                            model,
+                            processor,
+                            config,
+                            global_step,
                             loss_sum / max(1, loss_count),
-                            state=_training_state(torch, optimizer, scheduler,
-                                                  scaler, global_step,
-                                                  float(loss_sum / max(1, loss_count))))
+                            base_tree_sha256=grant.model.tree_sha256,
+                            parent_run_id=grant.authorization.run_id,
+                        )
                     if config.max_steps > 0 and global_step >= config.max_steps:
                         stop = True
                         break
@@ -532,9 +531,15 @@ def run_sft_custom(config: TrainConfig, data_root: str | Path) -> dict[str, Any]
         global_step += 1
 
     final_loss = loss_sum / max(1, loss_count)
-    _save_adapter(model, processor, config, global_step, final_loss,
-                  state=_training_state(torch, optimizer, scheduler, scaler,
-                                        global_step, final_loss))
+    _save_adapter(
+        model,
+        processor,
+        config,
+        global_step,
+        final_loss,
+        base_tree_sha256=grant.model.tree_sha256,
+        parent_run_id=grant.authorization.run_id,
+    )
     elapsed = time.time() - started
     return {
         "output_dir": str(Path(config.output_dir).expanduser()),

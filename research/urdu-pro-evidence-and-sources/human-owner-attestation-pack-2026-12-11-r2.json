@@ -1,0 +1,566 @@
+{
+  "schema": "qalam-human-owner-attestation-pack/v2",
+  "date": "2026-12-11",
+  "task": "ATTESTATION-PACK",
+  "status": "CHECKLIST_READY_NEON_CONTRACT_PENDING_UNDERLYING_APPROVALS_PENDING",
+  "completion_claim": false,
+  "underlying_training_authorized": false,
+  "underlying_commit_authorized": false,
+  "owner_signature": null,
+  "purpose": "Give the human owner an exact, deduplicated decision checklist. This file is not an owner decision, legal opinion, signed registry, training card, run card, or commit approval.",
+  "evidence": {
+    "clean_room_owner_signoff_spec": {
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-owner-signoff-spec-2026-12-08.md",
+      "sha256": "42939aace8502a13172d78da15c6066036e7285db4309a05a510cb473e0d95db"
+    },
+    "owner_decision": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-decision-2026-12-08-r1.json",
+      "sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa"
+    },
+    "owner_delegation_r1": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r1.json",
+      "sha256": "85fd9be7e6d11931acffdc1afe29e8a0cd9e409fb9fe0c03e36dbc2ccc94ab0c"
+    },
+    "owner_delegation_r2": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-delegation-2026-12-08-r2.json",
+      "sha256": "6b969f3c91adba82579471e4d2b836651c990784ad316b05dcb1a4da8d3220e5"
+    },
+    "font_license_evidence": {
+      "path": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json",
+      "sha256": "a130ada671bafb45ea95d48afd25c105e8abd93ac1705d5bf4766f4a4f54cf62"
+    },
+    "font_registry_candidate": {
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-font-registry-candidate-2026-12-08.json",
+      "sha256": "fecaeab48cc515c43bcd4c4eb9ddd1f8f3d78e2771b6a78fa481ceca659c274c"
+    },
+    "common_voice_proposal": {
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-text-source-proposal-common-voice-ur-2026-12-09-r1.json",
+      "sha256": "cf9505e856ecd1a36319850f802cb1f6e480565716c88f3ae84af1f23cc0daa3"
+    },
+    "tota_kahani_proposal": {
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-pd-print-source-proposal-tota-kahani-2026-12-09-r1.json",
+      "sha256": "2fb4a1c4e88e0c95ec9300a5d13a411535d624e34fa015f34e33b5ba1c2ababe"
+    },
+    "tota_kahani_review": {
+      "path": "research/urdu-pro-evidence-and-sources/clean-room-pd-print-source-review-tota-kahani-2026-12-09-r2.json",
+      "sha256": "d7a57d42de657e49cf188710d2fcd1acab91cd098fab9250cf7e7d8df8b58716"
+    },
+    "runtime_closure": {
+      "path": "research/urdu-pro-evidence-and-sources/runtime-training-enforcement-closure-2026-12-10.md",
+      "sha256": "f718bc3e5bbc94be5d3d610437a2a9064033cb5dd2e06a93a9632824a86d021b"
+    },
+    "worktree_inventory": {
+      "path": "research/urdu-pro-evidence-and-sources/worktree-scope-inventory-2026-12-11-r1.json",
+      "sha256": "a30302e72779fee248d9d6b93ec5ed51aec93fbe444f55c2f1adcba75dcd8e43"
+    },
+    "owner_operating_policy": {
+      "path": "research/urdu-pro-evidence-and-sources/owner-operating-policy-2026-12-07.json",
+      "sha256": "981b047b4cbac14426bd3aac0867004a68b76daccc2d6e1879a8d9651cf73289",
+      "role": "Controlling revision at decision time; later CAP-004-only revisions do not broaden comparator or training authority."
+    }
+  },
+  "already_answered_do_not_reask": [
+    {
+      "id": "A",
+      "decision": "The three BASE-* comparators are approved for black-box OCR comparison only.",
+      "limits": "Artifact-scoped black-box comparison only; not cohort, serving-configuration, training, initialization, fine-tuning, replay, repair, pseudo-labels, distillation, restricted logit capture, error-driven harvesting, official_validation, model selection, certification, release, publication, or unified PASS. Every gate manifest remains unready until its exact cohort/config is separately frozen."
+    },
+    {
+      "id": "B",
+      "decision": "print-val-select-3709 is approved for troubleshooting/diagnostics only.",
+      "limits": "Selection-coupled diagnostic_dev only. A fresh immutable NON-CERTIFYING/NON-REPRODUCTION card and full UID/image/source/config/checkpoint guards are mandatory; no training, official validation, scoring, logit_capture, selection, certification, interpretation, or locked-test read. Z0 historical-reproduction blocker and Z1/Z3/Z4 interpretation kills remain inherited."
+    },
+    {
+      "id": "C",
+      "decision": "Apache-2.0 applies to Qalam original code only.",
+      "limits": "Third-party datasets/fonts/weights retain their licences; restricted Pro/UTRNet descendants are not renamed or relicensed; future clean-room weights licence remains undecided. Until rights clearance, no OS/open-source/Open Source AI/OSAID/production/SOTA claim and no implication of training-data redistribution rights."
+    },
+    {
+      "id": "D",
+      "decision": "Supplying a signed registry digest was rejected because no verified signed digest exists.",
+      "limits": "The font registry remains PENDING/UNSIGNED and byte-stable. Schema-required pending timestamps and package target_license are not font approvals or relicensing. No font or real training asset is approved; no digest or signature is fabricated."
+    },
+    {
+      "id": "DELEGATIONS",
+      "decision": "The delegated source map/Print-Pro diagnostic choices and the single interrupted r2 capture are already decided and preserved.",
+      "limits": "No resume, clobber, synthetic completion, automatic r3, scoring, logit_capture, training, certification, or new external action.",
+      "source_locators": [
+        {
+          "record": "owner-delegation-2026-12-08-r1.json",
+          "paths": [
+            "$.choices.source_map_and_tree",
+            "$.choices.print_pro_artifact",
+            "$.capture_contract",
+            "$.unchanged_prohibitions"
+          ],
+          "scope": "Fixed source map/tree, two diagnostic arms, capture contract and r1 limits."
+        },
+        {
+          "record": "owner-delegation-2026-12-08-r2.json",
+          "paths": [
+            "$.owner_instruction",
+            "$.capture_contract",
+            "$.unchanged_prohibitions"
+          ],
+          "scope": "One fresh non-resume r2 only; no change to source/model/serving/scoring/permission choices."
+        }
+      ]
+    },
+    {
+      "id": "FIXED_PROHIBITIONS",
+      "decision": "Locked tests, Kaggle actions, commit/push, publication, evidence deletion, unauthorized fresh inference/capture, EV-002 rerun, and certification remain prohibited without new explicit human-owner authorization.",
+      "limits": "Numeric policy and restricted-model quarantines are unchanged. No commercial/SOTA or pre-clearance OS/open-source/OSAID/production claim; no schedule mutation except the separately authorized migration to the current thread."
+    }
+  ],
+  "pending_decisions": [
+    {
+      "id": "ATT-FONT-001",
+      "subject": "FONT-NOTO-NASTALIQ",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "98a4787f34eb6fde57fb9a1121a8f216301196ab0da98ea110cad581be8abbcd",
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Resolve variable-font instancing policy and NOTICE text",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-002",
+      "subject": "FONT-GULZAR",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "246337973ac64e8b70fe611405dcf32a395a8885c4497dc45dbc4975d3ac0831",
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Resolve variable-font instancing policy and NOTICE text",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-003",
+      "subject": "FONT-AMIRI",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7",
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Resolve variable-font instancing policy and NOTICE text",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-004",
+      "subject": "FONT-SCHEHERAZADE",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "794bac8dc9e83d1d620bc471ea694f5f31d0965ce8006490a79dfc51a2d283b3",
+      "reserved_font_names": [
+        "Scheherazade",
+        "SIL"
+      ],
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Written Reserved Font Name and derivative/instancing policy",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-005",
+      "subject": "FONT-LATEEF",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "fcbd9e0227a4d7238880defa5fd74c012d69351150709e559a8577446145c2fc",
+      "reserved_font_names": [
+        "Lateef",
+        "SIL"
+      ],
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Written Reserved Font Name and derivative/instancing policy",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-006",
+      "subject": "FONT-NOTO-NASKH",
+      "current_status": "PENDING_UNSIGNED",
+      "font_sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f",
+      "allowed_responses": [
+        "approve_render_only",
+        "reject",
+        "defer"
+      ],
+      "required_before_approval": [
+        "Individual licence/hash/notice review and owner attestation for the exact bytes",
+        "Resolve variable-font instancing policy and NOTICE text",
+        "Resolve inherits_utrnet_vocabulary=null with evidence",
+        "Sign the exact registry entry with the owner's real key"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests and every unrelated owner-locked action"
+      ]
+    },
+    {
+      "id": "ATT-FONT-POLICY-001",
+      "subject": "Shared font policy and registry scope",
+      "current_status": "PENDING",
+      "allowed_responses": [
+        "define_policy_and_sign",
+        "reject",
+        "defer"
+      ],
+      "exact_decision": "For each approved font, define the exact rendering-only generation scope, NOTICE/attribution, variable-instance/derivative policy, unused-font disposition, and signed registry entry. Do not use batch approval as a substitute for the six individual decisions.",
+      "conservative_recommendation": "Keep all six deferred until the per-font notices, RFN/instancing questions, and vocabulary attestations are resolved. Do not select a preferred subset on the owner's behalf.",
+      "still_blocked_after_approval": [
+        "Rendering until a separate generation/rendering card",
+        "Training until a cleared text stratum and separate training card",
+        "Locked tests"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-TEXT-CV-001",
+      "subject": "Common Voice Urdu sentence-collector text",
+      "current_status": "PENDING_SOURCE_ATTESTATION_OWNER_APPROVAL_REQUIRED",
+      "allowed_responses": [
+        "authorize_metadata_only_mdc_provenance_review",
+        "reject_source",
+        "defer"
+      ],
+      "conservative_recommendation": "Park the source. If pursued, authorize only a metadata-only canonical Mozilla Data Collective per-row provenance review; reject it if authoritative per-row CC0/public-domain citations are unavailable.",
+      "required_before_registry_eligibility": [
+        "Canonical per-row source/citation provenance for every retained row",
+        "Pinned terms/guideline evidence or explicit owner waiver",
+        "Source-history and mixed-origin/contamination resolution",
+        "Approved-manifest-only dev/val disjointness with zero locked-test reads",
+        "Explicit owner legal signoff on the exact asset and evidence digest",
+        "Valid signed registry entry"
+      ],
+      "still_blocked_after_approval": [
+        "Corpus ingestion or persistence",
+        "Rendering/generation card execution",
+        "Training card execution",
+        "Audio/TSVs/Wikipedia/bulk imports",
+        "Locked tests"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-PRINT-TOTA-001",
+      "subject": "Tota Kahani Robarts print candidate",
+      "current_status": "AUTOMATED_TRIAGE_BLOCKED_OWNER_VISUAL_AND_LEGAL_REVIEW_REQUIRED",
+      "allowed_responses": [
+        "replace_candidate",
+        "authorize_custodian_clearance_path",
+        "defer"
+      ],
+      "conservative_recommendation": "Prefer replacement with a source whose custodian reuse terms are explicit. No custodian contact, page fetch, visual review, or content persistence is authorized by this checklist.",
+      "required_if_retained_in_order": [
+        "Custodian/institutional reuse verification with separate authorization for any contact",
+        "Owner-authorized visual imprint review of the exact identified leaves",
+        "Jurisdiction and edition/apparatus/digitization/OCR derivative rights review",
+        "Human ground-truth transcription or complete human correction plus orthography review",
+        "Non-body-page and RTL line audit plus approved-manifest-only overlap check",
+        "Explicit owner legal signoff and signed registry entry",
+        "Generation/correction card and separate training card"
+      ],
+      "unchanged_prohibitions": [
+        "Uncorrected machine OCR as labels or rendering text",
+        "Real-scan or synthetic pathway execution before all gates",
+        "Locked tests"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-TRUST-001",
+      "subject": "Production Ed25519 trust root and ledger identity",
+      "current_status": "NOT_PROVISIONED",
+      "allowed_responses": [
+        "provision_public_trust_and_ledger",
+        "defer"
+      ],
+      "exact_owner_artifacts": [
+        "Owner-created public Ed25519 key and fingerprint; no private key/seed/passphrase in chat, repository, logs, or prompts",
+        "Concrete ledger ID and owner-pinned TTL/skew/release-floor policy",
+        "Trust document installed out-of-band at the fixed per-user path with 0700 parent and 0600 file",
+        "Matching production ledger outside the workspace with canonical metadata, lock, claims directory, and owner-controlled permissions"
+      ],
+      "agent_prohibitions": [
+        "No agent-generated production keypair",
+        "No fabricated trust document",
+        "No ledger reset by output deletion",
+        "No production ledger creation in this checklist"
+      ],
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-ASSET-REG-001",
+      "subject": "Signed permissive asset allowlist, registry, and generation/correction cards",
+      "current_status": "PENDING_UNSIGNED",
+      "allowed_responses": [
+        "sign_exact_artifacts",
+        "reject",
+        "defer"
+      ],
+      "exact_owner_artifacts": [
+        "Versioned allowlist enumerating every approved asset and ancestor with exact source/licence/hash evidence",
+        "Owner signatures over the allowlist, registry, generation card, correction card, and per-asset negative attestations",
+        "Only permitted data/font/code licence classes from the owner signoff specification; NC/ND/ShareAlike/ODbL/restricted ancestry remains denied",
+        "Signed rendering/shaping/tokenizer/background/LM/code provenance as applicable"
+      ],
+      "effect": "Signing creates evidence for later runtime verification; it does not execute rendering, ingestion, training, or a new run.",
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-BASE-001",
+      "subject": "Initialization and approved ancestor/base tree",
+      "current_status": "NOT_APPROVED_OR_MATERIALIZED",
+      "allowed_responses": [
+        "random_initialization",
+        "approve_exact_permissive_pretrained_base",
+        "defer"
+      ],
+      "conservative_recommendation": "Prefer random initialization when technically viable; otherwise approve only a fully audited permissive ancestor set and exact local base tree digest.",
+      "required_artifacts": [
+        "Signed init choice",
+        "Complete ancestor registry",
+        "Exact model/revision/tree digest",
+        "Approved local same-byte materialization"
+      ],
+      "unchanged_rule": "Black-box BASE-* comparator approval is not initialization approval; restricted Pro/UTRNet ancestry remains denied.",
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-TRAIN-CARD-001",
+      "subject": "Separate clean-room training card",
+      "current_status": "NOT_PREREGISTERED",
+      "allowed_responses": [
+        "approve_preregistration_when_prerequisites_met",
+        "reject",
+        "defer"
+      ],
+      "required_after_asset_and_base_gates": [
+        "Kimi pre-registers an immutable card binding registry digest, architecture, initialization, seed, hyperparameters, compute/stop criteria, output paths, and evaluation restrictions",
+        "Owner signs the exact card and a new run ID/nonce for each launch or retry",
+        "Neon acceptance of the ready-to-launch evidence pack"
+      ],
+      "unchanged_rule": "No conversational approval, asset approval, or trust provisioning alone authorizes a training launch. Locked tests remain prohibited.",
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    },
+    {
+      "id": "ATT-WEIGHT-LIC-001",
+      "subject": "Future clean-room weights licence",
+      "current_status": "NOT_DECIDED",
+      "allowed_responses": [
+        "Apache-2.0",
+        "MIT",
+        "defer"
+      ],
+      "effect": "Required before any weight release or permissive claim; not a substitute for asset/training approval and not required to alter current quarantine.",
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false,
+      "required_artifacts": [
+        "Explicit human-owner licence decision for the exact future clean-room weights artifact",
+        "Rights-clearance evidence for every contributing asset/ancestor",
+        "Exact attribution and NOTICE obligations before any release claim"
+      ],
+      "still_blocked_after_decision": [
+        "No release until the exact weights exist and all rights/training/evaluation gates pass",
+        "No asset approval, training launch, certification, commit, or external publication follows from this licence choice alone"
+      ]
+    },
+    {
+      "id": "ATT-COMMIT-001",
+      "subject": "Commit/push authorization",
+      "current_status": "PROHIBITED",
+      "allowed_responses": [
+        "authorize_scoped_commit_only_after_gates",
+        "reject",
+        "defer"
+      ],
+      "required_before_any_commit": [
+        "Explicit human-owner authorization with timestamp and exact scope; Neon cannot substitute for the human owner",
+        "Neon ACCEPT for WORKTREE-AUDIT and every code/policy change group included in the proposed commit",
+        "Fresh path-excluded inventory with zero staged files before the deliberate staging step and zero unmapped paths",
+        "Explicit per-path staging only; never git add -A or broad data/log pathspecs",
+        "Zero data/ or logs/ paths staged and WT-001 disposition resolved without incidental ignore edits",
+        "Secret/escape-hatch scan and full verify after final edits; named semantic reviews for AGENTS.md, scripts/verify.sh, training and packaging changes",
+        "EV-002, POL-003, CAP-004 r1/r2, restricted quarantines, numeric policy, and Neon-owned control files unchanged"
+      ],
+      "current_action": "No staging, commit, push, or commit message is authorized or prepared.",
+      "default_response": "defer",
+      "owner_response": null,
+      "response_origin": "agent_default_pending",
+      "owner_response_recorded": false
+    }
+  ],
+  "unsigned_owner_response_template": {
+    "decision_defaults": "Every ATT-* default_response is defer, owner_response is null, owner_response_recorded is false, and response_origin is agent_default_pending until the human owner responds through an authorized channel.",
+    "owner_public_key_fingerprint": null,
+    "owner_signed_at": null,
+    "owner_signature": null,
+    "private_material_requested": false
+  },
+  "ordered_human_action_path": [
+    "Resolve individual asset/font/source decisions and legal provenance before any registry promotion.",
+    "Install only the public trust document and matching ledger identity out-of-band; never supply private material to the agent.",
+    "Kimi prepares exact registry/generation/correction/base/training artifacts for owner review without executing them.",
+    "Owner signs exact artifacts offline and supplies signatures/public verification material only.",
+    "Neon reviews deterministic evidence packs and issues ACCEPT or defects; underlying owner approvals remain distinct from Neon review.",
+    "Only after every prerequisite matches may a separate signed run/training card be considered; locked tests and external actions stay locked.",
+    "Commit requires a separate explicit human-owner decision after the scoped audit and all relevant Neon verdicts."
+  ],
+  "attestation_pack_acceptance_criteria": [
+    "All cited evidence hashes independently match and already-answered A/B/C/D/delegation decisions are not re-asked.",
+    "Every pending decision has a unique ID, exact allowed response, agent default defer, null/unrecorded owner response, applicable required artifacts or prerequisites, and explicit remaining blocks directly or through the stated shared gates.",
+    "No owner response is inferred from an agent default; answered A/B/C/D limits, policy revision evidence, delegation source locators, fixed prohibitions, and locked-test scope are preserved without compression that broadens authority.",
+    "No font subset, legal clearance, owner signature, trust root, production ledger, or commit approval is fabricated or selected by the agent.",
+    "No private key, corpus text, page image, real asset content, data/ or logs/ content is included or accessed.",
+    "Human-owner authorization is distinguished from Neon review; neither can substitute for the other where both are required.",
+    "The pack itself may be accepted as a checklist only; underlying training/rendering/inference/commit approval remains false and no owner-locked action occurred."
+  ],
+  "delegated_research": [
+    {
+      "client_request_id": "attestation-assets-r1",
+      "scope": "Fonts, Common Voice Urdu, Tota Kahani",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "max",
+      "runtime_mode": "full-access"
+    },
+    {
+      "client_request_id": "attestation-trust-commit-r1",
+      "scope": "Existing owner decisions, trust/signing/base/ledger, commit gates",
+      "model": "deepseek-v4.1-flash",
+      "reasoning_effort": "max",
+      "runtime_mode": "full-access"
+    }
+  ],
+  "consolidated_r2_review": {
+    "client_request_id": "closure-research-r2-consolidated-review",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max",
+    "runtime_mode": "full-access",
+    "final_findings_resolved": "Added explicit official_validation to A, scoring/logit_capture to B and delegations, and no-rename to C. Null owner responses and all other r2 controls were independently confirmed."
+  },
+  "kimi_review_changes": [
+    "Removed worker-recommended font subset selection; all individual choices remain with the owner.",
+    "Required explicit human-owner commit authorization; Neon cannot authorize commit on the owner's behalf.",
+    "Separated checklist acceptance from underlying asset, training, and commit approvals.",
+    "R2 replaces apparent owner defer responses with null owner responses plus explicit agent defaults and response provenance.",
+    "Restores complete comparator/cohort/code-licence/registry limits, controlling policy evidence, delegation locators, evidence-deletion and claim restrictions, and explicit locked-test scope.",
+    "Adds per-font remaining blocks and concrete weights-licence prerequisites; removes mutable TEST_RESULTS from the evidence map to avoid circular evidence."
+  ],
+  "revision": 2,
+  "supersedes": {
+    "path": "research/urdu-pro-evidence-and-sources/human-owner-attestation-pack-2026-12-11-r1.json",
+    "sha256": "bc3e97b29f808b64ff5c70acc46069864475fefd19cced68b9c2e835603192fb"
+  },
+  "locked_test_scope": "Locked-test authorization is deliberately not offered as a checklist choice. Locked-test reads remain NOT AUTHORIZED and no unlock is requested.",
+  "independent_readiness_review": {
+    "client_request_id": "worktree-attestation-readiness-r1",
+    "model": "deepseek-v4.1-flash",
+    "reasoning_effort": "max",
+    "runtime_mode": "full-access",
+    "result": "Substantive r2 corrections required; no fabricated approval or high-severity contradiction found."
+  }
+}

@@ -40,7 +40,12 @@ import torch
 from PIL import Image
 from torch import nn
 
-from qalam_ocr.engine.hrnet_ctc import HrnetCtcRecogniser, build_charset, decode_greedy
+from qalam_ocr.engine.hrnet_ctc import (
+    HrnetCtcRecogniser,
+    build_charset,
+    charset_extras,
+    decode_greedy,
+)
 
 IMG_H = 32
 VAL_STRIDE = 50          # stream rows with index % VAL_STRIDE == 0 are held out
@@ -76,6 +81,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--backbone", choices=BACKBONES, default=DEFAULT_BACKBONE)
     parser.add_argument("--accum", type=int, default=1, help="gradient accumulation micro-batches")
     parser.add_argument("--imgW", type=int, default=800, help="padded line width in pixels")
+    parser.add_argument("--imgH", dest="imgH", type=int, default=IMG_H,
+                        help="line height in pixels (multiple of 32; default 32)")
     parser.add_argument("--lr", type=float, default=5e-4)
     parser.add_argument("--subset", type=int, default=0,
                         help="stop after this many training rows (0 = whole stream)")
@@ -83,11 +90,27 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--log", default="owned_pretrain.log", help="appended run log")
     parser.add_argument("--val-every", dest="val_every", type=int, default=1000)
     parser.add_argument("--val-size", dest="val_size", type=int, default=200)
+    parser.add_argument("--val-skip", dest="val_skip", type=int, default=1,
+                        help="keep every Nth every-50th-row holdout line (stream index %% (50*N) == 0)")
+    parser.add_argument("--shuffle", choices=("stream", "global"), default="stream",
+                        help="stream: 1024-row reservoir in file order; global: resample all "
+                             "local parquet rows each pass across font blocks")
     parser.add_argument("--max-hours", dest="max_hours", type=float, default=0.0,
                         help="wall-clock budget; 0 = no limit")
     parser.add_argument("--device", default="auto", help="auto, cpu or cuda")
     parser.add_argument("--data", default=DEFAULT_DATA,
                         help="HF dataset name, or local parquet file/dir/glob")
+    parser.add_argument("--charset-extra-file", dest="charset_extra_file", type=Path,
+                        default=None,
+                        help="UTF-8 file of extra single-character classes appended to build_charset()")
+    parser.add_argument("--init", type=Path, default=None,
+                        help="clean-room checkpoint to warm-start from; its charset must prefix the "
+                             "target charset, and the head is expanded for appended classes")
+    parser.add_argument("--exclude-text-file", dest="exclude_text_file", type=Path, default=None,
+                        help="UTF-8 file of one stripped reference text per line; every training "
+                             "row whose stripped text matches is excluded (for text-disjoint dev)")
+    parser.add_argument("--digit-oversample", dest="digit_oversample", type=int, default=1,
+                        help="repeat training rows containing a digit N times (1 = unchanged)")
     parser.add_argument("--config", default="nastaliq")
     parser.add_argument("--smoke", action="store_true",
                         help="2 steps on 32 random images, one decode; no network or GPU")
@@ -99,6 +122,23 @@ def log(path: Path | None, message: str) -> None:
     if path is not None:
         with path.open("a", encoding="utf-8") as handle:
             handle.write(message + "\n")
+
+
+def load_charset(extra_file: Path | None) -> list[str]:
+    """Return build_charset() plus non-whitespace characters from extra_file, if given."""
+    if extra_file is None:
+        return build_charset()
+    text = extra_file.read_text(encoding="utf-8").lstrip("\ufeff")
+    extras = [ch for ch in text if not ch.isspace()]
+    return build_charset(extras)
+
+
+def load_excluded_texts(path: Path | None) -> set[str]:
+    """Return stripped reference texts whose training rows must be excluded."""
+    if path is None:
+        return set()
+    return {line.strip() for line in path.read_text(encoding="utf-8-sig").splitlines()
+            if line.strip()}
 
 
 # ---- data -------------------------------------------------------------------
@@ -175,6 +215,28 @@ def _hf_rows(name: str, config: str) -> Iterator[tuple[Any, str]]:
         yield row["image"], row["text"]
 
 
+def _local_records(data: str, config: str) -> list[tuple[int, Any, str]] | None:
+    """Materialize local parquet rows as (original stream index, image, text)."""
+    files = _local_files(data, config)
+    if files is None:
+        return None
+    import pyarrow.parquet as pq
+
+    records: list[tuple[int, Any, str]] = []
+    idx = 0
+    for file in files:
+        handle = pq.ParquetFile(file)
+        for batch in handle.iter_batches(batch_size=256, columns=["image", "text"]):
+            images = batch.column("image").to_pylist()
+            texts = batch.column("text").to_pylist()
+            for image, text in zip(images, texts, strict=True):
+                if isinstance(image, dict) and image.get("bytes") is not None:
+                    image = image["bytes"]
+                records.append((idx, image, text))
+                idx += 1
+    return records
+
+
 def raw_rows(data: str, config: str) -> Iterator[tuple[Any, str]]:
     files = _local_files(data, config)
     if files is not None:
@@ -191,7 +253,9 @@ def load_validation(args: argparse.Namespace, index: dict[str, int]) -> list[Sam
     for idx, (image, text) in enumerate(raw_rows(args.data, args.config)):
         if idx % VAL_STRIDE:
             continue
-        sample = make_sample(image, text, args.imgW, index)
+        if (idx // VAL_STRIDE) % args.val_skip:
+            continue
+        sample = make_sample(image, text, args.imgW, index, args.imgH)
         if sample is not None:
             val.append(sample)
         if len(val) >= args.val_size:
@@ -214,18 +278,37 @@ def shuffled(rows: Iterable[Sample], buffer: int, rng: random.Random) -> Iterato
 
 def train_samples(args: argparse.Namespace, index: dict[str, int]) -> Iterator[Sample]:
     rng = random.Random(SEED)
+    order_rng = random.Random(SEED)
+    records = _local_records(args.data, args.config) if args.shuffle == "global" else None
+    if args.shuffle == "global" and records is None:
+        raise RuntimeError("--shuffle global requires a local parquet --data file, dir or glob")
+    excluded = load_excluded_texts(args.exclude_text_file)
+    factor = max(1, int(args.digit_oversample))
 
     def passes() -> Iterator[Sample]:
         while True:
             produced = 0
-            for idx, (image, text) in enumerate(raw_rows(args.data, args.config)):
+            if records is None:
+                source = (
+                    (idx, image, text)
+                    for idx, (image, text) in enumerate(raw_rows(args.data, args.config))
+                )
+            else:
+                order = list(range(len(records)))
+                order_rng.shuffle(order)
+                source = (records[i] for i in order)
+            for idx, image, text in source:
                 if idx % VAL_STRIDE == 0:
                     continue
-                sample = make_sample(image, text, args.imgW, index)
+                if excluded and str(text).strip() in excluded:
+                    continue
+                sample = make_sample(image, text, args.imgW, index, args.imgH)
                 if sample is None:
                     continue
-                produced += 1
-                yield sample
+                repeat = factor if factor > 1 and any(ch.isdigit() for ch in str(text)) else 1
+                for _ in range(repeat):
+                    produced += 1
+                    yield sample
             if produced == 0:
                 raise RuntimeError("no usable training rows in the stream")
 
@@ -304,12 +387,51 @@ def validate(model: nn.Module, val: list[Sample], charset: list[str], device: to
     return edits / max(total, 1)
 
 
+def warm_start_state(state: dict[str, torch.Tensor], old_classes: int,
+                     new_classes: int) -> dict[str, torch.Tensor]:
+    """Copy an init state dict and expand the CTC head for appended charset classes.
+
+    Shared head rows keep their learned weights and biases. New rows start at zero
+    weight with a bias one unit below the smallest existing bias, so they stay quiet
+    initially and are learned from gradients on rows that contain those characters.
+    """
+    if old_classes < 1 or new_classes < old_classes:
+        raise ValueError("invalid warm-start class counts")
+    weight = state.get("head.weight")
+    bias = state.get("head.bias")
+    if (weight is None or bias is None or weight.shape[0] != old_classes
+            or bias.shape[0] != old_classes):
+        raise ValueError("--init checkpoint head shape does not match its charset")
+    expanded = {key: value.detach().cpu().clone() for key, value in state.items()}
+    new_weight = torch.zeros(new_classes, weight.shape[1], dtype=weight.dtype)
+    new_weight[:old_classes] = weight
+    new_bias = torch.full((new_classes,), float(bias.min()) - 1.0, dtype=bias.dtype)
+    new_bias[:old_classes] = bias
+    expanded["head.weight"] = new_weight
+    expanded["head.bias"] = new_bias
+    return expanded
+
+
+def load_init_state(path: Path, charset: list[str], backbone: str) -> dict[str, torch.Tensor]:
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    init_charset = list(payload["charset"])
+    charset_extras(init_charset)
+    if len(init_charset) > len(charset) or charset[:len(init_charset)] != init_charset:
+        raise ValueError("--init checkpoint charset is not a prefix of the target charset")
+    if payload.get("backbone") != backbone:
+        raise ValueError(f"--init backbone {payload.get('backbone')!r} differs from {backbone!r}")
+    return warm_start_state(payload["model"], len(init_charset), len(charset))
+
+
 def save_checkpoint(path: Path, model: HrnetCtcRecogniser, charset: list[str], step: int,
-                    val_cer: float) -> None:
+                    val_cer: float, img_h: int = IMG_H, img_w: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     state = {k: v.detach().cpu() for k, v in model.state_dict().items()}
-    torch.save({"model": state, "charset": charset, "step": step, "val_cer": val_cer,
-                "backbone": model.backbone_name}, path)
+    payload = {"model": state, "charset": charset, "step": step, "val_cer": val_cer,
+               "backbone": model.backbone_name, "img_h": img_h}
+    if img_w is not None:
+        payload["img_w"] = img_w
+    torch.save(payload, path)
 
 
 def resolve_device(name: str) -> torch.device:
@@ -321,20 +443,26 @@ def resolve_device(name: str) -> torch.device:
 def train(args: argparse.Namespace) -> None:
     device = resolve_device(args.device)
     use_amp = device.type == "cuda"
-    charset = build_charset()
+    charset = load_charset(args.charset_extra_file)
     index = {ch: i for i, ch in enumerate(charset) if i > 0}
     log_path = Path(args.log)
     out_path = Path(args.out)
     log(log_path, f"start data={args.data} config={args.config} device={device} "
                   f"backbone={args.backbone} steps={args.steps} batch={args.batch} accum={args.accum} "
-                  f"imgW={args.imgW} lr={args.lr} amp={use_amp}")
+                  f"imgW={args.imgW} imgH={args.imgH} lr={args.lr} amp={use_amp} "
+                  f"charset_classes={len(charset)} digit_oversample={args.digit_oversample} "
+                  f"exclude_text_file={args.exclude_text_file or '-'}")
 
     val = load_validation(args, index)
     if not val:
         raise RuntimeError("held-out validation slice is empty; check --data and --config")
     log(log_path, f"validation lines={len(val)}")
 
-    model = HrnetCtcRecogniser(len(charset), pretrained=False, backbone=args.backbone).to(device)
+    model = HrnetCtcRecogniser(len(charset), pretrained=False, backbone=args.backbone)
+    if args.init is not None:
+        model.load_state_dict(load_init_state(args.init, charset, args.backbone), strict=True)
+        log(log_path, f"warm-start init={args.init} init_classes verified classes={len(charset)}")
+    model = model.to(device)
     model.train()
     ctc = nn.CTCLoss(blank=0, zero_infinity=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
@@ -357,7 +485,8 @@ def train(args: argparse.Namespace) -> None:
         improved = cer < best
         if improved:
             best, best_step = cer, at
-            save_checkpoint(out_path, model, charset, at, cer)
+            save_checkpoint(out_path, model, charset, at, cer,
+                            img_h=args.imgH, img_w=args.imgW)
         log(log_path, f"val step={at} line_cer={cer:.4f} best={best:.4f}@{best_step}"
                       f"{' saved' if improved else ''}")
 
@@ -450,6 +579,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.batch = resolve_batch(args.batch, args.backbone)
     if args.accum < 1 or args.batch < 1 or args.steps < 1:
         raise SystemExit("--batch, --accum and --steps must be >= 1")
+    if args.val_skip < 1 or args.val_size < 1:
+        raise SystemExit("--val-skip and --val-size must be >= 1")
+    if args.imgH < 1 or args.imgH % 32:
+        raise SystemExit("--imgH must be a positive multiple of 32")
+    if args.digit_oversample < 1:
+        raise SystemExit("--digit-oversample must be >= 1")
     train(args)
     return 0
 

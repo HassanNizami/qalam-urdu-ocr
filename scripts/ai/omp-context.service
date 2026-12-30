@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep omp custom endpoint context at 500k
+
+[Service]
+Type=oneshot
+ExecStart=%h/.agents/bin/omp-context

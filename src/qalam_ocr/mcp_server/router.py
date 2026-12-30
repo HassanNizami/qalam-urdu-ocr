@@ -51,6 +51,15 @@ NEWSPRINT_MAX_BACKGROUND = 170  # median grey level; low means dim or yellowed p
 
 DOCS_MIN_BACKGROUND = 200
 
+# Registry models to try for each router label, in order. The final fallback is
+# the first installed registry model so callers still get a working backend when
+# only one model is configured.
+_ROUTED_PREFERENCES = {
+    "newsprint": ("newsprint", "newspaper"),
+    "docs": ("docs", "print"),
+    "handwriting": ("handwriting", "docs"),
+}
+
 
 @dataclass(frozen=True)
 class _Analysis:
@@ -138,15 +147,19 @@ class Router:
         return float(min(1.0, max(0.0, scores[0] - scores[1])))
 
     def route_available(self, image: Image.Image) -> str:
-        """Routed model, or the first installed model when the routed one is missing.
+        """Routed model, a domain alias, or the first installed model.
 
-        Falls back to :data:`DEFAULT_MODEL` when no checkpoint is installed, which
-        leaves the single-model backend in charge as before.
+        The router label is tried first (``docs`` -> ``docs`` -> ``print``;
+        ``newsprint`` -> ``newsprint`` -> ``newspaper``; ``handwriting`` ->
+        ``handwriting`` -> ``docs``), then any installed model. Falls back to
+        :data:`DEFAULT_MODEL` when no checkpoint is installed, which leaves the
+        single-model backend in charge as before.
         """
         routed = self.route(image)
         installed = models.available()
-        if routed in installed:
-            return routed
+        for name in _ROUTED_PREFERENCES.get(routed, (routed,)):
+            if name in installed:
+                return name
         if installed:
             return next(iter(installed))
         return DEFAULT_MODEL

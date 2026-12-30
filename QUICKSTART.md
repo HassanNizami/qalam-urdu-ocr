@@ -35,13 +35,25 @@ a model, run `qalam-urdu-ocr --echo-backend`.
 
 ### Model names
 
-The `model` argument of the OCR tools (for example `urdu_ocr_image`) accepts three values:
+The `model` argument of the OCR tools (for example `urdu_ocr_image`) accepts:
 
 | name | what it is for | status |
 | --- | --- | --- |
-| `newsprint` (default) | Scanned newspaper pages. Served by the UTRNet checkpoint when `QALAM_UTRNET_CKPT` is set. | Works. Research checkpoint, CC BY-NC-SA 4.0. |
-| `docs` | Clean documents and renders. Set `QALAM_MODEL_DOCS` to its checkpoint. | Not installed yet. |
-| `auto` | Placeholder. Uses `docs` when installed, otherwise `newsprint`. No image classification yet. | Works as a fallback to `newsprint`. |
+| `newsprint` (default) | Scanned newspaper pages, research UTRNet checkpoint (`QALAM_UTRNET_CKPT` + `QALAM_UTRNET_REPO`). | Works. Research checkpoint, CC BY-NC-SA 4.0. |
+| `docs` | Clean documents and renders. Set `QALAM_MODEL_DOCS` to the owned HRNet+BiLSTM+CTC checkpoint. | Works when configured. |
+| `print` | Printed book/scan line crops (`QALAM_MODEL_PRINT`). | Owned specialist, uncertified. |
+| `handwriting` | Urdu handwriting line crops (`QALAM_MODEL_HANDWRITING`). | Owned specialist, uncertified. |
+| `newspaper` | Newspaper line crops (`QALAM_MODEL_NEWSPAPER`). | Owned specialist, uncertified. |
+| `auto` | Heuristic image router: newspaper pages -> `newsprint`/`newspaper`, clean documents -> `docs`/`print`, wide sparse strips -> `handwriting`/`docs`; falls back to an installed model. | Works; returns `routed_by=router|fallback`. |
+
+`urdu_models` lists every registered model with its purpose, licence, env var,
+resolved path and whether it is installed. Set `QALAM_MODELS_DIR` to a directory
+holding the standard filenames (`qalam-os-docs.pt`, `qalam-1-print-v5-replay-70m.pt`,
+`qalam-2-handwriting-v2-70m.pt`, `qalam-3-newspaper-70m.pt`) to configure the owned
+models in one variable; per-model `QALAM_MODEL_*` variables override it. The owned
+models (`docs`, `print`, `handwriting`, `newspaper`) use adaptive line width up to
+`QALAM_OWNED_MAXW` (default 800) with minimum width `QALAM_OWNED_IMGW` (default 160)
+and read checkpoint `img_h`/`img_w` metadata when present.
 
 ## 3. Minimal Python client
 

@@ -11,6 +11,7 @@ from .backend import (
     TransformersBackend,
     build_backend,
 )
+from .owned_backend import OwnedBackend
 from .pipeline import (
     INSTRUCTIONS,
     OcrBlock,
@@ -27,6 +28,7 @@ __all__ = [
     "BackendUnavailable",
     "EchoBackend",
     "OcrBackend",
+    "OwnedBackend",
     "TransformersBackend",
     "build_backend",
     "INSTRUCTIONS",

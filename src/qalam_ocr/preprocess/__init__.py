@@ -24,7 +24,7 @@ from .layout_rtl import (
     merge_close,
     runs,
 )
-from .upscale import ensure_min_line_height, prepare_direct
+from .upscale import ensure_min_line_height, prepare_direct, should_deskew
 
 __all__ = [
     "deskew",
@@ -41,5 +41,6 @@ __all__ = [
     "runs",
     "ensure_min_line_height",
     "prepare_direct",
+    "should_deskew",
     "trim_dark_border",
 ]

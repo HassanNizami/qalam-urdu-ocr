@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pwd
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from .config import TrainConfig
 from .data import dataset_stats, validate_data_root
@@ -75,6 +77,22 @@ def build_parser() -> argparse.ArgumentParser:
         train.add_argument("--scaler-init-scale", type=float, default=None)
         train.add_argument("--dry-run", action="store_true",
                            help="validate records and print counts without loading a model")
+        train.add_argument("--authorization", default=None,
+                           help="canonical signed training authorization envelope")
+        train.add_argument("--run-id", default=None)
+        train.add_argument("--local-base", default=None,
+                           help="approved local no-symlink safetensors model tree")
+        train.add_argument("--initializer-asset-id", default=None)
+        train.add_argument("--asset-allowlist", default=None)
+        train.add_argument("--registry", default=None)
+        train.add_argument("--generation-card", default=None)
+        train.add_argument("--correction-card", default=None)
+        train.add_argument("--training-card", default=None)
+        train.add_argument("--preflight-result", default=None)
+        train.add_argument("--safe-resume", default=None,
+                           help="optional signed safetensors+JSON resume tree (custom SFT only)")
+        train.add_argument("--synth-root", default=None,
+                           help="optional os.pathsep synthetic-root declaration")
         train.set_defaults(handler=_cmd_train, command_name=name)
 
     return parser
@@ -100,6 +118,15 @@ def _cmd_check(args: argparse.Namespace) -> int:
 
 
 def _cmd_train(args: argparse.Namespace) -> int:
+    required = (
+        'authorization', 'run_id', 'local_base', 'initializer_asset_id',
+        'asset_allowlist', 'registry', 'generation_card', 'correction_card',
+        'training_card', 'preflight_result',
+    )
+    if not args.dry_run:
+        missing = [name for name in required if getattr(args, name, None) is None]
+        if missing:
+            raise ValueError('signed training inputs required: ' + ', '.join(missing))
     root = _data_root(args)
     config = TrainConfig.from_json(args.config) if args.config else TrainConfig()
     config = TrainConfig.from_args(args, base=config)
@@ -111,14 +138,36 @@ def _cmd_train(args: argparse.Namespace) -> int:
         run_dry(config, root)
         return 0
 
+    from qalam_train_guard.runtime import GateRequest, authorize_training
+
+    request = GateRequest(
+        config=config.to_dict(),
+        stage=args.command_name,
+        data_root=root,
+        local_base=args.local_base,
+        authorization=args.authorization,
+        run_id=args.run_id,
+        initializer_asset_id=args.initializer_asset_id,
+        asset_allowlist=args.asset_allowlist,
+        registry=args.registry,
+        generation_card=args.generation_card,
+        correction_card=args.correction_card,
+        training_card=args.training_card,
+        preflight_result=args.preflight_result,
+        base_dir=str(Path.cwd()),
+        home_dir=pwd.getpwuid(os.getuid()).pw_dir,
+        synth_root=args.synth_root,
+        safe_resume=args.safe_resume,
+    )
+    grant = authorize_training(request)
     if args.command_name == "grpo":
         from .grpo import run_grpo
 
-        summary = run_grpo(config, root)
+        summary = run_grpo(config, root, grant=grant)
     else:
         from .sft import run_sft
 
-        summary = run_sft(config, root)
+        summary = run_sft(config, root, grant=grant)
     print(json.dumps(summary, ensure_ascii=False, indent=2, default=str))
     return 0
 

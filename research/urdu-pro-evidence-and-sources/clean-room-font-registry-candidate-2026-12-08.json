@@ -1,0 +1,537 @@
+{
+  "schema_version": "qalam-clean-room-registry/1",
+  "registry_id": "clean-room-candidate-fonts-2026-12-08-r1",
+  "generated_utc": "2026-12-07T22:05:04Z",
+  "allowlist_version": "cleanroom-allowlist-2026-12-07",
+  "target_license": "Apache-2.0",
+  "assets": [
+    {
+      "asset_id": "FONT-NOTO-NASTALIQ",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notonastaliqurdu/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "NotoNastaliqUrdu[wght].ttf",
+        "sha256": "98a4787f34eb6fde57fb9a1121a8f216301196ab0da98ea110cad581be8abbcd"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:e90279e3fb2003c4d54f8685e25274bd7838b1b21c891520d71dbdb1d4a98907"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/0/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-NOTO-NASTALIQ"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    },
+    {
+      "asset_id": "FONT-GULZAR",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/gulzar/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "Gulzar-Regular.ttf",
+        "sha256": "246337973ac64e8b70fe611405dcf32a395a8885c4497dc45dbc4975d3ac0831"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:42d665be2bd66ea6445e0a37cb6f80eb4ac10d56cd0503efa0c6d6d6ebe86de2"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/1/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-GULZAR"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    },
+    {
+      "asset_id": "FONT-AMIRI",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "Amiri-Regular.ttf",
+        "sha256": "ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:72de68e5954f4fdd24702292ef5a32f003ca960ec9330dc86e5eefb5dffb9b22"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/2/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-AMIRI"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    },
+    {
+      "asset_id": "FONT-SCHEHERAZADE",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/scheherazadenew/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "ScheherazadeNew-Regular.ttf",
+        "sha256": "794bac8dc9e83d1d620bc471ea694f5f31d0965ce8006490a79dfc51a2d283b3"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:5b9fd21ce2377fc542debebd9edfe1c48f2d3525e78a2a8abdba4a0ec3280163"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/3/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-SCHEHERAZADE"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    },
+    {
+      "asset_id": "FONT-LATEEF",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/lateef/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "Lateef-Regular.ttf",
+        "sha256": "fcbd9e0227a4d7238880defa5fd74c012d69351150709e559a8577446145c2fc"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:63fbda065921d34b9421154fbdeba09075efa2405a5bcb32fbbcfd0aeea892c9"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/4/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-LATEEF"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    },
+    {
+      "asset_id": "FONT-NOTO-NASKH",
+      "asset_class": "rendering_font",
+      "intended_use": "rendering",
+      "canonical_source": {
+        "source_id": "google-fonts@4662aa00aa3cbe69de11428b65ead922c2ab9683",
+        "uri": "https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/notonaskharabic/OFL.txt",
+        "snapshot_sha256": "f2f31ec88150e543d41cd9d53a26523c16834e066cf699590e7979c1a319dcbf",
+        "source_collection_id": "google-fonts-ofl",
+        "retrieved_utc": "2026-12-07T22:05:04Z"
+      },
+      "local": {
+        "path": "NotoNaskhArabic[wght].ttf",
+        "sha256": "67b5a525a661b607971fbd3f96a81b89d3a768e74534fca84f18ac97e6fab72f"
+      },
+      "license": {
+        "license_id": "OFL-1.1",
+        "evidence_refs": [
+          "sha256:a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af"
+        ],
+        "rights": {
+          "commercial_use": true,
+          "redistribution": true,
+          "training_use": true,
+          "derivative_works": true
+        },
+        "prohibitions": {
+          "noncommercial": false,
+          "no_derivatives": false,
+          "share_alike": false
+        },
+        "attribution_text": null,
+        "usage_scope": "render_only",
+        "notice_ref": "research/urdu-pro-evidence-and-sources/google-fonts-license-evidence-2026-12-08.json#/assets/5/license",
+        "pd_jurisdiction": null,
+        "pd_basis": null
+      },
+      "provenance": {
+        "parents": [],
+        "ancestors": [],
+        "source_collection_id": "google-fonts-ofl",
+        "collection_id": null,
+        "split": null,
+        "transcript_ref": null,
+        "label_origin": null,
+        "source_chain": null,
+        "generator": null,
+        "text_source_asset_ids": null,
+        "font_asset_ids": null,
+        "shaping_renderer_asset_id": null,
+        "code_asset_ids": null,
+        "init_type": null,
+        "training_data_ancestry": null,
+        "lm_source_ids": null,
+        "augmentation_source_ids": null,
+        "independent_provenance": null,
+        "inherits_utrnet_vocabulary": null,
+        "sample_ids": null,
+        "image_sha256s": null,
+        "cluster_ids": null,
+        "source_doc_ids": null
+      },
+      "negative_attestations": {
+        "no_restricted_outputs": true,
+        "no_restricted_logits": true,
+        "no_restricted_pseudo_labels": true,
+        "no_error_driven_curation": true,
+        "no_locked_test_reads": true
+      },
+      "owner_approval": {
+        "status": "pending",
+        "approved_by": "owner-approval-pending",
+        "approved_at": "2026-12-07T22:05:04Z",
+        "expires_at": null,
+        "scope": {
+          "asset_ids": [
+            "FONT-NOTO-NASKH"
+          ]
+        }
+      },
+      "status": "pending",
+      "added_utc": "2026-12-07T22:05:04Z",
+      "last_reviewed_utc": "2026-12-07T22:05:04Z"
+    }
+  ],
+  "denylist": [
+    "utrnet",
+    "utrset",
+    "charlm6",
+    "qalam-pro",
+    "w48",
+    "qalam-1",
+    "qalam-2",
+    "qalam-3",
+    "wikisource-cc-by-sa",
+    "urdu-ocr-1m",
+    "alto-unlicensed",
+    "mined-news",
+    "archive-pd-unverified"
+  ],
+  "approved_dev_val_manifests": [],
+  "locked_test_collections": [
+    "unb",
+    "ref400",
+    "ref345",
+    "nust",
+    "pucit",
+    "utrset"
+  ]
+}

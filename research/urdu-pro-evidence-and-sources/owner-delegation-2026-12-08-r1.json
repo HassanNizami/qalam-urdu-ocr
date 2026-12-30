@@ -1,0 +1,163 @@
+{
+  "schema": "qalam-owner-delegation/1",
+  "decision_id": "owner-delegation-2026-12-08-r1",
+  "decision_channel": "explicit_owner_message_in_bound_deepai_thread",
+  "thread_id": "e43855b2-c6e3-4cb7-8cdb-e57443b9ca46",
+  "owner_decision_ref": {
+    "decision_id": "owner-decision-2026-12-08-r1",
+    "sha256": "1b0acf898dc239d2fb4f091ad09acc7580357237d5b3c8c9bd9e906d203e31aa"
+  },
+  "decided_at": "2026-12-08T10:12:50Z",
+  "decided_by": "owner_in_current_deepai_thread",
+  "delegated_to": "Kimi_K3.1_Pro_current_thread",
+  "owner_instruction": "Do not require the owner to open hash files; choose the option Kimi expects to give the best results. In automation, ask the owner once, then ask the boss once if unanswered; if the boss is unavailable, do not repeatedly block on the same question.",
+  "plain_language_decision": "Use all 3,709 regenerated print-validation images and capture both Print Pro and the approved v5 print baseline for troubleshooting only. No model is selected by results; both arms are fixed before capture.",
+  "best_results_meaning": "richest diagnostic evidence, not a performance comparison, adoption choice, or model-selection decision",
+  "model_selected_by_results": false,
+  "arms_fixed_before_capture": true,
+  "choices": {
+    "source_map_and_tree": {
+      "value": "approve",
+      "selected_by": "Kimi_under_explicit_owner_delegation",
+      "allowed_use": "diagnostic_capture_only_non_reproduction",
+      "rationale": "This is the only complete 3,709/3,709 fresh source with exact UID, path, image, and conversion bindings, giving the richest troubleshooting evidence without claiming historical reproduction or selecting a model by results.",
+      "old_image_root": "/tmp/qalam-alto",
+      "new_image_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/logs/z0z5-2026-12-07/alto-regenerated",
+      "conversion_summary": {
+        "path": "logs/z0z5-2026-12-07/conversion-summary.json",
+        "sha256": "30aaa906a64b611b8be861beb1b14a91952f32bbdafb90c297e41df117ede258"
+      },
+      "source_proposal": {
+        "path": "research/urdu-pro-evidence-and-sources/print-diagnostic-source-proposal-2026-12-08-r1.json",
+        "sha256": "7ed2fc923b15776cc60bb2ccb3798ab79dd1d3a57e183799e1b697404205ca8e",
+        "tree_sha256": "356312323b3276f99e49320d988ea027e73156d66b8a77955459181fdbabcc41",
+        "row_count": 3709
+      }
+    },
+    "print_pro_artifact": {
+      "value": "approve",
+      "selected_by": "Kimi_under_explicit_owner_delegation",
+      "artifact_id": "PRINT-PRO-QUARANTINED",
+      "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+      "sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+      "allowed_use": "diagnostic_capture_only",
+      "rationale": "Capturing the existing quarantined artifact beside the frozen v5 baseline gives the owner the most useful troubleshooting evidence without training, adoption, performance selection, or certification.",
+      "scoring_authorized_by_this_choice": false,
+      "training_authorized": false,
+      "model_selection_authorized": false,
+      "certification_authorized": false,
+      "logit_capture_authorized": false
+    }
+  },
+  "capture_contract": {
+    "schema": "qalam-print-diagnostic-capture/1",
+    "run_id": "cap004-print-val-select-3709-2026-12-08-r1",
+    "card_path": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-card-2026-12-08-r1.json",
+    "output_root": "/home/hassan/.deepai-code/scratch/qalam-urdu-ocr/research/urdu-pro-evidence-and-sources/print-diagnostic-capture-2026-12-08-r1",
+    "cohort_id": "print-val-select-3709",
+    "cohort_role": "diagnostic_dev",
+    "row_count": 3709,
+    "uid_sequence": "r00000..r03708",
+    "book_counts": {
+      "mha_aab_e_hyaat_1913": 3234,
+      "vqait_e_hind_1864": 475
+    },
+    "manifests": [
+      {
+        "name": "val",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val.jsonl",
+        "sha256": "53246446642f789e7b4e356903bfacf3b337291c9bb28d803151d58a53027d2f"
+      },
+      {
+        "name": "val_eval",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/val-eval.jsonl",
+        "sha256": "48e01551ea99611b9c0a0d66b4d582ece04fefe47c015664f57a9eb161955867"
+      }
+    ],
+    "arms": [
+      {
+        "arm_id": "base_print_v5_22000",
+        "model_id": "BASE-PRINT-V5-22000",
+        "path": "data/models/qalam-1-print-v5-replay-70m.pt",
+        "sha256": "13db19181fd779bb2ac016336d675faeeb9af3b48abb5c38d8e4d9d3376e95c7",
+        "step": 22000,
+        "role": "restricted_baseline_comparator",
+        "allowed_use": "black_box_scoring_only"
+      },
+      {
+        "arm_id": "print_pro",
+        "model_id": "PRINT-PRO-QUARANTINED",
+        "path": "data/models/pro-print-corpus-wide-680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a/print_pro.pt",
+        "sha256": "680997a536c16a4bd9388deac2d03f480bc7b4372e6bb3e3ef416cb1189c883a",
+        "step": 16500,
+        "role": "quarantined_diagnostic_arm",
+        "allowed_use": "diagnostic_capture_only"
+      }
+    ],
+    "serving": {
+      "device": "cpu",
+      "batch": 1,
+      "threads": 1,
+      "interop_threads": 1,
+      "seed": 0,
+      "image_height": 32,
+      "image_width": 800,
+      "width_multiple": 32,
+      "decoder": "greedy",
+      "blank": 0,
+      "beam": null,
+      "lm": null,
+      "normalization": "none",
+      "dtype": "float32",
+      "layout": null,
+      "grayscale": true,
+      "horizontal_flip": true,
+      "resample": "bicubic",
+      "canvas_value": 255,
+      "content_origin_after_flip": "x=0,y=0",
+      "intensity_scale": "divide_by_255",
+      "deterministic_algorithms": true,
+      "charset": "build_charset()",
+      "num_classes": 260,
+      "strict_state_dict_load": true,
+      "pretrained": false
+    },
+    "logit_capture": false,
+    "scoring": false,
+    "historical_reproduction": false,
+    "interpretation_allowed": false,
+    "training_allowed": false,
+    "official_validation_allowed": false,
+    "model_selection_allowed": false,
+    "certification_allowed": false,
+    "locked_test_read_allowed": false
+  },
+  "automation_escalation": {
+    "ask_owner_once_in_plain_language": true,
+    "include_recommendation": true,
+    "if_unanswered_ask_boss_once": true,
+    "boss_request_scope": "single_issue_no_search_inline_evidence",
+    "if_boss_unavailable": "record_unavailability_and_Kimi_chooses_best_conservative_authorized_option",
+    "boss_unavailable_trigger": [
+      "non_2xx",
+      "403_theos_insufficient",
+      "timeout",
+      "guard_deny"
+    ],
+    "max_boss_requests_per_question": 1,
+    "never_bypass_explicit_prohibitions": true
+  },
+  "unchanged_prohibitions": [
+    "training",
+    "fine_tuning",
+    "official_validation",
+    "model_selection",
+    "certification",
+    "locked_test_read",
+    "kaggle_mutation",
+    "commit_or_push",
+    "external_publication",
+    "schedule_mutation",
+    "ev002_rerun"
+  ]
+}

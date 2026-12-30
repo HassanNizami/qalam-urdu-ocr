@@ -201,6 +201,24 @@ class ResolutionTests(unittest.TestCase):
         _, meta = prepare_direct(Image.new("RGB", (200, 80), "white"), do_deskew=False)
         self.assertEqual(meta["deskew_angle"], 0.0)
 
+    def test_prepare_direct_does_not_rotate_line_crops(self):
+        from unittest import mock
+        with mock.patch("qalam_ocr.preprocess.upscale.deskew",
+                        side_effect=AssertionError("deskew called on line crop")):
+            out, meta = prepare_direct(Image.new("RGB", (128, 32), "white"))
+        self.assertEqual(out.size, (128, 32))
+        self.assertEqual(meta["deskew_angle"], 0.0)
+        with mock.patch("qalam_ocr.preprocess.upscale.deskew",
+                        return_value=(Image.new("RGB", (400, 300), "white"), 0.0)) as desk:
+            prepare_direct(Image.new("RGB", (400, 300), "white"))
+        desk.assert_called_once()
+
+    def test_should_deskew_rejects_wide_strips_and_short_lines(self):
+        from qalam_ocr.preprocess.upscale import should_deskew
+        self.assertFalse(should_deskew(Image.new("RGB", (128, 32), "white")))
+        self.assertFalse(should_deskew(Image.new("RGB", (900, 60), "white")))
+        self.assertTrue(should_deskew(Image.new("RGB", (400, 300), "white")))
+
 
 class DeskewTests(unittest.TestCase):
     def _tilted_page(self, angle: float) -> Image.Image:

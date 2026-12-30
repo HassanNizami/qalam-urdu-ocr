@@ -148,7 +148,7 @@ class RegistryRoutingTests(_EnvIsolated):
 
     def test_docs_is_never_routed_to_utrnet(self):
         os.environ[CKPT_ENV] = str(HERE)
-        self.assertEqual(models.backend_kind("docs"), "transformers")
+        self.assertEqual(models.backend_kind("docs"), "owned")
 
 
 if __name__ == "__main__":

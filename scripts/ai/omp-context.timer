@@ -1,0 +1,10 @@
+[Unit]
+Description=Reapply omp 500k context every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+Unit=omp-context.service
+
+[Install]
+WantedBy=timers.target

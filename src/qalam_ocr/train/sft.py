@@ -27,7 +27,13 @@ from typing import Any
 
 from ..preprocess.upscale import ensure_min_line_height
 from .config import TrainConfig
-from .data import build_records, dataset_stats, line_context, validate_data_root
+from .data import (
+    build_inventory_records,
+    build_records,
+    dataset_stats,
+    line_context,
+    validate_data_root,
+)
 
 __all__ = [
     "run_sft",
@@ -44,6 +50,7 @@ from qalam_ocr.engine.backend import (  # noqa: E402
     SERVE_MAX_PIXELS,
     SERVE_MIN_PIXELS,
 )
+
 # Training crops can be 2000+ px wide; the vision encoder then allocates more
 # activation memory than a 16 GB T4 has. Inference crops are <= ~1000 px, so
 # capping training images also matches serving resolution.
@@ -140,6 +147,83 @@ def _auto_model_class(transformers) -> type:
 # Model / processor
 # --------------------------------------------------------------------------
 
+_EXECUTION = object()
+
+
+def _require_grant(grant: object):
+    from qalam_train_guard.runtime import validate_grant
+
+    return validate_grant(grant)
+
+
+def _begin_grant_execution(
+    grant: object,
+    *,
+    stage: str,
+    loop: str,
+    config: TrainConfig,
+    data_root: str | Path,
+    started: object,
+) -> object:
+    grant = _require_grant(grant)
+    from qalam_train_guard.runtime import (
+        claim_grant_execution,
+        validate_frozen_grant_config,
+    )
+
+    if started is not _EXECUTION:
+        claim_grant_execution(
+            grant,
+            stage=stage,
+            loop=loop,
+            config=config.to_dict(),
+            data_root=str(data_root),
+        )
+    else:
+        validate_frozen_grant_config(grant, config.to_dict())
+    return grant
+
+
+def _grant_config(grant: object) -> TrainConfig:
+    grant = _require_grant(grant)
+    from qalam_train_guard.effective_config import parse_effective_config
+
+    artifact = parse_effective_config(grant.effective_config_bytes)
+    return TrainConfig.from_dict(artifact['config'])
+
+
+class _GrantImageLoader:
+    """Picklable per-worker same-byte decoder; raw FD readers never cross spawn."""
+
+    def __init__(self, index: object) -> None:
+        self.index = index
+        self.reader = None
+        self.pid = None
+
+    def __getstate__(self) -> dict[str, object]:
+        return {'index': self.index}
+
+    def __setstate__(self, state: dict[str, object]) -> None:
+        self.index = state['index']
+        self.reader = None
+        self.pid = None
+
+    def __call__(self, record: dict[str, object]):
+        import os
+
+        from qalam_train_guard.image_reader import VerifiedImageReader
+
+        if self.reader is None or self.pid != os.getpid():
+            self.reader = VerifiedImageReader(self.index)
+            self.pid = os.getpid()
+        return self.reader.decode_verified(record['_inventory_record'])
+
+
+def _grant_image_loader(grant: object) -> _GrantImageLoader:
+    grant = _require_grant(grant)
+    return _GrantImageLoader(grant.image_index)
+
+
 def _cuda_dtype(config: TrainConfig, torch) -> tuple[Any, bool, bool]:
     """Pick the training dtype and report ``(dtype, use_bf16, use_fp16)``.
 
@@ -160,18 +244,43 @@ def _cuda_dtype(config: TrainConfig, torch) -> tuple[Any, bool, bool]:
     return torch.float32, False, False
 
 
-def load_model_and_processor(config: TrainConfig) -> tuple[Any, Any]:
-    """Load the base VLM and processor in bf16/fp16 where the GPU supports it."""
+def load_model_and_processor(
+    config: TrainConfig,
+    grant: object = None,
+    _execution_started: object = None,
+) -> tuple[Any, Any]:
+    """Load only the grant's verified local tree, after one-shot consume."""
+    grant = _require_grant(grant)
+    artifact = _grant_config(grant)
+    grant = _begin_grant_execution(
+        grant,
+        stage=grant.authorization.stage,
+        loop=artifact.loop,
+        config=config,
+        data_root=grant.request_data_root,
+        started=_execution_started,
+    )
+    if config.resume_from is not None:
+        from qalam_train_guard.runtime import RuntimeGateError
+
+        raise RuntimeGateError('runtime_legacy_resume_forbidden')
+    from qalam_train_guard import safe_loader
+
     deps = require_train_deps()
     torch = deps.torch
     dtype, _use_bf16, _use_fp16 = _cuda_dtype(config, torch)
-
     processor_kwargs: dict[str, Any] = serving_processor_kwargs(config.model_id)
-    try:
-        processor = deps.AutoProcessor.from_pretrained(
-            config.model_id, **processor_kwargs)
-    except TypeError:
-        processor = deps.AutoProcessor.from_pretrained(config.model_id)
+
+    def _processor(path: str, **safe: Any) -> Any:
+        safe.pop('use_safetensors', None)
+        try:
+            return deps.AutoProcessor.from_pretrained(path, **safe, **processor_kwargs)
+        except TypeError:
+            return deps.AutoProcessor.from_pretrained(path, **safe)
+
+    processor = safe_loader._load_offline_model(
+        grant.context, grant.environment, grant.model.path, _processor
+    )
     _size = getattr(getattr(processor, "image_processor", None), "size", None)
     print(f"processor pixel budget: {_size} "
           f"(serving expects {SERVE_MIN_PIXELS}-{SERVE_MAX_PIXELS})", flush=True)
@@ -181,13 +290,18 @@ def load_model_and_processor(config: TrainConfig) -> tuple[Any, Any]:
         "low_cpu_mem_usage": True,
         "attn_implementation": "sdpa",
     }
-    try:
-        model = model_class.from_pretrained(config.model_id, **kwargs)
-    except TypeError:  # transformers < 4.56 only knows torch_dtype
-        kwargs.pop("dtype", None)
-        kwargs["torch_dtype"] = dtype
-        model = model_class.from_pretrained(config.model_id, **kwargs)
 
+    def _model(path: str, **safe: Any) -> Any:
+        try:
+            return model_class.from_pretrained(path, **safe, **kwargs)
+        except TypeError:  # transformers < 4.56 only knows torch_dtype
+            kwargs.pop("dtype", None)
+            kwargs["torch_dtype"] = dtype
+            return model_class.from_pretrained(path, **safe, **kwargs)
+
+    model = safe_loader._load_offline_model(
+        grant.context, grant.environment, grant.model.path, _model
+    )
     if config.gradient_checkpointing:
         try:
             model.gradient_checkpointing_enable(
@@ -218,25 +332,14 @@ def _lora_rank_maps(config: TrainConfig) -> tuple[dict[str, int], dict[str, int]
     return rank_pattern, alpha_pattern
 
 
-def _adapter_dir(candidate: str | None):
-    """Return the adapter directory to continue from, or ``None``.
+def _build_lora_model(config: TrainConfig, grant: object = None, _execution_started: object = None):
+    grant = _require_grant(grant)
+    if config.resume_from is not None:
+        from qalam_train_guard.runtime import RuntimeGateError
 
-    ``resume_from`` is also used by the HF-Trainer path for checkpoint
-    directories, so only treat it as an adapter when it actually holds one.
-    """
-    if not candidate:
-        return None
-    path = Path(candidate).expanduser()
-    if (path / "adapter_config.json").exists() and (
-            (path / "adapter_model.safetensors").exists()
-            or (path / "adapter_model.bin").exists()):
-        return path
-    return None
-
-
-def _build_lora_model(config: TrainConfig):
+        raise RuntimeGateError('runtime_legacy_resume_forbidden')
     deps = require_train_deps()
-    model, processor = load_model_and_processor(config)
+    model, processor = load_model_and_processor(config, grant, _execution_started)
     llm_r = int(config.lora_r_llm) if config.lora_r_llm is not None else int(config.lora_r)
     rank_pattern, alpha_pattern = _lora_rank_maps(config)
     kwargs: dict[str, Any] = {
@@ -253,27 +356,11 @@ def _build_lora_model(config: TrainConfig):
         kwargs["rank_pattern"] = rank_pattern
         kwargs["alpha_pattern"] = alpha_pattern
     lora_config = deps.LoraConfig(**kwargs)
-    resumed = _adapter_dir(config.resume_from)
-    if resumed is not None:
-        # Self-training round 2 continues the round-1 adapter. Loading it as a
-        # trainable PeftModel keeps the learned weights instead of paying for a
-        # second cold start. The rank must match that adapter, so escalating
-        # lora_r needs a fresh run rather than a resume.
-        try:
-            model = deps.PeftModel.from_pretrained(
-                model, str(resumed), is_trainable=True)
-            print(f"continued from adapter {resumed}")
-        except Exception as exc:  # noqa: BLE001
-            raise RuntimeError(
-                f"could not continue from adapter {resumed}: {exc}. Use the same "
-                "lora_r/lora_r_llm/lora_r_vision as that adapter, or clear "
-                "resume_from to train a fresh adapter.") from exc
-    else:
-        try:
-            model = deps.get_peft_model(
-                model, lora_config, autocast_adapter_dtype=True)
-        except TypeError:  # older peft
-            model = deps.get_peft_model(model, lora_config)
+    try:
+        model = deps.get_peft_model(
+            model, lora_config, autocast_adapter_dtype=True)
+    except TypeError:  # older peft
+        model = deps.get_peft_model(model, lora_config)
     if config.gradient_checkpointing:
         # Frozen base + checkpointing otherwise raises "element 0 of tensors
         # does not require grad" on the first backward.
@@ -394,11 +481,15 @@ def _limit_image_size(image):
 def _encode_example(
     processor, record: dict[str, object], max_seq_len: int,
     transform=None,
+    image_loader=None,
 ) -> dict[str, Any] | None:
     """Tokenize one chat record; ``None`` when it is too long to train on."""
-    from PIL import Image
+    if image_loader is None:
+        from PIL import Image
 
-    image = Image.open(str(record["images"][0])).convert("RGB")  # type: ignore[index]
+        image = Image.open(str(record["images"][0])).convert("RGB")
+    else:
+        image = image_loader(record).convert("RGB")
     if transform is not None:
         image = transform(image)
     # Mined Qaari lines are only ~15-20 px tall. A 96 px training height gives
@@ -509,6 +600,8 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
 
     signature = inspect.signature(deps.TrainingArguments.__init__)
     accepted = set(signature.parameters)
+    if "save_strategy" not in accepted:
+        raise ValueError("training backend does not support disabling checkpointing")
     common: dict[str, Any] = {
         "output_dir": str(config.output_dir),
         "num_train_epochs": float(config.epochs),
@@ -522,8 +615,7 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
         "adam_epsilon": 1e-6,
         "max_grad_norm": 1.0,
         "logging_steps": 10,
-        "save_strategy": "epoch",
-        "save_total_limit": 2,
+        "save_strategy": "no",
         "bf16": use_bf16,
         "fp16": use_fp16,
         "gradient_checkpointing": config.gradient_checkpointing,
@@ -532,7 +624,6 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
         "seed": config.seed,
         "data_seed": config.seed,
         "dataloader_num_workers": 0,
-        "resume_from_checkpoint": config.resume_from,
     }
     if "warmup_ratio" not in accepted and "warmup_steps" in accepted:
         common.pop("warmup_ratio", None)
@@ -549,33 +640,68 @@ def _training_arguments(deps, config: TrainConfig, has_val: bool,
 # Entry points
 # --------------------------------------------------------------------------
 
-def run_sft(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
-    """Dispatch to the custom loop (default) or the legacy HF Trainer."""
+def run_sft(
+    config: TrainConfig,
+    data_root: str | Path,
+    *,
+    grant: object = None,
+    _execution_started: object = None,
+) -> dict[str, Any]:
+    """Dispatch only after a signed one-shot runtime grant."""
+    grant = _require_grant(grant)
+    grant = _begin_grant_execution(
+        grant,
+        stage='sft',
+        loop=config.loop,
+        config=config,
+        data_root=data_root,
+        started=_execution_started,
+    )
+    config = _grant_config(grant)
     if config.loop == "custom":
         from .loop import run_sft_custom
 
-        return run_sft_custom(config, data_root)
-    return _run_trainer(config, data_root)
+        return run_sft_custom(config, data_root, grant=grant, _execution_started=_EXECUTION)
+    return _run_trainer(config, data_root, grant=grant, _execution_started=_EXECUTION)
 
 
-def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
-    """Legacy path: HF Trainer, kept as a fallback for comparison."""
+def _run_trainer(
+    config: TrainConfig,
+    data_root: str | Path,
+    *,
+    grant: object = None,
+    _execution_started: object = None,
+) -> dict[str, Any]:
+    """Legacy Trainer path using only frozen config and inventory records."""
+    grant = _require_grant(grant)
+    if grant.safe_resume is not None:
+        from qalam_train_guard.runtime import RuntimeGateError
+
+        raise RuntimeGateError('runtime_resume_invalid')
+    grant = _begin_grant_execution(
+        grant,
+        stage='sft',
+        loop='trainer',
+        config=config,
+        data_root=data_root,
+        started=_execution_started,
+    )
+    config = _grant_config(grant)
+    if config.resume_from is not None:
+        from qalam_train_guard.runtime import RuntimeGateError
+
+        raise RuntimeGateError('runtime_legacy_resume_forbidden')
     deps = require_train_deps()
     torch = deps.torch
-    root = validate_data_root(data_root)
-
-    train_records = build_records(
-        root, "train", limit=config.limit, max_chars=config.max_chars,
+    train_records = build_inventory_records(
+        grant.context, "train", limit=config.limit, max_chars=config.max_chars,
         real_repeat=config.real_repeat)
     if not train_records:
-        raise ValueError(
-            f"no usable training records under {root}: check labels/ and train/ "
-            f"(stats: {dataset_stats(root, max_chars=config.max_chars)['splits']})"
-        )
-    val_records = build_records(
-        root, "val", limit=config.limit, max_chars=config.max_chars)
+        raise ValueError("no usable bound training records")
+    val_records = build_inventory_records(
+        grant.context, "val", limit=config.limit, max_chars=config.max_chars)
 
-    model, processor = _build_lora_model(config)
+    model, processor = _build_lora_model(config, grant, _execution_started=_EXECUTION)
     pad_token_id = processor.tokenizer.pad_token_id
     if pad_token_id is None:
         pad_token_id = processor.tokenizer.eos_token_id
@@ -583,6 +709,7 @@ def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
     if pad_token_id is None:  # last resort: some chat templates pad with 0
         pad_token_id = 0
 
+    image_loader = _grant_image_loader(grant)
     examples: list[dict[str, Any]] = []
     skipped_long = 0
     for index, record in enumerate(train_records):
@@ -595,7 +722,8 @@ def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
         elif config.augment:
             transform = partial(line_context, seed=config.seed + index)
         encoded = _encode_example(
-            processor, record, config.max_seq_len, transform=transform)
+            processor, record, config.max_seq_len, transform=transform,
+            image_loader=image_loader)
         if encoded is None:
             skipped_long += 1
             continue
@@ -608,7 +736,8 @@ def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
 
     val_examples: list[dict[str, Any]] = []
     for record in val_records:
-        encoded = _encode_example(processor, record, config.max_seq_len)
+        encoded = _encode_example(
+            processor, record, config.max_seq_len, image_loader=image_loader)
         if encoded is not None:
             val_examples.append(encoded)
 
@@ -641,7 +770,7 @@ def _run_trainer(config: TrainConfig, data_root: str | Path) -> dict[str, Any]:
     except TypeError:  # older transformers only knows `tokenizer=`
         trainer = deps.Trainer(tokenizer=processor, **trainer_kwargs)
 
-    train_output = trainer.train(resume_from_checkpoint=config.resume_from)
+    train_output = trainer.train()
 
     output_dir = Path(config.output_dir).expanduser()
     output_dir.mkdir(parents=True, exist_ok=True)
